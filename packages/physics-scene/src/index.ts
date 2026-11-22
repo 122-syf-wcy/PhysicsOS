@@ -1,5 +1,6 @@
 export {
   PHYSICS_SCENE_SCHEMA,
+  appliedForceDirection,
   type Ammeter,
   type Body,
   type Boundary,

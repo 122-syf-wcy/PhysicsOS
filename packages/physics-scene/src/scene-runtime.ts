@@ -30,6 +30,7 @@ import {
 } from '@physicsos/shared'
 
 import { circuitLayoutPlace } from './circuit/circuit-scene.ts'
+import { appliedForceDirection, APPLIED_FORCE_DIRECTION } from './scene.ts'
 import { validateScene } from './scene-validation.ts'
 import type {
   AcousticBench,
@@ -248,6 +249,8 @@ export interface SceneCommandPayloadMap {
     forceId: string
     targetId: string
     vector: QuantityVector<'force'>
+    /** Selected planar direction, retained even when the vector magnitude is zero. */
+    directionRadians?: number
   }
   SetGroundLevel: {
     observableId: ObservableId
@@ -2310,12 +2313,20 @@ const applyCommand = (
       if (body === undefined) {
         return { ok: false, error: notFound('body', command.payload.targetId) }
       }
+      const selectedDirection = command.payload.directionRadians
+      if (selectedDirection !== undefined && (!Number.isFinite(selectedDirection) || selectedDirection < -Math.PI || selectedDirection > Math.PI)) {
+        return { ok: false, error: invalidCommand('INVALID_FORCE_DIRECTION', 'Applied-force direction must be a finite angle in [-π, π].') }
+      }
       const vector = quantityVector(
         clone(command.payload.vector.vector),
         command.payload.vector.unit,
         'force',
       )
       const existing = scene.forces.find((entry) => entry.id === command.payload.forceId)
+      const magnitude = Math.hypot(vector.vector.x, vector.vector.y)
+      const directionRadians = magnitude === 0
+        ? selectedDirection ?? (existing === undefined ? undefined : appliedForceDirection(existing))
+        : undefined
       if (existing === undefined) {
         scene.forces.push({
           id: command.payload.forceId,
@@ -2323,10 +2334,16 @@ const applyCommand = (
           targetId: command.payload.targetId,
           vector,
           model: 'applied',
+          ...(directionRadians === undefined ? {} : { metadata: { [APPLIED_FORCE_DIRECTION]: directionRadians } }),
         })
       } else {
         existing.vector = vector
         existing.targetId = command.payload.targetId
+        const metadata = { ...existing.metadata }
+        if (directionRadians === undefined) delete metadata[APPLIED_FORCE_DIRECTION]
+        else metadata[APPLIED_FORCE_DIRECTION] = directionRadians
+        if (Object.keys(metadata).length === 0) delete existing.metadata
+        else existing.metadata = metadata
       }
       return {
         ok: true,
@@ -2337,6 +2354,7 @@ const applyCommand = (
             forceId: command.payload.forceId,
             targetId: command.payload.targetId,
             vector: clone(vector),
+            ...(directionRadians === undefined ? {} : { directionRadians }),
           },
         },
       }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createMechanicsScene, createRampFrictionScene, createCollisionScene } from '@physicsos/physics-scene'
+import { derivedScalar, derivedVector } from '@physicsos/physics-core'
+import { createMechanicsScene, createRampFrictionScene, createCollisionScene, parsePhysicsScene } from '@physicsos/physics-scene'
 import { MechanicsEngine, resolveMechanicsModel, EnergyEngine } from '@physicsos/engine-mechanics'
 import { createMechanicsWorkspaceRuntime } from '../src/client/physics/mechanics-workspace-runtime.ts'
 import { createCollisionWorkspaceRuntime } from '../src/client/physics/collision-workspace-runtime.ts'
@@ -53,21 +54,62 @@ describe('lab feedback mechanics', () => {
     expect(runtime.setChoice('projectile-comparison', 'single').view.trajectories.some(row => row.id.startsWith('comparison-'))).toBe(false)
   })
 
-  it('edits each applied force in polar form and switches between balance and accelerated motion', () => {
+  it('edits each applied force in polar form and verifies the engine resultant', () => {
     const runtime = createMechanicsWorkspaceRuntime(createMechanicsScene({ model: 'newton_second_law', mass: 2, gravity: { x: 0, y: 0, z: 0 }, appliedForce: { x: 3, y: 0, z: 0 }, appliedForces: [{ x: 0, y: 4, z: 0 }] }))
-    const first = runtime.getScene().forces.find(force => force.type === 'custom')!
-    runtime.editParameter(`force-magnitude:${first.id}`, 6)
-    runtime.editParameter(`force-angle:${first.id}`, 90)
-    const force = runtime.getScene().forces.find(row => row.id === first.id)!.vector!.vector
-    expect(force.x).toBeCloseTo(0)
-    expect(force.y).toBeCloseTo(6)
+    const forces = runtime.getScene().forces.filter(force => force.type === 'custom')
+    const [first, second] = forces
+    expect(first).toBeDefined(); expect(second).toBeDefined()
+    runtime.editParameter(`force-magnitude:${first!.id}`, 6)
+    runtime.editParameter(`force-angle:${first!.id}`, 30)
+    runtime.editParameter(`force-magnitude:${second!.id}`, 4)
+    runtime.editParameter(`force-angle:${second!.id}`, 90)
+    const scene = runtime.getScene()
+    const firstVector = scene.forces.find(row => row.id === first!.id)!.vector!.vector
+    const secondVector = scene.forces.find(row => row.id === second!.id)!.vector!.vector
+    expect(firstVector.x).toBeCloseTo(3 * Math.sqrt(3))
+    expect(firstVector.y).toBeCloseTo(3)
+    expect(secondVector.x).toBeCloseTo(0)
+    expect(secondVector.y).toBeCloseTo(4)
+    const state = new MechanicsEngine().stateAt(scene, { value: 0, unit: 's', dimension: 'time' })
+    const net = derivedVector(state.derived, 'net_force').vector
+    expect(net.x).toBeCloseTo(3 * Math.sqrt(3))
+    expect(net.y).toBeCloseTo(7)
+    expect(net.z).toBeCloseTo(0)
+    expect(derivedScalar(state.derived, 'net_force_magnitude').value).toBeCloseTo(Math.sqrt(76))
+    expect(state.objects[0]!.acceleration!.vector.x).toBeCloseTo(1.5 * Math.sqrt(3))
+    expect(state.objects[0]!.acceleration!.vector.y).toBeCloseTo(3.5)
     expect(runtime.getSnapshot().view.guides.filter(row => row.id.startsWith('force-parallelogram')).length).toBe(2)
+    expect(runtime.getSnapshot().view.vectors.some(vector => vector.observable === 'netForce')).toBe(true)
+    expect(runtime.getSnapshot().inspector.flatMap(section => section.parameters ?? [])
+      .find(parameter => parameter.id === `force-angle:${first!.id}`)?.highlights).toBe('force-applied-0')
+
+    runtime.editParameter(`force-magnitude:${first!.id}`, 0)
+    runtime.editParameter(`force-angle:${first!.id}`, -45)
+    const rememberedAngle = runtime.getSnapshot().inspector.flatMap(section => section.parameters ?? [])
+      .find(parameter => parameter.id === `force-angle:${first!.id}`)?.value
+    expect(rememberedAngle).toBe(-45)
+    expect(runtime.getScene().forces.find(row => row.id === first!.id)!.metadata?.['appliedDirectionRadians']).toBeCloseTo(-Math.PI / 4)
+    const serialized: unknown = JSON.parse(JSON.stringify(runtime.getScene()))
+    const reopenedScene = parsePhysicsScene(serialized)
+    expect(reopenedScene.ok).toBe(true)
+    if (!reopenedScene.ok) throw new Error('saved force scene must parse')
+    const reopened = createMechanicsWorkspaceRuntime(reopenedScene.value)
+    expect(reopened.getSnapshot().inspector.flatMap(section => section.parameters ?? [])
+      .find(parameter => parameter.id === `force-angle:${first!.id}`)?.value).toBe(-45)
+    reopened.editParameter(`force-magnitude:${first!.id}`, 2)
+    const restored = reopened.getScene().forces.find(row => row.id === first!.id)!.vector!.vector
+    expect(restored.x).toBeCloseTo(Math.SQRT1_2 * 2)
+    expect(restored.y).toBeCloseTo(-Math.SQRT1_2 * 2)
+    expect(reopened.getSnapshot().inspector.flatMap(section => section.parameters ?? [])
+      .find(parameter => parameter.id === `force-angle:${first!.id}`)?.value).toBe(-45)
+
     runtime.setChoice('force-balance', 'balanced')
     const balanced = new MechanicsEngine().stateAt(runtime.getScene(), { value: 1, unit: 's', dimension: 'time' })
-    expect(balanced.objects[0]!.velocity!.vector.y).toBeCloseTo(0)
+    expect(derivedVector(balanced.derived, 'net_force').vector.x).toBeCloseTo(0)
+    expect(derivedVector(balanced.derived, 'net_force').vector.y).toBeCloseTo(0)
     runtime.setChoice('force-balance', 'unbalanced')
     const unbalanced = new MechanicsEngine().stateAt(runtime.getScene(), { value: 1, unit: 's', dimension: 'time' })
-    expect(Math.abs(unbalanced.objects[0]!.velocity!.vector.y)).toBeGreaterThan(0)
+    expect(Math.hypot(derivedVector(unbalanced.derived, 'net_force').vector.x, derivedVector(unbalanced.derived, 'net_force').vector.y)).toBeGreaterThan(0)
   })
 
   it('charts signed momentum for each ball and their conserved sum', () => {

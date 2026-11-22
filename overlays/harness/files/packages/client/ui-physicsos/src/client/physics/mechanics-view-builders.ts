@@ -54,6 +54,8 @@ export interface SnapshotInput {
   observations: MechanicsObservationRuntimeState
   verification: ReturnType<typeof import('@physicsos/physics-verifier').verifyMechanicsSimulation>
   visibility: Partial<Record<ObservableKey, boolean>>
+  /** Selected directions in radians, for forces whose magnitude is zero. */
+  forceDirections?: ReadonlyMap<string, number>
   clock: PlaybackClock
   status: RuntimeStatus
 }
@@ -130,7 +132,7 @@ export function buildSnapshot(input: SnapshotInput): BuiltSnapshot {
     state,
   })
 
-  const nextInspector = inspectorOf(scene, modelId, dq)
+  const nextInspector = inspectorOf(scene, modelId, dq, input.forceDirections)
   const previousInspector = latestInspector.get(simulation)
   const inspector = previousInspector !== undefined && sameInspector(previousInspector, nextInspector)
     ? previousInspector : nextInspector
@@ -260,13 +262,15 @@ function observableNode(
  * The inspector of of the mechanics view builders module.
  * @param scene - the physics scene.
  * @param modelId - the model id.
- * @param dq - the dq.
- * @returns the inspector of list.
+ * @param dq - engine-derived quantities for this frame.
+ * @param forceDirections - selected directions in radians for zero-magnitude forces.
+ * @returns rows for the current scene and frame.
  */
 export function inspectorOf(
   scene: PhysicsScene,
   modelId: MechanicsModelId,
   dq: readonly DerivedQuantity[] | undefined,
+  forceDirections?: ReadonlyMap<string, number>,
 ): readonly InspectorSection[] {
   const body = scene.bodies[0]
   const mass = body?.mass.value ?? 1
@@ -414,10 +418,13 @@ export function inspectorOf(
     const force = forces[0]
     if (forces.length > 1) {
       for (const [index, entry] of forces.entries()) {
+        const highlightId = `force-applied-${index}`
         const vector = entry.vector?.vector ?? { x: 0, y: 0 }
+        const magnitude = Math.hypot(vector.x, vector.y)
+        const direction = magnitude > 0 ? Math.atan2(vector.y, vector.x) : forceDirections?.get(entry.id) ?? 0
         initial.push(
-          { id: `force-magnitude:${entry.id}`, label: `分力 F${index + 1} 大小`, symbol: `F_${index + 1}`, unit: 'N', value: Math.hypot(vector.x, vector.y), min: 0, step: 0.5, highlights: entry.id },
-          { id: `force-angle:${entry.id}`, label: `分力 F${index + 1} 方向`, symbol: `\\theta_${index + 1}`, unit: '°', value: Math.atan2(vector.y, vector.x) * 180 / Math.PI, min: -180, max: 180, step: 5, highlights: entry.id },
+          { id: `force-magnitude:${entry.id}`, label: `分力 F${index + 1} 大小`, symbol: `F_${index + 1}`, unit: 'N', value: magnitude, min: 0, step: 0.5, highlights: highlightId },
+          { id: `force-angle:${entry.id}`, label: `分力 F${index + 1} 方向`, symbol: `\\theta_${index + 1}`, unit: '°', value: direction * 180 / Math.PI, min: -180, max: 180, step: 5, highlights: highlightId },
         )
       }
     } else initial.push({

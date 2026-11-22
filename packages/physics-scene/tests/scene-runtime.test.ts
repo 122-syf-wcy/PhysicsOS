@@ -9,9 +9,12 @@ import {
   SCENE_COMMAND_SCHEMA,
   SCENE_REVISION_CONFLICT,
   SceneRuntime,
+  appliedForceDirection,
+  createMechanicsScene,
   deepFreeze,
   defaultCoordinateSystem,
   memoizeOnFrozenScene,
+  parsePhysicsScene,
   type PhysicsEvent,
   type PhysicsScene,
   type SceneCommand,
@@ -164,6 +167,39 @@ const expectRejectedWithoutWrites = (
 }
 
 describe('Scene Runtime commands, events and revisions', () => {
+  it('persists an applied-force direction at zero magnitude and rejects angles outside the scene range', () => {
+    const runtime = new SceneRuntime(createMechanicsScene({
+      model: 'newton_second_law', mass: 2, gravity: vec3(0, 0, 0), appliedForce: vec3(0, 0, 0),
+    }), { now: () => OCCURRED_AT })
+    const scene = runtime.getScene()
+    const command = {
+      ...commandMetadata(scene, 'command-zero-force-direction'),
+      type: 'SetAppliedForce',
+      payload: {
+        forceId: 'force-applied', targetId: 'body-1',
+        vector: quantityVector(vec3(0, 0, 0), 'N', 'force'), directionRadians: -Math.PI / 4,
+      },
+    } satisfies SceneCommand<'SetAppliedForce'>
+    const event = executeSingleEvent(runtime, command)
+    const force = runtime.getScene().forces.find(row => row.id === 'force-applied')!
+    expect(force.vector?.vector).toEqual(vec3(0, 0, 0))
+    expect(appliedForceDirection(force)).toBe(-Math.PI / 4)
+    expect(event.type).toBe('AppliedForceChanged')
+    if (event.type !== 'AppliedForceChanged') throw new Error('Unexpected event type.')
+    expect(event.payload.directionRadians).toBe(-Math.PI / 4)
+
+    const reopened = parsePhysicsScene(JSON.parse(JSON.stringify(runtime.getScene())))
+    expect(reopened.ok).toBe(true)
+    if (!reopened.ok) throw new Error('Saved force direction must remain valid scene data.')
+    expect(appliedForceDirection(reopened.value.forces.find(row => row.id === 'force-applied')!)).toBe(-Math.PI / 4)
+
+    expectRejectedWithoutWrites(runtime, {
+      ...commandMetadata(runtime.getScene(), 'command-invalid-zero-force-direction'),
+      type: 'SetAppliedForce',
+      payload: { ...command.payload, directionRadians: Math.PI + 0.01 },
+    }, 'INVALID_FORCE_DIRECTION')
+  })
+
   it('executes SetParticleCharge and emits ParticleChargeChanged', () => {
     const runtime = runtimeFor()
     const scene = runtime.getScene()

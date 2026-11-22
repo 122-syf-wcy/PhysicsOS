@@ -224,14 +224,29 @@ export function PhysicsWorkspace({
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false)
   const [inspectorDetailed, setInspectorDetailed] = useState(false)
   const allParameters = snapshot.inspector.flatMap(section => section.parameters ?? [])
-  const quickParameters = [...allParameters].sort((left, right) => {
+  const forceMagnitudeParameters = allParameters.filter(parameter => parameter.id.startsWith('force-magnitude:'))
+  const forceParameterGroups = forceMagnitudeParameters.flatMap(magnitude => {
+    const forceId = magnitude.id.slice('force-magnitude:'.length)
+    const angle = allParameters.find(parameter => parameter.id === `force-angle:${forceId}`)
+    return angle === undefined ? [] : [[magnitude, angle] as const]
+  })
+  const forceQuickParameters = (experimentId === 'force-composition' || experimentId === 'concurrent-equilibrium')
+    && forceParameterGroups.length >= 2 && forceParameterGroups.length === forceMagnitudeParameters.length
+  const quickParameters = forceQuickParameters ? forceParameterGroups.flat() : [...allParameters].sort((left, right) => {
     const priority = (unit: string) => unit === 'T' ? 0 : unit === 'm/s' ? 1 : 2
     return priority(left.unit) - priority(right.unit)
   }).slice(0, 2)
-  const [activePanel, setActivePanel] = useState('data')
+  const [activePanel, setActivePanel] = useState(() => forceQuickParameters ? 'inspector' : 'data')
+  useEffect(() => {
+    if (!forceQuickParameters) return
+    setActivePanel('inspector')
+    setInspectorCollapsed(false)
+    inspector.reveal()
+  }, [forceQuickParameters, inspector.reveal])
   const [moreOpen, setMoreOpen] = useState(false)
   const safeRect = useWorkbenchSafeRect(coverRef, `${snapshot.domain}:${snapshot.title}:${snapshot.status}:${questionCodeVisualization !== undefined}:${snapshot.clock.total > 0}`)
-  const inspectorHeight = inspectorDetailed || quickParameters.length === 0 ? 380 : 210
+  const inspectorHeight = inspectorDetailed || quickParameters.length === 0 ? 380
+    : forceQuickParameters ? 280 + (forceParameterGroups.length - 2) * 56 : 210
   const panelRequests: WorkbenchPanelRequest[] = []
   if (!focused && dataOpen) panelRequests.push({ id: 'data', placement: 'top-right', width: 400, height: 310 })
   if (!focused && !sceneCollapsed) panelRequests.push({ id: 'scene', placement: 'top-left', width: 230, height: 300 })
@@ -1075,7 +1090,12 @@ export function PhysicsWorkspace({
                   commit(runtime.setChoice(id, value))
                 }}
                 onHighlight={highlight}
-              /> : <div className={sceneCss.quickParameters}>{quickParameters.map(parameter => <QuantityField key={parameter.id}
+              /> : forceQuickParameters ? <div className={sceneCss.forceQuickParameters} data-force-quick-parameters>
+                {forceParameterGroups.map(([magnitude, angle], index) => <div className={sceneCss.forceQuickParameterPair} key={magnitude.id} data-force-pair={index + 1}>
+                  {[magnitude, angle].map(parameter => <QuantityField key={parameter.id} parameter={parameter}
+                    onCommit={value => { commit(runtime.editParameter(parameter.id, value)) }} onFocusChange={highlight} />)}
+                </div>)}
+              </div> : <div className={sceneCss.quickParameters}>{quickParameters.map(parameter => <QuantityField key={parameter.id}
                 parameter={parameter}
                 onCommit={(value) => { commit(runtime.editParameter(parameter.id, value)) }}
                 onFocusChange={highlight} />)}</div>}

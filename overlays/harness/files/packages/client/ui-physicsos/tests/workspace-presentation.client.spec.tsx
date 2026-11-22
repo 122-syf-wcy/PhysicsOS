@@ -36,7 +36,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const mountLab = (templateId: string) => {
+const mountLab = (templateId: string, expandParameters = true) => {
   const template = findExperimentTemplate(templateId)
   if (template === undefined) throw new Error(`unknown template: ${templateId}`)
   const surface = createPhysicsSurfaceController()
@@ -46,6 +46,7 @@ const mountLab = (templateId: string) => {
       useLearningRecord={neverHook}
       useRecentExperiments={neverHook}
       usePhysicsSurface={selector => selector(surface.store.getSnapshot())}
+      updateScene={surface.updateScene}
       t={t}
       useSessions={neverHook}
       useWorkspaces={neverHook}
@@ -54,7 +55,7 @@ const mountLab = (templateId: string) => {
   )
   const view = render(element())
   const more = screen.queryByRole('button', { name: '更多参数' })
-  if (more !== null) fireEvent.click(more)
+  if (expandParameters && more !== null) fireEvent.click(more)
   return { ...view, surface, refresh: () => { view.rerender(element()) } }
 }
 
@@ -135,6 +136,62 @@ describe('workspace data panel', () => {
     expect(screen.queryByRole('button', { name: '收起' })).toBeNull()
     fireEvent.click(expand)
     expect(screen.getByRole('button', { name: '收起' })).toBeTruthy()
+  })
+})
+
+describe('force composition controls', () => {
+  it('shows paired force magnitude and direction controls before opening more parameters, then commits scene edits', () => {
+    const { surface } = mountLab('force-composition', false)
+    const panel = document.body.querySelector('[data-force-quick-parameters]')!
+    expect(panel).toBeTruthy()
+    expect(panel.querySelectorAll('[data-force-pair]')).toHaveLength(2)
+    const field = (label: string): HTMLInputElement => panel.querySelector(`input[aria-label="${label}"]`) as HTMLInputElement
+    const firstMagnitude = field('分力 F1 大小')
+    const firstAngle = field('分力 F1 方向')
+    const secondMagnitude = field('分力 F2 大小')
+    const secondAngle = field('分力 F2 方向')
+    expect(firstMagnitude.value).toBe('3')
+    expect(firstAngle.value).toBe('0')
+    expect(firstAngle.inputMode).toBe('text')
+    expect(secondMagnitude.value).toBe('4')
+    expect(secondAngle.value).toBe('90')
+    expect(document.body.querySelector('input[aria-label="质量"]')).toBeNull()
+
+    for (const [input, value] of [[firstMagnitude, '6'], [firstAngle, '30'], [secondMagnitude, '5'], [secondAngle, '-90']] as const) {
+      fireEvent.change(input, { target: { value } })
+      fireEvent.blur(input)
+    }
+    fireEvent.change(firstMagnitude, { target: { value: '-2' } })
+    expect(firstMagnitude.getAttribute('aria-invalid')).toBe('true')
+    fireEvent.blur(firstMagnitude)
+    expect(firstMagnitude.value).toBe('6')
+    const scene = surface.store.getSnapshot().sceneRef!.scene
+    expect(scene.revision).toBe(4)
+    const first = scene.forces.find(force => force.id === 'force-applied')!.vector!.vector
+    const second = scene.forces.find(force => force.id === 'force-applied-2')!.vector!.vector
+    expect(first.x).toBeCloseTo(3 * Math.sqrt(3))
+    expect(first.y).toBeCloseTo(3)
+    expect(second.x).toBeCloseTo(0)
+    expect(second.y).toBeCloseTo(-5)
+    expect(field('分力 F2 方向').value).toBe('-90')
+  })
+
+  it('shows all three editable pairs on the force-balance experiment and keeps other quick fields unchanged', () => {
+    vi.stubGlobal('innerWidth', 390)
+    const { unmount } = mountLab('concurrent-equilibrium', false)
+    const panel = document.body.querySelector('[data-force-quick-parameters]')!
+    expect(panel.querySelectorAll('[data-force-pair]')).toHaveLength(3)
+    for (const label of ['分力 F1 大小', '分力 F1 方向', '分力 F2 大小', '分力 F2 方向', '分力 F3 大小', '分力 F3 方向']) {
+      expect(panel.querySelector(`input[aria-label="${label}"]`)).toBeTruthy()
+    }
+    expect(panel.querySelector('input[aria-label="分力 F3 方向"]')?.getAttribute('inputmode')).toBe('text')
+    unmount()
+
+    vi.stubGlobal('innerWidth', 1360)
+    mountLab('projectile-horizontal', false)
+    expect(document.body.querySelector('input[aria-label="初速度"]')).toBeTruthy()
+    expect(document.body.querySelector('input[aria-label="初始高度"]')).toBeTruthy()
+    expect(document.body.querySelector('[data-force-quick-parameters]')).toBeNull()
   })
 })
 

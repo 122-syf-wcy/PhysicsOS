@@ -1,20 +1,35 @@
 # 生产快速构建与部署手册
 
-本页记录 2026-10-31 实际跑通的服务器构建、切换与回滚流程，供日常发版照做。完整的运维说明（secret、备份恢复、加固）仍以 [`13-DEPLOYMENT-OPERATIONS.md`](./13-DEPLOYMENT-OPERATIONS.md) 为准。
+日常发布按本页的增量构建原则和[服务器发布流程](./deployment-release.md)操作。[生产运维手册](./13-DEPLOYMENT-OPERATIONS.md)记录密钥、备份恢复与加固。下方 2026-10-31 的完整镜像流程和耗时为旧机历史记录，不用于新机的生产切换。
 
-## 一句话流程
+## 日常源码改动：先走增量构建
 
-本机提交并推送 `main` → 服务器 `git pull --ff-only` → 后台 `docker build` 出候选 tag → 备份数据库并给当前镜像打回滚 tag → 把候选 tag 改名为 `physicsos-app:local` → **只跑一次** `docker compose up -d --no-build --wait app` → 验证。
+普通 UI、Host、领域包改动先检查构建计划，使用已准备好的服务器开发 builder；完整 Docker 构建留给首次准备、依赖/锁文件、上游底座和全局编译配置变化。
+
+```bash
+pnpm build:plan
+pnpm build:plan --changed overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/QuestionCodeCanvas.tsx
+```
+
+计划只读取源码，不应用 overlay、不安装、不构建、不发布。默认包含未提交改动；`--changed` 用于单独查看指定改动的影响。它使用 overlay 的规范源码，输出受影响包、一次聚合编译、各包打包以及是否需要 Vite 或刷新 builder。测试和文档变化不会要求运行时代码重打包。
+
+正式增量候选继续使用 `scripts/deploy/release.mjs build`（别名 `pnpm build:release`），在服务器工具容器中运行；它要求完整提交、已发布源码基线和依赖指纹匹配的专用开发 builder。输出仅为候选镜像与证据，不会自动切换生产。依赖或全局编译配置变化时必须按脚本要求重新准备 builder，不跳过检查。
+
+2026-11-20 的源码计划核对：单改产品 UI 或 paper-host 各选 1 个包；改 physics-whiteboard 或 physics-workbench 各选 UI 与 learning-host 两个消费者，编译进程仍为一次。以上是计划范围，不是构建耗时。上游 Electron 应用及专属测试通过 `overlays/harness/prune.json` 删除；自有 Tauri 壳不在裁剪范围。首次采用此裁剪必须重新准备依赖底座。
+
+## 旧机历史完整镜像流程（仅供查阅，不要执行）
+
+下方命令是 2026-10-31 在旧服务器 `107.151.246.59` 上使用 Harness 全量镜像发布的历史记录。它不是新机发布流程；切勿直接复制命令、修改旧 IP 或手动给生产镜像打 `local` 标签。当前受保护发布见 [`deployment-release.md`](./deployment-release.md)。
 
 ## 环境
 
 | 项 | 值 |
 | --- | --- |
-| 正式入口 | `https://physics.dongsiwei.com` |
-| 服务器 | `root@107.151.246.59`（2026-10-31 起域名解析到这台；`AGENTS.md` 里的 `38.76.190.3` 是旧机） |
-| 部署目录 | `/opt/physicsos`（git 检出，跟踪 `origin/main`） |
-| 运行镜像 | compose 默认 `physicsos-app:local`，容器名 `physicsos-app-1` |
-| 宿主条件 | 4 核，带宽约 10 Mbps（≈1.25 MB/s），磁盘 49G；宿主**没有** node，仓库脚本要在容器里跑 |
+| 正式入口 | 系统 `https://physics.dongsiwei.com`；官网 `https://physicsos.dongsiwei.com` |
+| 服务器 | `root@38.76.190.166`；`107.151.246.59` 是旧机恢复点，不用于发布 |
+| 部署目录 | `/opt/physicsos`（发布前核对检出版本与 `origin/main`） |
+| 运行镜像 | 生产 `.env` 固定镜像 ID；容器名 `physicsos-app-1` |
+| 宿主条件 | Ubuntu 24.04 amd64，16 vCPU、15 GiB RAM、117 GiB 根盘；宿主不装 Node，使用 Docker 运维工具 |
 
 构建只在服务器上做。本机只改源码、跑测试、提交推送，不为部署另装本机环境。
 
@@ -34,9 +49,9 @@
 | 刚执行过 `builder prune`（中间层清空，缓存挂载保留） | 约 14 分钟 |
 | 其中镜像导出（写出约 10G 的 node_modules 层） | 约 4.5 分钟 |
 
-## 步骤
+### 历史步骤
 
-下面的命令都在本机执行，通过 `ssh` 操作服务器。每条 ssh 命令用**单引号**包住远端脚本，不要用 heredoc 或 `bash -s`，否则命令可能中途静默结束。
+以下命令仅用于说明旧机的历史操作，不适用于 `38.76.190.166`，也不代表推荐的当前安全发布方法。
 
 ### 0. 本机：验证并推送
 

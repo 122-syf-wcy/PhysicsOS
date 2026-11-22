@@ -253,6 +253,20 @@ export interface Force extends PhysicsObjectBase {
   model?: string
 }
 
+export const APPLIED_FORCE_DIRECTION = 'appliedDirectionRadians'
+
+/** Read a selected angle even when an applied force has no magnitude.
+ * @param force - Saved scene force.
+ * @returns Its vector direction, persisted zero-vector direction, or the default horizontal direction.
+ */
+export function appliedForceDirection(force: Force): number {
+  const vector = force.vector?.vector
+  if (vector !== undefined && (vector.x !== 0 || vector.y !== 0))
+    return Math.atan2(vector.y, vector.x)
+  const angle = force.metadata?.[APPLIED_FORCE_DIRECTION]
+  return typeof angle === 'number' && Number.isFinite(angle) && angle >= -Math.PI && angle <= Math.PI ? angle : 0
+}
+
 /** docs/03 §45 */
 export type BoundaryType = 'line' | 'segment' | 'circle' | 'rectangle' | 'polygon'
 

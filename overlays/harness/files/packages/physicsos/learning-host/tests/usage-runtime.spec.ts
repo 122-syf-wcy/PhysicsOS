@@ -26,19 +26,60 @@ function agent(ctx: Context, session: Session): Agent {
   return { id: session.id, session, ctx, options: {}, inbox: { nextTurn: [], nextStep: [] } as never, status: 'idle', send: () => {}, followup: () => {},
     steer: () => ({ outcome: Promise.resolve({ status: 'rejected' as const }) }), inject: () => {}, cancel: () => {}, runMaintenance: task => task(new AbortController().signal), whenIdle: async () => {} }
 }
-async function fixture() {
+type ObserveSession = SessionObservationReader['read']
+type FixtureOptions = {
+  readonly beforeRuntime?: (ctx: Context, owners: Map<string, UsageOwner>) => void
+  readonly observe?: (read: ObserveSession) => ObserveSession
+}
+async function fixture(options: FixtureOptions = {}) {
   const ctx = new Context(); await ctx.plugin(Storage); await ctx.plugin(SessionStore); await ctx.plugin(AgentRegistry)
   const path = await mkdtemp(join(tmpdir(), 'usage-runtime-')), backend = new JsonStorageBackend(path)
   ctx.storage.backend.register('json', backend); ctx.provide('storageDomain', new DomainFacility(ctx, { backend: 'json' }))
   const reader = new SessionObservationReader(ctx)
-  ctx.provide('sessionQuery', { observeSession: reader.read.bind(reader) } as never)
+  const readSession: ObserveSession = reader.read.bind(reader)
+  const observeSession = options.observe?.(readSession) ?? readSession
+  ctx.provide('sessionQuery', { observeSession: (...args: Parameters<ObserveSession>) => observeSession(...args) } as never)
   const service = new UsageService(await openUsageDomain(ctx)), owners = new Map<string, UsageOwner>()
   const ownership: UsageOwnership = { ownerForSession: id => owners.get(id), ownedSessions: () => [...owners].map(([sessionId, owner]) => ({ sessionId, ...owner })) }
+  options.beforeRuntime?.(ctx, owners)
   let runtime = await UsageRuntime.create(ctx, service, ownership)
   onTestFinished(async () => { await runtime.dispose(); await service.dispose(); await service.domain.close(); await backend.close(); await ctx.fiber.dispose(); await rm(path, { recursive: true, force: true }) })
-  return { ctx, service, owners, get runtime() { return runtime }, restart: async () => { await runtime.dispose(); runtime = await UsageRuntime.create(ctx, service, ownership) } }
+  return {
+    ctx,
+    service,
+    owners,
+    get runtime() { return runtime },
+    restart: async () => { await runtime.dispose(); runtime = await UsageRuntime.create(ctx, service, ownership) },
+  }
 }
 describe('owned usage runtime', () => {
+  it('returns before historical replay finishes and only revisits history on demand', async () => {
+    let release!: () => void
+    let started!: () => void
+    const gate = new Promise<void>(resolve => { release = resolve })
+    const observationStarted = new Promise<void>(resolve => { started = resolve })
+    let reads = 0
+    const f = await fixture({
+      beforeRuntime(ctx, owners) {
+        const session = ctx.sessions.create(SessionId('startup-history'))
+        owners.set(session.id, a)
+        final(session)
+      },
+      observe: read => async (id, options) => {
+        reads += 1
+        if (reads === 1) { started(); await gate }
+        return read(id, options)
+      },
+    })
+    await observationStarted
+    release()
+    await f.runtime.flush()
+    expect(await f.service.summary(a)).toMatchObject({ tokens: { totalTokens: 4 }, coverage: { unavailableSessions: 0 } })
+    const completedReads = reads
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(reads).toBe(completedReads)
+  })
+
   it('supplements a late exact account claim and does not duplicate a replayed settlement', async () => {
     const f = await fixture(), session = f.ctx.sessions.create(SessionId('late-claim'))
     final(session); await f.runtime.flush()

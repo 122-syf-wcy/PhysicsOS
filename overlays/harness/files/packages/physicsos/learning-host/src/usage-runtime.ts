@@ -16,9 +16,9 @@ export interface UsageOwnership {
 export class UsageRuntime {
   private readonly releases: (() => void)[] = []
   private readonly lifetime = new AbortController()
-  private readonly timer: ReturnType<typeof setInterval>
   private running: Promise<void> | undefined
-  private dirty = false
+  private readonly pendingSessions = new Set<string>()
+  private fullScanPending = false
   private closed = false
   private isClosed(): boolean {
     return this.closed
@@ -29,19 +29,12 @@ export class UsageRuntime {
     private readonly ownership: UsageOwnership,
     private readonly onError: (error: Error) => void,
   ) {
-    const changed = (): undefined => {
-      void this.flush().catch(this.onError)
-      return undefined
-    }
-    this.releases.push(ctx.on('session/event', changed))
-    this.releases.push(ctx.on('agent/created', changed))
-    this.releases.push(
-      ctx.on('domain/changed', (change) => {
-        if (change.domain === 'physicsos_auth' && change.table === 'api_resources') changed()
-      }),
-    )
-    this.timer = setInterval(changed, service.limits.scanIntervalMs)
-    this.timer.unref()
+    this.releases.push(ctx.on('session/event', session => this.scheduleSession(session.id)))
+    this.releases.push(ctx.on('agent/created', ({ agent }) => this.scheduleSession(agent.id)))
+    this.releases.push(ctx.on('domain/changed', change => {
+      if (change.domain === 'physicsos_auth' && change.table === 'api_resources')
+        this.scheduleFullScan()
+    }))
   }
   /**
    * Mount usage observers.
@@ -58,13 +51,10 @@ export class UsageRuntime {
     options: { readonly onError?: (error: Error) => void } = {},
   ): Promise<UsageRuntime> {
     const runtime = new UsageRuntime(ctx, service, ownership, options.onError ?? (() => {}))
-    try {
-      await runtime.flush()
-      return runtime
-    } catch (error) {
-      await runtime.dispose()
-      throw error
-    }
+    setImmediate(() => {
+      if (!runtime.closed) void runtime.flush().catch(runtime.onError)
+    })
+    return runtime
   }
   private same(left: UsageOwner | undefined, right: UsageOwner | undefined): boolean {
     return left !== undefined && right !== undefined && left.schoolId === right.schoolId && left.userKey === right.userKey
@@ -113,38 +103,91 @@ export class UsageRuntime {
     }
     return found
   }
-  private async scan(): Promise<void> {
-    const owners = await this.owned()
-    if (owners.size === 0) return
+  private async scanSession(sessionId: string, owner: UsageOwner): Promise<void> {
+    if (this.closed) return
+    const exact = this.ownership.ownerForSession(sessionId)
+    if (exact !== undefined && !this.same(exact, owner)) return
     const query = this.ctx.get('sessionQuery')
     if (query === undefined) throw new LearningError(503, 'USAGE_SESSION_QUERY_UNAVAILABLE', 'Session usage history is unavailable.')
+    try {
+      using observation = await query.observeSession(SessionId(sessionId), { projectionMode: 'none', signal: this.lifetime.signal })
+      if (!this.same(this.currentOwner(sessionId), owner)) return
+      // The observation is one immutable cut; bounded passes share its exact inherited boundary.
+      while (!this.isClosed() && this.same(this.currentOwner(sessionId), owner) && this.service.sessionCursor(sessionId) < observation.cursor) {
+        const before = this.service.sessionCursor(sessionId)
+        await this.service.ingestSession({
+          sessionId,
+          owner,
+          inheritedEventCount: observation.inheritedEventCount,
+          events: observation.events,
+        })
+        if (this.service.sessionCursor(sessionId) <= before)
+          throw new LearningError(503, 'USAGE_CHECKPOINT_STALLED', 'Session usage did not reach its durable checkpoint.')
+      }
+      if (!this.isClosed() && this.same(this.currentOwner(sessionId), owner))
+        await this.service.sessionAvailability(sessionId, owner, true)
+    } catch {
+      if (this.isClosed() || !this.same(this.currentOwner(sessionId), owner)) return
+      await this.service.sessionAvailability(sessionId, owner, false)
+      this.onError(new LearningError(503, 'USAGE_SESSION_UNAVAILABLE', 'One owned session could not be accounted.'))
+    }
+  }
+  private async yieldToHost(): Promise<void> {
+    await new Promise<void>(resolve => setImmediate(resolve))
+  }
+  private async scan(): Promise<void> {
+    const owners = await this.owned()
     for (const [sessionId, owner] of owners) {
       if (this.closed) return
-      const exact = this.ownership.ownerForSession(sessionId)
-      if (exact !== undefined && !this.same(exact, owner)) continue
-      try {
-        using observation = await query.observeSession(SessionId(sessionId), { projectionMode: 'none', signal: this.lifetime.signal })
-        const current = this.currentOwner(sessionId)
-        if (!this.same(current, owner)) continue
-        // The observation is one immutable cut; bounded passes share its exact inherited boundary.
-        while (!this.isClosed() && this.service.sessionCursor(sessionId) < observation.cursor) {
-          const before = this.service.sessionCursor(sessionId)
-          await this.service.ingestSession({
-            sessionId,
-            owner,
-            inheritedEventCount: observation.inheritedEventCount,
-            events: observation.events,
-          })
-          if (this.service.sessionCursor(sessionId) <= before)
-            throw new LearningError(503, 'USAGE_CHECKPOINT_STALLED', 'Session usage did not reach its durable checkpoint.')
-        }
-        if (!this.isClosed()) await this.service.sessionAvailability(sessionId, owner, true)
-      } catch {
-        if (this.isClosed()) return
-        await this.service.sessionAvailability(sessionId, owner, false)
-        this.onError(new LearningError(503, 'USAGE_SESSION_UNAVAILABLE', 'One owned session could not be accounted.'))
-      }
+      await this.scanSession(sessionId, owner)
+      await this.yieldToHost()
     }
+  }
+  private scheduleSession(sessionId: string): void {
+    if (this.closed) return
+    this.pendingSessions.add(sessionId)
+    void this.drain().catch(this.onError)
+  }
+  private scheduleFullScan(): void {
+    if (this.closed) return
+    this.fullScanPending = true
+    void this.drain().catch(this.onError)
+  }
+  private drain(): Promise<void> {
+    if (this.closed) return Promise.resolve()
+    if (this.running !== undefined) return this.running
+    const task = (async () => {
+      while (!this.closed && (this.fullScanPending || this.pendingSessions.size > 0)) {
+        if (this.fullScanPending) {
+          this.fullScanPending = false
+          this.pendingSessions.clear()
+          await this.scan()
+          continue
+        }
+        const sessionIds = [...this.pendingSessions]
+        this.pendingSessions.clear()
+        const owners = await this.owned()
+        for (const sessionId of sessionIds) {
+          if (this.closed) return
+          const owner = owners.get(sessionId)
+          if (owner !== undefined) await this.scanSession(sessionId, owner)
+          await this.yieldToHost()
+        }
+      }
+    })().catch(() => {
+      // Provider/session errors may contain user text; expose only this numerical-accounting failure.
+      throw new LearningError(503, 'USAGE_HISTORY_UNAVAILABLE', 'Some session usage could not be read or durably recorded.')
+    })
+    this.running = task
+    const settled = (): void => {
+      if (this.running !== task) return
+      this.running = undefined
+      if (this.closed) return
+      if (this.fullScanPending || this.pendingSessions.size > 0)
+        queueMicrotask(() => { void this.drain().catch(this.onError) })
+    }
+    void task.then(settled, settled)
+    return task
   }
   private currentOwner(sessionId: string): UsageOwner | undefined {
     const bindings = new Map(this.service.childBindings().map(row => [row.sessionId, row]))
@@ -165,30 +208,15 @@ export class UsageRuntime {
   /** Catch up exact owners and retained observations. @returns Completion after admitted notifications settle. */
   flush(): Promise<void> {
     if (this.closed) return Promise.resolve()
-    this.dirty = true
-    if (this.running !== undefined) return this.running
-    const task = (async () => {
-      while (this.dirty && !this.closed) {
-        this.dirty = false
-        await this.scan()
-      }
-    })().catch(() => {
-      // Provider/session errors may contain user text; expose only this numerical-accounting failure.
-      throw new LearningError(503, 'USAGE_HISTORY_UNAVAILABLE', 'Some session usage could not be read or durably recorded.')
-    })
-    this.running = task
-    void task
-      .finally(() => {
-        if (this.running === task) this.running = undefined
-      })
-      .catch(() => {})
-    return task
+    this.fullScanPending = true
+    return this.drain()
   }
   /** Detach observers before service closure. @returns Completion after retained observations settle. */
   async dispose(): Promise<void> {
     if (this.closed) return
     this.closed = true
-    clearInterval(this.timer)
+    this.pendingSessions.clear()
+    this.fullScanPending = false
     for (const release of this.releases.splice(0)) release()
     this.lifetime.abort()
     await this.running?.catch(() => {})

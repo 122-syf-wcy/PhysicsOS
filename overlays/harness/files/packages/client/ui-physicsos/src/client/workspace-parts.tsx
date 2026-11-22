@@ -209,7 +209,7 @@ export function QuantityField({
         <input
           className={css.quantityInput}
           value={draft}
-          inputMode="decimal"
+          inputMode={parameter.id.startsWith('force-angle:') ? 'text' : 'decimal'}
           aria-invalid={invalid}
           aria-label={parameter.label}
           onChange={(event) => {

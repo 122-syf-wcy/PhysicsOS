@@ -1,6 +1,8 @@
 # 服务器发布流程
 
-正式服务仍为 `https://physics.dongsiwei.com`，服务器为 `107.151.246.59`，项目目录为 `/opt/physicsos`。源码在 Git 中整合；构建、测试、候选验证和切换使用服务器 Docker。
+正式系统为 `https://physics.dongsiwei.com`，官网为 `https://physicsos.dongsiwei.com`，两者均由 `38.76.190.166` 服务。项目目录为 `/opt/physicsos`；宿主 Nginx 终止 TLS 并转发到本机 Compose 应用。源码在 Git 中整合；构建、测试、候选验证和切换使用服务器 Docker。旧服务器 `107.151.246.59` 只作迁移恢复点；新机已接收写入，不可仅切回 DNS 代替数据回迁。
+
+现网仍使用与 `origin/main` 对应的 Harness Web/app 镜像 `0504c1236523` 和固定子模块 `477b4f420553`。2026-11-22 已将 PostgreSQL、app_data、Redis 与 file secrets 迁到新机，正式 Compose 的五个服务、Nginx TLS 与管理登录已验证；123 张表、222 个会话及 4 个加密模型 key 的加密备份恢复演练通过。轻量 `product/1` Web/API 运行时和本地未提交的力学快捷参数改动没有发布。
 
 ## 正式更新
 

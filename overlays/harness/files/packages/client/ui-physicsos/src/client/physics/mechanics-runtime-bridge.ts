@@ -6,6 +6,7 @@ import {
   type MechanicsModel,
 } from '@physicsos/engine-mechanics'
 import {
+  appliedForceDirection,
   createMechanicsScene,
   createSceneCommand,
   SceneRuntime,
@@ -203,6 +204,8 @@ export class MechanicsRuntimeBridge {
     this.sceneRuntime = new SceneRuntime(
       isPhysicsScene(input) ? input : createMechanicsScene(input),
     )
+    for (const force of this.sceneRuntime.getScene().forces)
+      this.forceDirections.set(force.id, appliedForceDirection(force))
     this.recompute()
     if (this.snapshot.modelId === 'circular_orbit' && this.snapshot.clock.total > 0) {
       const model = resolveMechanicsModel(this.snapshot.scene)
@@ -290,7 +293,7 @@ export class MechanicsRuntimeBridge {
       const length = id.startsWith('force-magnitude:') ? value : magnitude
       if (length < 0) return this.snapshot
       this.forceDirections.set(forceId, angle)
-      return this.command('SetAppliedForce', { forceId, targetId: force.targetId,
+      return this.command('SetAppliedForce', { forceId, targetId: force.targetId, directionRadians: angle,
         vector: { vector: { x: length * Math.cos(angle), y: length * Math.sin(angle), z: 0 }, unit: 'N', dimension: 'force' } }).snapshot
     }
     switch (id) {
@@ -910,6 +913,7 @@ export class MechanicsRuntimeBridge {
         observations,
         verification,
         visibility,
+        forceDirections: this.forceDirections,
         clock: { time: this.currentTime, total, running: this.running, rate: this.playbackRate },
         status,
       })
@@ -978,7 +982,7 @@ export class MechanicsRuntimeBridge {
       status: 'failed',
       view: emptyVisualModel('mechanics'),
       tree: treeOf(scene, modelId),
-      inspector: inspectorOf(scene, modelId, undefined),
+      inspector: inspectorOf(scene, modelId, undefined, this.forceDirections),
       charts: [],
       table: { columns: [], rows: [] },
       derivation: [],
