@@ -138,3 +138,11 @@
 - 学校排行显示名录中的校名；有站内校标时显示校标，否则显示校名首字。手机可在校名旁展开头像分布，支持按校名、头像采用人数以及展开后的头像人数排序。上线只读检查确认 117 所符合统计口径的学校；纳入统计的账号当前采用新版头像为 0，12 款头像缩略图全部可从公网加载。
 - 自动化按账号的当前角色入队，卡片显示最终结果；练习与复盘可走不提供工具的文本路径。已有任务的计划时间没有调整，原失败会话保留；卡片改为如实显示失败并注明 UTC。
 - Web 类型检查和打包、130 项 Web 测试及 57 项后端定向测试通过。[排行浏览器验收](../../dist/ranking-automation.w9IFP6/final-browser/ranking/browser-results.json)和[自动化浏览器验收](../../dist/ranking-automation.w9IFP6/final-browser/automation/automation-results.json)均绑定实际发布产物，写入只在隔离账号上执行。两版 API 均在备份的只读副本就绪，旧学校、任务、会话、运行、事件、记忆指纹不变；切换前已另做并校验成对备份。[发布日志](../../dist/ranking-automation.w9IFP6/production-publish.log) · [公网复查](../../dist/ranking-automation.w9IFP6/production-public-r3.log) · [线上数据复查](../../dist/ranking-automation.w9IFP6/production-projections-verified.log)
+
+## 2026-12-01：原生平台整合发布
+
+- `native-20261201` 于北京时间 `04:08:25` 完成验证。API 和 Worker 均使用 [ea6e8a16](https://github.com/122-syf-wcy/PhysicsOS/commit/ea6e8a16387d7d0288d4e9c1f6975e4583d12d01) 的 `sha256:0092c40ae6af59c2e28a4d3ad90d3c7f585536e7e6f029faac93c111418ffd3f`；Web 在其父提交冻结，源文件与整合发布一致。Pi、Compute 与 PostgreSQL 容器未替换，11 个课件源模块未回退。
+- 在实际备份的隔离恢复库验证新旧 API 都能登录与就绪后，生产排空并制作新的 PostgreSQL 和应用文件配对备份，执行 `0015_session_rewind` 至 `0016_agent_observability` 的单次迁移。确认备份、旧镜像和上一版 Web 均保留；回退应用不回灌数据库。
+- 公网复查主站新旧哈希资源、两站 HTTPS 与匿名请求的权限拒绝。1280 和 390 px 匿名 Chromium 实测登录/注册界面及官网公开内容，无表单提交。容器验证 `/readyz` 的身份与数据库检查、Worker 队列订阅及数据库实际迁移版本。
+- 冻结 Web 的 186 项用例、Compute 的 11 项用例通过。精确发布版 API 的隔离全量回归 778 项通过、62 项跳过、82 条告警；生产 PostgreSQL 迁移及两版 API 兼容性在独立恢复库另外验证。
+- 普通课堂演示保持原有入口；API 与 Worker 实际配置均未开启 Three.js Studio，未安装 Studio 执行入口。[Studio 验收记录](2026-12-01-visual-studio-acceptance.md)单独记录候选环境结果和正式启用的前提。

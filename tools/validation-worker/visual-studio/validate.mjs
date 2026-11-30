@@ -304,18 +304,27 @@ async function release(page, stage) {
   return { workers: workers.length, failed }
 }
 
-async function canvasShot(page, frame) {
+async function canvasClip(page, frame) {
   const canvas = page.frameLocator('iframe').locator('canvas')
-  // Let the browser composite the OffscreenCanvas placeholder, then capture
-  // just that element, never its enclosing chrome or physics readouts.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const box = await canvas.boundingBox()
-  if (box?.width !== frame.width || box?.height !== frame.height) throw Error('unexpected canvas layout')
-  return canvas.screenshot({ type: 'png', scale: 'css', timeout: 3_000 })
+  if (box?.x !== 0 || box.y !== 0 || box.width !== frame.width || box.height !== frame.height) {
+    throw Error('unexpected canvas layout')
+  }
+  return { ...box, scale: 1 }
 }
 
-async function picture(page, frame, label, compareTo, marks = []) {
-  const png = await canvasShot(page, frame)
+async function canvasShot(page, session, clip) {
+  // The trusted shell owns CSS geometry. Wait a compositor tick and capture
+  // only the attested clip, not the surrounding page or its readouts.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+  const { data } = await session.send('Page.captureScreenshot', {
+    format: 'png', clip, captureBeyondViewport: false, fromSurface: true, optimizeForSpeed: true,
+  })
+  return { encoded: data, fingerprint: sha(Buffer.from(data, 'base64')) }
+}
+
+async function picture(page, shot, frame, label, compareTo, marks = []) {
   const evidence = await page.evaluate(async ({ encoded, width, height, label, compareTo, marks }) => {
     const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
@@ -367,8 +376,8 @@ async function picture(page, frame, label, compareTo, marks = []) {
       if (matched) { anchorMatches++; anchorInk += ray ? onRay : total }
     }
     return { inkPixels, edgePixels, changedPixels, anchorMatches, anchorInk }
-  }, { encoded: png.toString('base64'), width: frame.width, height: frame.height, label, compareTo, marks })
-  return { ...evidence, fingerprint: sha(png), width: frame.width, height: frame.height }
+  }, { encoded: shot.encoded, width: frame.width, height: frame.height, label, compareTo, marks })
+  return { ...evidence, width: frame.width, height: frame.height }
 }
 
 const painted = (sample) => sample.inkPixels >= Math.max(80, Math.floor(sample.width * sample.height * 0.00075)) && sample.edgePixels >= 36
@@ -409,11 +418,13 @@ async function observe(context, artifact, frames, setStage) {
     await route.abort('blockedbyclient')
   })
   const page = await context.newPage()
+  const session = await context.newCDPSession(page)
   let crashed = false
   page.on('crash', () => { crashed = true })
   page.setDefaultTimeout(4_000)
   await page.goto(parentOrigin, { waitUntil: 'load' })
   let seq = 0
+  let clip
   let presented
   function shellFailure(reply, stage, fixture, contentCode) {
     if (!crashed && (reply?.reason === 'worker-error' || reply?.reason === 'worker-protocol')) {
@@ -432,40 +443,69 @@ async function observe(context, artifact, frames, setStage) {
     }
     seq = 0
   }
-  const capture = (frame, stage, compareTo, marks) => within(
-    picture(page, frame, stage, compareTo, marks), 3_600, () => browserTimeout(stage),
-  )
-  const surface = async (frame, stage) => {
-    setStage(stage)
-    return sha(await within(canvasShot(page, frame), 3_600, () => browserTimeout(stage)))
+  const layout = async (frame, stage) => {
+    const current = `${stage}-layout`
+    setStage(current)
+    clip = await within(canvasClip(page, frame), 3_600, () => browserTimeout(current))
   }
-  const render = async (frame, stage, { compareTo, change, fixture, marks } = {}) => {
-    setStage(stage)
+  const capture = async (stage) => {
+    const deadline = performance.now() + 3_600
+    const current = `${stage}-capture`
+    setStage(current)
+    const shot = await within(canvasShot(page, session, clip), 3_600, () => browserTimeout(current))
+    return { ...shot, deadline }
+  }
+  const measure = (shot, frame, stage, compareTo, marks) => {
+    const current = `${stage}-measure`
+    setStage(current)
+    return within(picture(page, shot, frame, stage, compareTo, marks),
+      Math.max(0, shot.deadline - performance.now()), () => browserTimeout(current))
+  }
+  const surface = async (stage, settle = false) => {
+    const until = performance.now() + 1_500
+    let previous
+    do {
+      const { fingerprint } = await capture(`${stage}-baseline`)
+      if (!settle || fingerprint === previous) return fingerprint
+      previous = fingerprint
+    } while (performance.now() < until)
+    throw unavailable(stage, 'VISUAL_CODE_PAINT_UNOBSERVED')
+  }
+  const render = async (frame, stage, { compareTo, change, fixture, marks, fresh = false } = {}) => {
+    setStage(`${stage}-ack`)
     const expected = ++seq
     const ack = await page.evaluate(({ seq, frame }) => globalThis.__visualCodeDriver.render(seq, frame), { seq: expected, frame })
     if (crashed || ack?.type !== 'painted' || ack.seq !== expected) {
       throw shellFailure(ack, stage, fixture, 'VISUAL_CODE_RENDER_FAILED')
     }
-    // ACK is not compositor evidence. Read the same request until two samples
-    // agree. An image identical to the preceding surface may still be stale;
-    // give it the full window even if it already passes the pixel thresholds.
+    // ACK is not compositor evidence. Confirm new pixels on consecutive
+    // captures before decoding them. Only back off if the surface is unchanged.
     const settleUntil = performance.now() + (expected === 1 ? 2_200 : 1_500)
-    let sample, code, stable, stale
+    let previous, measured, sample, code, stable, stale
     do {
-      await new Promise((resolve) => setTimeout(resolve, 100))
-      const previous = sample?.fingerprint
-      sample = await capture(frame, stage, compareTo, marks)
-      stable = sample.fingerprint === previous
-      stale = sample.fingerprint === presented
-      code = !painted(sample) ? 'VISUAL_CODE_PAINT_REJECTED'
-        : change === 'different' && sample.changedPixels < 60 ? 'VISUAL_CODE_CHANGE_UNRESOLVED'
-          : change === 'same' && sample.changedPixels > 60 ? 'VISUAL_CODE_REPLAY_REJECTED' : undefined
-      if (!code && stable && !stale) break
+      const shot = await capture(stage)
+      stable = shot.fingerprint === previous
+      stale = shot.fingerprint === presented
+      previous = shot.fingerprint
+      if (stable && !(fresh && stale)) {
+        if (measured !== shot.fingerprint) {
+          sample = await measure(shot, frame, stage, compareTo, marks)
+          measured = shot.fingerprint
+          code = !painted(sample) ? 'VISUAL_CODE_PAINT_REJECTED'
+            : change === 'different' && sample.changedPixels < 60 ? 'VISUAL_CODE_CHANGE_UNRESOLVED'
+              : change === 'same' && sample.changedPixels > 60 ? 'VISUAL_CODE_REPLAY_REJECTED' : undefined
+        }
+        if (!code && !stale) break
+      }
+      if (stable && performance.now() < settleUntil) {
+        setStage(`${stage}-settle`)
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
     } while (performance.now() < settleUntil)
     if (crashed) throw unavailable(stage)
-    if (!stable || (stale && code)) throw unavailable(stage, 'VISUAL_CODE_PAINT_UNOBSERVED')
+    if (!stable || (stale && (fresh || code))) throw unavailable(stage, 'VISUAL_CODE_PAINT_UNOBSERVED')
     if (code) throw fixture ? unavailable(stage, code) : invalid(code, stage)
-    presented = sample.fingerprint
+    presented = previous
     return sample
   }
   const finish = async (stage, fixture) => {
@@ -476,21 +516,24 @@ async function observe(context, artifact, frames, setStage) {
     return result.workers
   }
   await start(reference, 'reference-start', true)
+  await layout(frames.first, 'reference-paint')
   const controlFrame = await render(frames.first, 'reference-paint', { fixture: true })
   await finish('reference-release', true)
   if (blocked) throw unavailable('reference-release', 'VISUAL_CODE_REQUEST_BLOCKED')
 
   await start(candidate, 'candidate-start')
-  presented = await surface(frames.first, 'first-paint')
+  await layout(frames.first, 'first-paint')
+  presented = await surface('first-paint')
   const first = await render(frames.first, 'first-paint')
   const motion = await render(frames.motion, 'motion', { compareTo: 'first-paint', change: 'different' })
   // Inspect the same paused surface without sending an additional render request.
   setStage('pause')
   await new Promise((resolve) => setTimeout(resolve, 160))
-  const pause = await capture(frames.motion, 'pause', 'motion')
+  const pauseShot = await capture('pause')
+  const pause = await measure(pauseShot, frames.motion, 'pause', 'motion')
   if (crashed) throw unavailable('pause')
   if (pause.changedPixels > 30) throw invalid('VISUAL_CODE_PAUSE_REJECTED', 'pause')
-  presented = pause.fingerprint
+  presented = pauseShot.fingerprint
   const seek = await render(frames.first, 'seek', { compareTo: 'first-paint', change: 'same' })
   const beforeEdit = await render(frames.beforeEdit, 'parameter-before')
   const afterEdit = await render(frames.afterEdit, 'parameter-after', { compareTo: 'parameter-before', change: 'different' })
@@ -499,11 +542,16 @@ async function observe(context, artifact, frames, setStage) {
   const compact = []
   for (const [i, frame] of frames.compact.entries()) {
     const stage = i === 0 ? 'compact-390' : 'compact-320'
-    setStage(stage)
-    await page.setViewportSize({ width: frame.width, height: frame.height })
-    // A resize can display a scaled copy of the previously rendered frame.
-    presented = await surface(frame, stage)
-    compact.push(await render(frame, stage))
+    setStage(`${stage}-resize`)
+    // Match the embedded playback viewport without reconfiguring Chromium's
+    // top-level viewport. The GPU may still be presenting scaled old pixels.
+    await page.locator('iframe').evaluate((iframe, { width, height }) => {
+      iframe.style.width = `${width}px`
+      iframe.style.height = `${height}px`
+    }, { width: frame.width, height: frame.height })
+    await layout(frame, stage)
+    presented = await surface(stage, true)
+    compact.push(await render(frame, stage, { fresh: true }))
   }
   const releasedWorkers = await finish('candidate-release')
   const wideSamples = [first, motion, seek, beforeEdit, afterEdit, restoredEdit, ...(arc ? [arc] : [])]

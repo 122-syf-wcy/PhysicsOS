@@ -41,7 +41,7 @@ function makeLesson(sampleCount = 3) {
   }
 }
 
-const fixtureWorker = `
+const fixture = (staticWidth = 0) => `
 let canvas, gl, first = true;
 self.onmessage=({data})=>{
   if(data.type==='init'){
@@ -60,19 +60,22 @@ self.onmessage=({data})=>{
       for(let i=0;i<panels.length;i++){
         const body=panels[i].objects.find(o=>o.role==='body');
         const x=stacked?0:i*w,y=stacked?i*h:0;
-        draw(x+w*.09,y+h*.22,w*(stacked?.55:.82),h*.075,.20,.25,.32);
+        draw(x+w*.09,y+h*.22,w*(width<360?.35:stacked?.55:.82),h*.075,.20,.25,.32);
         draw(x+w*(.15+body.position[0]*.24),y+h*.31,w*.17,h*.20,.10,.42,.68);
       }
       gl.finish();
     };
     // A delayed first frame and two transitions where the preceding frame is
     // still nonblank (the parameter baseline and the first compact viewport).
-    if(first){first=false;setTimeout(paint,1100);}
-    else if(data.seq===4 || data.frame.width===390) setTimeout(paint,450);
-    else paint();
+    if(data.frame.width!==${staticWidth}){
+      if(first){first=false;setTimeout(paint,1100);}
+      else if(data.seq===4 || data.frame.width===390) setTimeout(paint,450);
+      else paint();
+    }
     self.postMessage({type:'painted',seq:data.seq});
   }
 };`
+const fixtureWorker = fixture()
 const ackOnlyWorker = `self.onmessage=({data})=>self.postMessage(data.type==='init' ? {type:'ready'} : {type:'painted',seq:data.seq});`
 const stalledWorker = `self.onmessage=({data})=>{if(data.type==='init')self.postMessage({type:'ready'});};`
 const flatColorWorker = `
@@ -368,9 +371,9 @@ test('sandboxed Chromium fulfills real playback and measures actual compared pix
   assert.equal(report.checks.pausedChangedPixels, 0)
   assert.equal(report.checks.seekChangedPixels, 0)
   assert.equal(report.checks.parameterResetChangedPixels, 0)
-  // The actual compact layout has a shorter band than the scaled wide surface.
+  // Each narrow layout has a shorter band than a scaled copy of the last size.
   assert.ok(report.checks.compact390InkPixels > 11_000 && report.checks.compact390InkPixels < 13_000)
-  assert.ok(report.checks.compact320InkPixels > 0)
+  assert.ok(report.checks.compact320InkPixels > 6_500 && report.checks.compact320InkPixels < 7_200)
   assert.equal(report.checks.releasedWorkers, 1)
   assert.ok(Object.values(report.checks).every((value) => Number.isSafeInteger(value) && value >= 0))
   assert.equal(browser.contexts().length, 0)
@@ -388,6 +391,15 @@ test('sandboxed Chromium fulfills real playback and measures actual compared pix
   assert.equal(genericIncline.checks.inclineAnchorsExpected, 8)
   assert.equal(genericIncline.checks.inclineAnchorsMatched, 0)
   assert.equal(genericIncline.checks.inclineAnchorInkPixels, 0)
+  assert.equal(browser.contexts().length, 0)
+})
+
+test('sandboxed Chromium requires fresh pixels after resizing the playback frame', { timeout: 36_000 }, async (t) => {
+  const browser = await launchStudioBrowser(t)
+  await assert.rejects(validateVisualCode(browser, payload(fixture(320))), (error) => {
+    assert.deepEqual(visualCodeFailure(error), { status: 503, code: 'VISUAL_CODE_PAINT_UNOBSERVED', stage: 'compact-320' })
+    return true
+  })
   assert.equal(browser.contexts().length, 0)
 })
 
