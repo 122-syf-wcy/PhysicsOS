@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import and_, case, delete, func, select, text
+from sqlalchemy import and_, case, delete, func, insert, select, text
 
 from physicsos_api.agent_os.models import AgentObservationDaily, AgentObservationSpan
 from physicsos_api.core.config import Settings
@@ -148,7 +148,7 @@ def _span_row(
     run_id: str,
     lease_epoch: int,
     item: Mapping[str, Any],
-) -> AgentObservationSpan | None:
+) -> dict[str, Any] | None:
     stage, status = item.get("stage"), item.get("status")
     started_at = item.get("startedAt")
     if stage not in STAGES or status not in STATUSES or not isinstance(started_at, datetime):
@@ -169,19 +169,19 @@ def _span_row(
         invocation_id = uuid4().hex
     key = f"{run_id}\0{lease_epoch}\0{stage}\0{attempt}\0{invocation_id}"
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    return AgentObservationSpan(
-        id=f"obs_{digest}",
-        dedupe_key=digest,
-        run_id=run_id,
-        lease_epoch=max(0, lease_epoch),
-        attempt=attempt,
-        stage=stage,
-        status=status,
-        started_at=started_at,
-        duration_ms=duration,
-        error_code=error_code,
-        attributes_json=safe_attributes(item.get("attributes")),
-    )
+    return {
+        "id": f"obs_{digest}",
+        "dedupe_key": digest,
+        "run_id": run_id,
+        "lease_epoch": max(0, lease_epoch),
+        "attempt": attempt,
+        "stage": stage,
+        "status": status,
+        "started_at": started_at,
+        "duration_ms": duration,
+        "error_code": error_code,
+        "attributes_json": safe_attributes(item.get("attributes")),
+    }
 
 
 async def persist_observations(
@@ -196,7 +196,8 @@ async def persist_observations(
     try:
         async with asyncio.timeout(OBSERVATION_WRITE_TIMEOUT_SECONDS):
             async with database.sessions() as session:
-                session.add_all(rows)
+                # An unread RETURNING result can retain SQLite's write lock after cancellation.
+                await session.execute(insert(AgentObservationSpan.__table__).inline(), rows)
                 await session.commit()
     except asyncio.CancelledError:
         raise

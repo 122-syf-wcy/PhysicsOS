@@ -85,7 +85,22 @@ async def test_model_cannot_treat_a_negative_request_as_permission_to_cancel(mon
 @pytest.mark.asyncio
 @pytest.mark.parametrize("should_repair", [False, True])
 async def test_validation_only_repairs_content_never_publishes_failure(monkeypatch, should_repair):
-    claim = SimpleNamespace(job_id="j", actor=actor, lease_epoch=2, base_lesson=None, checkpoints={})
+    claim = executor.jobs.VisualJobClaim(
+        job_id="j",
+        worker_id="worker",
+        lease_epoch=2,
+        actor=actor,
+        session_id="s1",
+        parent_run_id="r1",
+        brief="斜面受力分析",
+        mode="3d",
+        attachment_ids=[],
+        pages=None,
+        base_version_id=None,
+        base_lesson=None,
+        checkpoints={},
+        revision=1,
+    )
     service = executor.VisualWorker(None, None, None, None)
     monkeypatch.setattr(service, "_check", AsyncMock())
     author = AsyncMock(return_value={"lesson": {"title": "斜面受力分析"}})

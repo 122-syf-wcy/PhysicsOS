@@ -4,11 +4,11 @@
 
 ## 运行与观察
 
-| 组件 | 边界 |
-| --- | --- |
-| 宿主 Nginx | 终止 TLS，提供原生 Vite 静态包，按域名转发应用及官网 API；不开放内部回调。 |
+| 组件               | 边界                                                                                                                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 宿主 Nginx         | 终止 TLS，提供原生 Vite 静态包，按域名转发应用及官网 API；不开放内部回调。                                                                                                                                                                               |
 | `physicsos-python` | [`python-api`、`python-api-worker`、`physics-compute`](../deploy/production/compose.python.yml) 用 Docker 运行；API 发布在 `127.0.0.1:8000`，Compute 只在内部网络提供带令牌的服务。启用的 [`pi-agent`](../deploy/production/compose.pi.yml) 无宿主端口。 |
-| 数据与依赖 | PostgreSQL 17/pgvector 是原生业务数据源；附件及产物在外部应用卷 `physicsos_app_data` 下的 `python-blobs`。外部网络 `physicsos_default` 连接数据库等依赖；Redis、搜索和隔离验证器独立检查，不随 API 例行重建。 |
+| 数据与依赖         | PostgreSQL 17/pgvector 是原生业务数据源；附件及产物在外部应用卷 `physicsos_app_data` 下的 `python-blobs`。外部网络 `physicsos_default` 连接数据库等依赖；Redis、搜索和隔离验证器独立检查，不随 API 例行重建。                                            |
 
 在正式主机检查 API 回环端口。`/healthz` 只检查进程存活，`/readyz` 检查数据库连接和身份服务是否已初始化。不能用 SPA 的 HTTP `200` 代替 API 就绪，也不能从它推断 Worker、Compute、Pi、模型或 Redis 正常：
 

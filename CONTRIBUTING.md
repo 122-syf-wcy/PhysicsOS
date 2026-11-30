@@ -17,13 +17,13 @@
 
 ## 源码位置
 
-| 路径 | 角色 |
-| --- | --- |
-| `apps/web` | 原生 React/Vite 入口。 |
-| `packages` | 共享引擎、实验渲染、契约和产品组件。 |
-| `services/api`、`services/pi-agent` | Python API/Worker 与独立 Pi 教学编排。 |
-| `tools/physics-compute`、`tools/validation-worker` | 可信计算与隔离浏览器验证。 |
-| `apps/android`、`apps/mobile-lab` | Android 学生端和两端共用的实验包。 |
+| 路径                                               | 角色                                   |
+| -------------------------------------------------- | -------------------------------------- |
+| `apps/web`                                         | 原生 React/Vite 入口。                 |
+| `packages`                                         | 共享引擎、实验渲染、契约和产品组件。   |
+| `services/api`、`services/pi-agent`                | Python API/Worker 与独立 Pi 教学编排。 |
+| `tools/physics-compute`、`tools/validation-worker` | 可信计算与隔离浏览器验证。             |
+| `apps/android`、`apps/mobile-lab`                  | Android 学生端和两端共用的实验包。     |
 
 直接修改对应源码，不改 `lib/`、`dist/` 或 `node_modules/`。原生平台不依赖旧宿主或 overlay。涉及 HTTP/OpenAPI、教学数据或共享实验时，保持生产者、消费者和回归测试一致。
 

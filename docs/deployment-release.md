@@ -10,6 +10,8 @@
 
 ## 发布顺序
 
+GitHub [Release Verification](../.github/workflows/release.yml) 只手动触发，核对已有版本标签的确切提交，并在 runner 本地构建 API 和 Compute 镜像。不发布镜像或 GitHub Release，也不部署；实际发布仍在服务器执行。
+
 1. **核对基线并冻结。** 比较远端 `main`、服务器检出和实际运行的完整镜像 ID、Compose 叠加、Alembic 版本、Nginx 生效配置及 Web `source-closure.json`。先合并或保留已上线的功能和热修；不直接部署本地工作树。记录候选源码、镜像、静态资源摘要和回退配对，按[增量构建](FAST-DEPLOY.md)在服务器 Docker 构建。用实际 Compose 文件、启用的 overlay 和私有配置运行 `docker compose config --quiet`，不打印完整环境。
 2. **验收同版候选。** 使用私有网络、独立 PostgreSQL/pgvector 和合成账号，测试待切换的确切 Web/API/Worker 组合。除类型检查和回归外，验证真实登录、跨账号拒绝、受影响功能读写与刷新、SSE 和后台队列；涉及模型、Compute 或 Pi 时对应验真实通道、用量与核验回执。静态候选还须验证原有资源和旧标签页，未改动的运行镜像保持不变。
 3. **先演练恢复及迁移。** 将真实 PostgreSQL 备份和应用文件恢复到隔离环境，核对摘要、表数据与文件，验证 Alembic 从实际版本升级和迁移后**旧镜像也能就绪**。有迁移时核对生产 `search_path` 和既有版本表，不在空库结果上外推。记录私有恢复点、当前/候选镜像及 Nginx 配置，确认维护窗口与在途运行处置后才切换。

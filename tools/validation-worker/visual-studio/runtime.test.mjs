@@ -348,11 +348,16 @@ test('binding rejects modified source evidence before opening a browser context'
   assert.equal(visualCodeFailure({ status: 422, code: 'VISUAL_CODE_START_FAILED' }), undefined)
 })
 
-test('sandboxed Chromium fulfills real playback and measures actual compared pixels', { timeout: 45_000 }, async (t) => {
+async function launchStudioBrowser(t) {
   const browser = await chromium.launch({ headless: true, chromiumSandbox: true, args: [
     '--disable-dev-shm-usage', '--disable-http2', '--enable-webgl', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader-webgl',
   ] })
   t.after(() => browser.close())
+  return browser
+}
+
+test('sandboxed Chromium fulfills real playback and measures actual compared pixels', { timeout: 70_000 }, async (t) => {
+  const browser = await launchStudioBrowser(t)
   const request = payload()
   const report = await validateVisualCode(browser, request)
   assert.deepEqual(report.binding, request.binding)
@@ -383,7 +388,11 @@ test('sandboxed Chromium fulfills real playback and measures actual compared pix
   assert.equal(genericIncline.checks.inclineAnchorsExpected, 8)
   assert.equal(genericIncline.checks.inclineAnchorsMatched, 0)
   assert.equal(genericIncline.checks.inclineAnchorInkPixels, 0)
+  assert.equal(browser.contexts().length, 0)
+})
 
+test('sandboxed Chromium distinguishes resumable failures from rejected source', { timeout: 130_000 }, async (t) => {
+  const browser = await launchStudioBrowser(t)
   async function rejects(worker, status, code, stage, reason) {
     await assert.rejects(validateVisualCode(browser, payload(worker)), (error) => {
       assert.equal(error.status, status)

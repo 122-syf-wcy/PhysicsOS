@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from aiosqlite import Cursor
 from langchain_core.messages import HumanMessage
 from pydantic import SecretStr
 from sqlalchemy import update
@@ -19,6 +20,7 @@ from physicsos_api.agent.model_metering import ModelMeter, read_run_metering
 from physicsos_api.agent.models import ModelGateway
 from physicsos_api.agent.worker import AgentWorker
 from physicsos_api.agent.workflows import build_tutor_graph, build_workflows
+from physicsos_api.agent_os import observability
 from physicsos_api.core.config import Settings
 from physicsos_api.core.crypto import derive_pool_cipher_key, seal_pool_secret
 from physicsos_api.core.db import Database
@@ -145,6 +147,7 @@ async def test_real_sdk_stream_request_and_last_chunk(
                 {"cursor": "model", "messages": [HumanMessage(content=prompt)]},
                 context={
                     "run_id": meter.run_id,
+                    "settings": config,
                     "model_id": "test-model",
                     "model_meter": meter,
                     "reasoning_effort": "extra_high",
@@ -369,6 +372,44 @@ async def test_worker_failover_keeps_rejection_and_leaves_unreported_usage_unkno
     async with db.sessions() as session:
         run = await RunRepository(session).get_run(STUDENT, meter.run_id)
     assert run is not None and run.status == RunStatus.COMPLETED
+
+
+async def test_worker_can_claim_after_cancelled_observation_insert(
+    db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    meter = await _admit_worker_run(db)
+    # Keep the cursor alive so GC cannot mask an unfinished SQLite write.
+    inserted: asyncio.Future[Cursor] = asyncio.get_running_loop().create_future()
+    original_execute = Cursor.execute
+
+    async def pause_after_insert(
+        cursor: Cursor, sql: str, parameters: Iterable[Any] | None = None
+    ) -> Cursor:
+        result = await original_execute(cursor, sql, parameters)
+        if sql.startswith("INSERT INTO main.agent_observation_spans "):
+            inserted.set_result(cursor)
+            await asyncio.Event().wait()
+        return result
+
+    monkeypatch.setattr(Cursor, "execute", pause_after_insert)
+    monkeypatch.setattr(observability, "OBSERVATION_WRITE_TIMEOUT_SECONDS", None)
+    async with asyncio.timeout(10), asyncio.TaskGroup() as group:
+        write = group.create_task(observability.record_observation(
+            db,
+            meter.run_id,
+            1,
+            stage="agent_execution",
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_ms=1,
+        ))
+        await inserted
+        write.cancel()
+    assert write.cancelled()
+
+    async with db.sessions() as session:
+        claim = await RunRepository(session).claim_next("worker-after-observation")
+    assert claim is not None and claim.run_id == meter.run_id
 
 
 async def test_worker_cancellation_keeps_observed_usage_without_retry(
