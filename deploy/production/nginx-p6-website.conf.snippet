@@ -1,0 +1,89 @@
+# Official website vhost (physicsos.dongsiwei.com) — 100% Harness-free static + Python API!
+server {
+    listen 80;
+    listen [::]:80;
+    server_name physicsos.dongsiwei.com;
+    location /.well-known/acme-challenge/ { root /var/www/html; }
+    location / { return 301 https://physicsos.dongsiwei.com$request_uri; }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name physicsos.dongsiwei.com;
+    ssl_certificate /etc/letsencrypt/live/physicsos.dongsiwei.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/physicsos.dongsiwei.com/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    client_max_body_size 32m;
+    if ($uri ~ "\\\\") { return 400; }
+
+    location = / {
+        limit_except GET { deny all; }
+        root /opt/physicsos-web/dist;
+        try_files /physicsos/website/index.html =404;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /favicon.ico {
+        limit_except GET { deny all; }
+        alias /opt/physicsos-web/dist/physicsos/website/assets/logo.png;
+        default_type image/png;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=86400" always;
+    }
+
+    location = /app {
+        return 302 https://physics.dongsiwei.com/$is_args$args;
+    }
+
+    location = /app/ {
+        return 302 https://physics.dongsiwei.com/$is_args$args;
+    }
+
+    location ^~ /physicsos/website/ {
+        limit_except GET { deny all; }
+        alias /opt/physicsos-web/dist/physicsos/website/;
+        autoindex off;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=86400" always;
+    }
+
+    location = /physicsos/notice/public/website {
+        limit_except GET { deny all; }
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_hide_header Set-Cookie;
+    }
+
+    location = /physicsos/notice/public/website-feedback {
+        limit_except POST { deny all; }
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_hide_header Set-Cookie;
+    }
+
+    location / { return 404; }
+}

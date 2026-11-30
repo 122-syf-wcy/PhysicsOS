@@ -18,8 +18,38 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/tools/validation-worker/src/server.js"
   },
+  "dependencies": {
+    "@physicsos/engine-acoustics": "workspace:*",
+    "@physicsos/engine-circuit": "workspace:*",
+    "@physicsos/engine-collision": "workspace:*",
+    "@physicsos/engine-composite": "workspace:*",
+    "@physicsos/engine-electric": "workspace:*",
+    "@physicsos/engine-electric-region": "workspace:*",
+    "@physicsos/engine-fluid": "workspace:*",
+    "@physicsos/engine-induction": "workspace:*",
+    "@physicsos/engine-lever": "workspace:*",
+    "@physicsos/engine-magnetic": "workspace:*",
+    "@physicsos/engine-mechanics": "workspace:*",
+    "@physicsos/engine-modern": "workspace:*",
+    "@physicsos/engine-optics": "workspace:*",
+    "@physicsos/engine-thermal": "workspace:*",
+    "@physicsos/engine-wave": "workspace:*",
+    "@physicsos/model-usage-outbox": "workspace:*",
+    "@physicsos/physics-composite-core": "workspace:*",
+    "@physicsos/physics-core": "workspace:*",
+    "@physicsos/physics-electric-core": "workspace:*",
+    "@physicsos/physics-math": "workspace:*",
+    "@physicsos/physics-observation": "workspace:*",
+    "@physicsos/physics-runtime": "workspace:*",
+    "@physicsos/physics-scene": "workspace:*",
+    "@physicsos/physics-units": "workspace:*",
+    "@physicsos/physics-verifier": "workspace:*",
+    "@physicsos/physics-workbench": "workspace:*",
+    "@physicsos/shared": "workspace:*",
+    "playwright-core": "1.62.1"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.62.1"
+    "@playwright/test": "1.62.1"
   },
   "build": "tsc -p tsconfig.build.json",
   "start": "node dist/tools/validation-worker/src/server.js"

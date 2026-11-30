@@ -697,7 +697,7 @@
 			],
 			"action": "SCMP_ACT_ALLOW",
 			"args": [],
-			"comment": "Chromium drops filesystem access inside its user namespace; outer container capabilities remain empty.",
+			"comment": "Chromium's user-namespace sandbox uses chroot internally; the container drops all outer capabilities.",
 			"includes": {},
 			"excludes": {}
 		},

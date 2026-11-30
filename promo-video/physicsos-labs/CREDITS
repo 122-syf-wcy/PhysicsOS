@@ -1,0 +1,26 @@
+《不用想象》 — PhysicsOS promo film, second cut (2026-11)
+Made in code with the Lemo-Opuscar pipeline (window.render(t), headless Chrome, ffmpeg).
+
+On screen
+  PhysicsOS itself, compiled from this repository:
+    experiment engines and workspace runtimes   packages/engine-*, overlays/harness/…/ui-physicsos/src/client/physics
+    3D experiment renderer                      experiment-packages/lab-collection/src (copied to lab/src, three [film] patches)
+    pages                                       overlays/harness/…/ui-physicsos/src/client (React components + CSS modules)
+  Harness shell pieces (deepseek-harness, MIT): ui-primitives icons/controls, ui-sidebar stylesheet, ui-theme tokens
+  three.js r170 (MIT) · React 18 (MIT) · KaTeX 0.16 (MIT; its fonts SIL OFL 1.1) · clsx (MIT)
+  No picture assets: card covers, mascot seat, logo mark, three navigation glyphs and the table surface are drawn in code
+  (see TREATMENT.md §4).
+
+Type
+  Film captions: Noto Sans SC (SIL OFL 1.1, fonts/OFL-NotoSansSC.txt)
+  Textbook slip: Songti SC; product pages: the product's own system stack (SF / PingFang SC on macOS). Both are system fonts
+  of the machine that rendered the film.
+
+Voice
+  Xiaomi MiMo mimo-v2.5-tts, voice 茉莉 (https://mimo.mi.com/models/zh-CN/mimo-v2.5-tts)
+
+Music and sound
+  Original score, sound.py. Sampled instruments:
+  Piano: "Salamander Grand Piano V3" by Alexander Holm, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Samples (CC0): Karoryfer Samples / sfzinstruments, Versilian Community Sample Library (Versilian Studios)
+  Effects are synthesised (Lemo-Opuscar core/audio/sfx.py) or played on the same samples.

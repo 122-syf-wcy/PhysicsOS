@@ -1,0 +1,11 @@
+# rendered and generated files (sh build.sh makes them again)
+out/
+vo/takes/
+js/runtime.js
+js/ui.js
+css/product-theme.css
+css/product-ui.css
+css/lab-stage.css
+css/katex/
+fonts/*.ttf
+events.json

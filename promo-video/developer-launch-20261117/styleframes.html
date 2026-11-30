@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1920,height=1080" />
+  <title>PhysicsOS · 社区首发片风格帧</title>
+  <style>
+    :root{--paper:#f8faf6;--ink:#24392e;--green:#42734d;--hero:#518055;--lime:#d8efab;--muted:#788579;font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+    *{box-sizing:border-box}
+    html,body{margin:0;background:#dfe7df}
+    .frame{width:1920px;height:1080px;position:relative;overflow:hidden;background:var(--paper);isolation:isolate}
+    .brand{position:absolute;left:114px;top:62px;z-index:4;display:flex;align-items:center;gap:13px;color:var(--ink);font-size:31px;font-weight:600;letter-spacing:-1.2px}
+    .brand img{width:42px;height:42px;object-fit:contain}
+    .brand-dot{width:7px;height:7px;border-radius:50%;background:#8aa76a;margin:16px 0 0 -9px}
+    .plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .wash{position:absolute;inset:0;background:linear-gradient(90deg,rgba(248,250,246,.94),rgba(248,250,246,.78) 28%,rgba(248,250,246,0) 48%)}
+    .eyebrow{position:absolute;left:119px;top:252px;padding:12px 19px;border:1px solid #dfe9d4;border-radius:100px;background:rgba(242,246,233,.86);color:#648054;font-size:21px;letter-spacing:.5px}
+    .headline{position:absolute;left:112px;top:322px;width:550px;margin:0;font-size:64px;line-height:1.32;font-weight:600;letter-spacing:-3px}
+    .headline em{font-style:normal;color:var(--hero)}
+    .opening-note{position:absolute;left:120px;bottom:145px;font-size:31px;line-height:1.6;color:#4c5f53}
+    .index{position:absolute;right:114px;top:73px;color:#788579;font-size:18px;letter-spacing:2px}
+    .opening .index{color:#fff;background:rgba(36,57,46,.5);padding:9px 13px;border-radius:100px;top:62px}
+    .stage-title{position:absolute;left:117px;top:166px;margin:0;font-size:61px;font-weight:600;letter-spacing:-2.5px;line-height:1.35}
+    .stage-title em{color:var(--hero);font-style:normal}
+    .browser{position:absolute;left:114px;top:280px;width:1692px;height:645px;border:1px solid #dfe7db;border-radius:26px;background:#fff;box-shadow:0 16px 56px rgba(36,57,46,.06);overflow:hidden}
+    .browser-bar{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e8ece5;gap:8px}
+    .browser-bar i{display:block;width:8px;height:8px;border-radius:50%;background:#cdd7ca}
+    .browser-address{color:#788579;font-size:20px;margin-left:23px}
+    .browser-topic{color:#42734d;font-size:20px;margin-left:auto}
+    .browser-content{position:relative;overflow:hidden;height:calc(100% - 56px);background:#fcfbf8}
+    .browser-content img{display:block;width:100%;height:auto}
+    .explanation .browser-content img{margin-top:6px}
+    .proof .browser{top:180px;height:744px}
+    .proof .browser-content img{margin-top:27px}
+    .subtitle{position:absolute;left:114px;right:114px;top:963px;text-align:center;font-size:56px;font-weight:500;line-height:1.4;color:#24392e;letter-spacing:.3px}
+    .proof-context{position:absolute;right:260px;top:72px;font-size:19px;color:#788579}
+  </style>
+</head>
+<body>
+  <main>
+    <section class="frame opening" aria-label="01 完整设备与提问">
+      <img class="plate" src="assets/developer-desk-composite.png" alt="AI 生成开发者工作台，屏幕合成真实 PhysicsOS 对话" />
+      <div class="wash"></div>
+      <div class="brand"><img src="../../overlays/harness/files/apps/web/public/physicsos/brand/physicsos-mark-128.png" alt="" /><span>PhysicsOS</span><i class="brand-dot"></i></div>
+      <div class="eyebrow">开源 · 公益</div>
+      <h1 class="headline">AI 讲的物理，<br /><em>依据在哪里？</em></h1>
+      <div class="opening-note">从提问，到看见。</div>
+      <div class="index">01 / 03</div>
+    </section>
+    <section class="frame explanation" aria-label="02 同一问题的解释">
+      <div class="brand"><img src="../../overlays/harness/files/apps/web/public/physicsos/brand/physicsos-mark-128.png" alt="" /><span>PhysicsOS</span><i class="brand-dot"></i></div>
+      <h2 class="stage-title">从问题，<em>到解释。</em></h2>
+      <div class="browser">
+        <div class="browser-bar"><i></i><i></i><i></i><span class="browser-address">physics.dongsiwei.com</span><span class="browser-topic">为什么洛伦兹力不做功？</span></div>
+        <div class="browser-content"><img src="assets/answer-explanation.png" alt="真实回答中的结论、数学原因与功率等式" /></div>
+      </div>
+      <div class="subtitle">先看它怎么解释。</div>
+      <div class="index">02 / 03</div>
+    </section>
+    <section class="frame proof" aria-label="03 同一案例的校验依据特写">
+      <div class="brand"><img src="../../overlays/harness/files/apps/web/public/physicsos/brand/physicsos-mark-128.png" alt="" /><span>PhysicsOS</span><i class="brand-dot"></i></div>
+      <div class="proof-context">同一个问题 · 同一份回答</div>
+      <div class="browser">
+        <div class="browser-bar"><i></i><i></i><i></i><span class="browser-address">physics.dongsiwei.com</span><span class="browser-topic">为什么洛伦兹力不做功？</span></div>
+        <div class="browser-content"><img src="assets/answer-verification.png" alt="历史案例中真实展示的物理验证、67/67 计数与数值表" /></div>
+      </div>
+      <div class="subtitle">公式、模拟数值和校验结果，放在一起看。</div>
+      <div class="index">03 / 03</div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,151 @@
+name: physicsos-candidate
+
+services:
+  pg:
+    image: ${PHYSICSOS_CANDIDATE_PG_IMAGE:-physicsos-api-verify-pgvector:17-0.8.7}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PHYSICSOS_CANDIDATE_PG_PORT:-15432}:5432"
+    environment:
+      POSTGRES_DB: physicsos
+      POSTGRES_USER: physicsos
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets:
+      - pg_password
+    volumes:
+      - candidate_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U physicsos -d physicsos"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+
+  physics-compute:
+    build:
+      context: ../..
+      dockerfile: tools/physics-compute/Dockerfile
+      args:
+        NODE_BASE_IMAGE: ${PHYSICSOS_CANDIDATE_NODE_IMAGE:-physicsos:development-node-base-0104d9447ea3ddf7373643be}
+    image: physicsos-candidate-physics-compute:local
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PHYSICSOS_CANDIDATE_PHYSICS_PORT:-18098}:8098"
+    environment:
+      PHYSICSOS_PHYSICS_HOST: 0.0.0.0
+      PHYSICSOS_PHYSICS_PORT: "8098"
+      PHYSICSOS_PHYSICS_TOKEN_FILE: /run/secrets/physics_runtime_token
+    secrets:
+      - physics_runtime_token
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const fs=require('node:fs');fetch('http://127.0.0.1:8098/physics/v1/capabilities',{headers:{Authorization:'Bearer '+fs.readFileSync('/run/secrets/physics_runtime_token','utf8').trim()}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: ../../services/api
+      dockerfile: Dockerfile
+      target: runtime
+    image: physicsos-candidate-api:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      pg:
+        condition: service_healthy
+      physics-compute:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PHYSICSOS_CANDIDATE_API_PORT:-18000}:8000"
+    environment:
+      PHYSICSOS_BACKEND_ENVIRONMENT: candidate
+      PHYSICSOS_BACKEND_DATABASE_URL_FILE: /run/secrets/database_url
+      PHYSICSOS_BACKEND_LEGACY_DATABASE_URL_FILE: /run/secrets/legacy_database_url
+      PHYSICSOS_BACKEND_LEGACY_AUTH_URL: http://physicsos-app.candidate.invalid:3080
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_URL: http://physics-compute:8098
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_TOKEN_FILE: /run/secrets/physics_runtime_token
+      PHYSICSOS_BACKEND_OWNER_STATUS_TOKEN_FILE: /run/secrets/owner_status_token
+      PHYSICSOS_BACKEND_MODEL_BASE_URL: ${PHYSICSOS_CANDIDATE_MODEL_BASE_URL:-http://model-gateway.candidate.invalid/v1}
+      PHYSICSOS_BACKEND_MODEL_API_KEY_FILE: /run/secrets/model_api_key
+      PHYSICSOS_BACKEND_LEGACY_SESSIONS_DIR: /var/lib/physicsos-legacy/sessions
+      PHYSICSOS_BACKEND_BLOB_STORAGE_DIR: /tmp/candidate-blobs
+      PHYSICSOS_BACKEND_TRUSTED_HOSTS: '["localhost","127.0.0.1","api"]'
+    volumes:
+      - physicsos_app_data:/var/lib/physicsos-legacy:ro
+    secrets:
+      - database_url
+      - legacy_database_url
+      - physics_runtime_token
+      - owner_status_token
+      - model_api_key
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-S",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1',8000),2); s.sendall(b'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'); assert b'200' in s.recv(64)",
+        ]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  api-worker:
+    image: physicsos-candidate-api:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      pg:
+        condition: service_healthy
+      physics-compute:
+        condition: service_healthy
+    command: ["python", "-m", "physicsos_api.agent.worker"]
+    environment:
+      PHYSICSOS_BACKEND_ENVIRONMENT: candidate
+      PHYSICSOS_BACKEND_DATABASE_URL_FILE: /run/secrets/database_url
+      PHYSICSOS_BACKEND_LEGACY_AUTH_URL: http://physicsos-app.candidate.invalid:3080
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_URL: http://physics-compute:8098
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_TOKEN_FILE: /run/secrets/physics_runtime_token
+      PHYSICSOS_BACKEND_OWNER_STATUS_TOKEN_FILE: /run/secrets/owner_status_token
+      PHYSICSOS_BACKEND_MODEL_BASE_URL: ${PHYSICSOS_CANDIDATE_MODEL_BASE_URL:-http://model-gateway.candidate.invalid/v1}
+      PHYSICSOS_BACKEND_MODEL_API_KEY_FILE: /run/secrets/model_api_key
+    secrets:
+      - database_url
+      - physics_runtime_token
+      - owner_status_token
+      - model_api_key
+
+secrets:
+  pg_password:
+    file: ./secrets/pg_password
+  database_url:
+    file: ./secrets/database_url
+  legacy_database_url:
+    file: ./secrets/legacy_database_url
+  physics_runtime_token:
+    file: ./secrets/physics_runtime_token
+  owner_status_token:
+    file: ./secrets/owner_status_token
+  model_api_key:
+    file: ./secrets/model_api_key
+
+volumes:
+  candidate_pg_data:
+  physicsos_app_data:
+    external: true

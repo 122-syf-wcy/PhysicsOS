@@ -26,6 +26,11 @@ export function inclineStateAt(model: InclinedPlaneModel, t: number): {
   return {
     position: add(model.position, scale(along, displacement)),
     velocity: scale(along, speed), acceleration: scale(along, acceleration),
-    friction: scale(along, model.mass * (acceleration - model.gravityParallel)),
+    // The physical zero-coefficient branch is exactly frictionless. Re-projecting
+    // two independently computed trigonometric accelerations can otherwise create
+    // a few ulps of fictitious friction at angles such as 45 degrees.
+    friction: model.frictionCoefficient === 0
+      ? { x: 0, y: 0, z: 0 } as Vector3
+      : scale(along, model.mass * (acceleration - model.gravityParallel)),
   }
 }

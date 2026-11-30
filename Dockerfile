@@ -102,13 +102,9 @@ RUN --mount=type=cache,target=/pnpm/store,sharing=locked \
 # missing native addon — which is what an earlier revision of this file did.
 RUN pnpm -C vendor/deepseek-harness run build:native-system
 
-# `build:web` only, never the root `build` (= `build:core && build:web`).
-# Every root `packages/*` build script is `tsc -p tsconfig.json --noEmit`: a pure
-# typecheck that emits no artifact, so nothing downstream (the image, the client
-# bundle, the hosts) consumes it. It costs ~9 minutes per image build and buys
-# nothing the test suites do not already assert.
-# The health-host bundle is part of `build:hosts`, which `build:web` runs, so it
-# is not invoked separately either.
+# Harness build:lib emits the PhysicsOS tool, hosts, UI and optional bundles.
+# Only Vite remains afterwards: root build:web would bundle those packages again.
+# Root source-package checks are separate; the validation worker owns its build.
 #
 # `tsc -b` state is carried between builds in a cache mount. The harness is ~250
 # composite projects, and `COPY . .` above (plus .dockerignore dropping every
@@ -124,7 +120,7 @@ RUN --mount=type=cache,target=/tsc-state,id=physicsos-harness-tsc-state \
     if [ -f /tsc-state/state.tar ]; then tar -xf /tsc-state/state.tar -C vendor/deepseek-harness; fi \
     && pnpm -C vendor/deepseek-harness run build:lib \
     && node --input-type=module -e "import {open} from 'node:fs/promises'; import {tryLockExclusive} from './vendor/deepseek-harness/native/system/packages/entry/lib/flock.js'; const h = await open('/tmp/flock-verify','w'); await tryLockExclusive(h.fd); await h.close(); console.log('native flock addon verified in image')" \
-    && pnpm run build:web \
+    && pnpm -C vendor/deepseek-harness run build:web \
     && cd vendor/deepseek-harness \
     && { ls -d lib/physicsos-types packages/*/*/lib vendor/*/lib apps/*/lib apps/*/*/lib native/*/packages/*/lib 2>/dev/null; \
          find . -name node_modules -prune -o -name '*.tsbuildinfo' -not -path '*/lib/*' -print; } \

@@ -16,11 +16,8 @@ HARNESS="$ROOT/vendor/deepseek-harness"
 PKG=${1:-}
 [[ -n "$PKG" ]] || { echo 'usage: rebuild-package.sh <packages/group/name> [--client]' >&2; exit 1; }
 MODE=${2:-}
-
-case "$PKG" in
-  packages/*/*) ;;
-  *) echo "expected a workspace path like packages/physicsos/paper-host, got: $PKG" >&2; exit 1 ;;
-esac
+[[ $# -le 2 && ( -z "$MODE" || "$MODE" == "--client" ) ]] || { echo 'usage: rebuild-package.sh <packages/group/name> [--client]' >&2; exit 1; }
+[[ "$PKG" =~ ^packages/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$ ]] || { echo "expected a workspace path like packages/physicsos/paper-host, got: $PKG" >&2; exit 1; }
 
 [[ -d "$HARNESS/$PKG" ]] || { echo "no such package in the vendored tree: $PKG" >&2; exit 1; }
 
@@ -32,13 +29,9 @@ echo "typecheck → $PKG"
 node node_modules/typescript/bin/tsc -b "$PKG/tsconfig.json"
 
 echo "bundle → $PKG"
-npx tsdown --config "$PKG/tsdown.config.ts"
+./node_modules/.bin/tsdown --config "$PKG/tsdown.config.ts"
 
-# A client package is consumed through the web bundle, not on its own.
-if [[ "$MODE" == "--client" ]]; then
-  name=$(node -e "process.stdout.write(require('./$PKG/package.json').name)")
-  echo "web bundle → $name"
-  pnpm --filter "$name" run bundle
-fi
+# Client configs emit both plugin halves and optional chunks in this one pass.
+# --client remains accepted for existing callers; dynamic plugins need no Vite rebuild.
 
 echo "rebuilt $PKG"

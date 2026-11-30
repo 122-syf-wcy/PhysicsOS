@@ -1,0 +1,4201 @@
+{
+  "baseRevision": "50e1d8f1587b624f0a5df4a023064154fad2ed57",
+  "releasedRevision": "52807cf17afaf720e048f96f3596e58c58050e12",
+  "backup": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw",
+  "updated": [
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/auth-heritage-20261116/README.md",
+      "action": "released-source",
+      "sha256": "f5eadc47c455dad20018de3b9bf74d5b4245cea2f6d4f775a5dc74bb85acbb06"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/auth-heritage-20261116/join-original.png",
+      "action": "released-source",
+      "sha256": "e73c2dad0295e684dc5f31a9f585c62c0abe277d172613ab024d0ae6d72d9b29"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/auth-heritage-20261116/welcome-original.png",
+      "action": "released-source",
+      "sha256": "32df79255d5e02941d6bfd015b837d6461271f705890ba6e884fcd45e08ac100"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/README.md",
+      "action": "released-source",
+      "sha256": "3a272cc6a70dcb70afc3a7b6d3783b4ba704944d2b486e6db8eeb1011eed94f5"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/batik-star.png",
+      "action": "released-source",
+      "sha256": "6570ede46eb2af9b709419e32a895bf682ed977a08aaa23c2abab4e13f5af993"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/butterfly-light.png",
+      "action": "released-source",
+      "sha256": "ebeadcdb24f7170f83d1bc9f952daf6da4063eb361bead44aefa7fd019f50f6b"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/copper-drum.png",
+      "action": "released-source",
+      "sha256": "a2e75a35b9fd334428f9a74ee238ddf80a5a2f33e32636e3631fb579d8756a93"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/discovery.png",
+      "action": "released-source",
+      "sha256": "919f6faf6ee3a923ee84f4475a65f1c30c09360e288e1316611aec9eac6d9e69"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/green-wave.png",
+      "action": "released-source",
+      "sha256": "973d6b7706861c33daa52e834eadac3a0b5ce83d6b3840a88037454e9fe4fd13"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/indigo-reader.png",
+      "action": "released-source",
+      "sha256": "2103b8ae302514c5f183d43124a0a493f6ce505f884cc5645d8cda7404f77411"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/lens-maker.png",
+      "action": "released-source",
+      "sha256": "799e93977fc95830427cd7ae807bf23d85322a0a0bb8fdce74c82d77c8ee2153"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/manifest.json",
+      "action": "released-source",
+      "sha256": "8ab2de158d57f6e1b664003cc45a1c0f23941fa73c37e14606a4505b44eefb3e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/mountain-sound.png",
+      "action": "released-source",
+      "sha256": "fa57306823ea795b47ff7a460c8b752a9629ac80b513a3302fe60ceb4e9a807e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/pendulum.png",
+      "action": "released-source",
+      "sha256": "10edf897dcf42c6c7288ee32348c02739171f1953cdef77b7f1b11ed6c91e450"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/prompts.json",
+      "action": "released-source",
+      "sha256": "d1c09ef36b861cf8f2f5f4655d1d1bf8a007c3e61f00b0c0d1fbeedd10bef282"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/red-embroidery.png",
+      "action": "released-source",
+      "sha256": "de46f2a5d45347aade0a84ebb3ca1fa7df3f0b22e9ff60b936064197bcdbbe1d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/review-sheet.png",
+      "action": "released-source",
+      "sha256": "ece32efd7966f3fc78f027dc049b48441c871e5bb6827d2626533363447c81c5"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/silver-greeting.png",
+      "action": "released-source",
+      "sha256": "a66cdc9c0d8106004e3a38723b9b92205fa08c9d9c5512a6579c48e993f2be97"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/avatars-guizhou-v1/silver-moon.png",
+      "action": "released-source",
+      "sha256": "a243e2e57cadd74a0c9beb4c85e24917db0da1cc2f80c0bc98a44baf798ec6be"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/loading/manifest.json",
+      "action": "released-source",
+      "sha256": "60f11113fba91b34a3fbe8d17c9b740f9d87d5350202430f92b63fad17fa7a78"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/README.md",
+      "action": "released-source",
+      "sha256": "dc3661f4e0e76e245ac2a1abdb0396f8ce838ebdbd3b114a3e90705809cdc20e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/complete.png",
+      "action": "released-source",
+      "sha256": "d2e90ce0956a92f566aeba9fe198ae6dadfaef3648024eab3af0f84811456520"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/culture-and-usage.md",
+      "action": "released-source",
+      "sha256": "b900c17617cd22e32a0d0a2a2c97444fe3df05ed16504c7e239cfc78247c0d26"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/explain.png",
+      "action": "released-source",
+      "sha256": "4c2df647be1e3b5153157c34982a0ce5d355a90b18e216203c7beee93270ebb7"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/exports.json",
+      "action": "released-source",
+      "sha256": "4c34e54cd611678fe4a12a2ebe82b6c7a14ce9ac356ba07fb072c6a4afb0005b"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/mascot-girl-wave-master-v1.png",
+      "action": "released-source",
+      "sha256": "eac30e6a5b60a2b1e1f5de9f516e8b7040561b299b28114b0b83d86db9f40f57"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/complete.png",
+      "action": "released-source",
+      "sha256": "d2e90ce0956a92f566aeba9fe198ae6dadfaef3648024eab3af0f84811456520"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/explaining.png",
+      "action": "released-source",
+      "sha256": "4c2df647be1e3b5153157c34982a0ce5d355a90b18e216203c7beee93270ebb7"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/manifest.json",
+      "action": "released-source",
+      "sha256": "04f21d19fa33d83edab1320ba47beb5b6ffd2f9ff484350206654f4765f03351"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/searching.png",
+      "action": "released-source",
+      "sha256": "f3f3a94b8599ead520d58c29a1b0bcd5dab95ad5ccd827dd5c8d81a2a1abe369"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/silver-greeting.png",
+      "action": "released-source",
+      "sha256": "a6573c4f52bf301ec33aa9897d01d1b4da450ef283327334a5d86991b2b66665"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/history/silver-variants-v1/thinking.png",
+      "action": "released-source",
+      "sha256": "f5ae13aa0bf1272c41b90b2475b2628f2730848a337049743a060984f6445a04"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/prompts.json",
+      "action": "released-source",
+      "sha256": "a265225dc2e16d1930dca6e9cb866ae76611e292b5a92b23745b861e5e00048e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/search.png",
+      "action": "released-source",
+      "sha256": "f3f3a94b8599ead520d58c29a1b0bcd5dab95ad5ccd827dd5c8d81a2a1abe369"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/think.png",
+      "action": "released-source",
+      "sha256": "f5ae13aa0bf1272c41b90b2475b2628f2730848a337049743a060984f6445a04"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/design-assets/mascot-guizhou-v1/wave.png",
+      "action": "released-source",
+      "sha256": "a6573c4f52bf301ec33aa9897d01d1b4da450ef283327334a5d86991b2b66665"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/index.html",
+      "action": "released-source",
+      "sha256": "7b9ef8ff29aff7fecb2fe2f642ad4ab10566dfa7ea32453d98a33430ae2b37b0"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/join-440.avif",
+      "action": "released-source",
+      "sha256": "3e1e20e9f910516901ad50f7b3d0704df2300f0447a176d7ff9aa7b931454d9c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/join-440.webp",
+      "action": "released-source",
+      "sha256": "f1f52eee1404bb5a9ee7ce8c249b2275392283477e86e414b233e71b591dc55d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/join-880.avif",
+      "action": "released-source",
+      "sha256": "37032872b52076e873560541db1d668f347f5a515d09ce21bd300d06550a3ee5"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/join-880.webp",
+      "action": "released-source",
+      "sha256": "0c5dfe95bcbe05ba68d0927ea72c72d6053bda94ac210ad854f9d89cfa41cc68"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/manifest.json",
+      "action": "released-source",
+      "sha256": "71a129c715fd6e644eece4d35c814ca075f950773e5e64c42246f73454cf71ec"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/welcome-440.avif",
+      "action": "released-source",
+      "sha256": "46fffab6f4209bc30ed4bffc9d7245b33c63cea46da75c3d7f658ce9605e65f9"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/welcome-440.webp",
+      "action": "released-source",
+      "sha256": "e6a93a014d8f4a68c04d931132bc4cc531c82efafca209ea6108a73380cf064d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/welcome-880.avif",
+      "action": "released-source",
+      "sha256": "6e5e4c52b993c5b109a445252a1dc77e859e5cbc0eb4774723b6cfd44e2f2d1d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/auth-heritage/welcome-880.webp",
+      "action": "released-source",
+      "sha256": "ea1faeb92d07e07193b9bb6234200500781d3c7a065ae635be7c575c60ebeb6d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-192.avif",
+      "action": "released-source",
+      "sha256": "844bf61d827fc5cb669e4464b6bf559b68d41b37c3f381963b31c81e693b8726"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-192.png",
+      "action": "released-source",
+      "sha256": "d28b51e603cebdddfb312d230b63404ba56a2507f08d0896b3a2eaf95ffa7f8f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-192.webp",
+      "action": "released-source",
+      "sha256": "0d12693971bf2039cc0b90feb53d4052f8060bbee076ec1ad44e396c591bba2e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-384.avif",
+      "action": "released-source",
+      "sha256": "81e0d18af1ec870246ed34d2e1726c34604e2a61277076fa84e1b44bb348867d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-384.webp",
+      "action": "released-source",
+      "sha256": "9b3b3818a7da7d706edef765dd4f19cc24398ac1c3b6b553048b76a370373692"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-96.avif",
+      "action": "released-source",
+      "sha256": "cbb341c6a0ade190a41602ae49af900e78a268587481b9733f6a0469278a63b2"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/batik-star-96.webp",
+      "action": "released-source",
+      "sha256": "3719e1ad984da85a16f1256b1f675d7172d098945285afdee4fba9a1a2d27546"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-192.avif",
+      "action": "released-source",
+      "sha256": "ce6b571b829aebeccab3ff905fb5880f2eaede1d15765a53a4ab0fee80e58e28"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-192.png",
+      "action": "released-source",
+      "sha256": "e738f17c65f0ced5a05670539b7ab384b3d096e3fa95d1a1733ee2ab5321ac93"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-192.webp",
+      "action": "released-source",
+      "sha256": "c59e0f8a41f255ae5841cb3f1b12647d0691551dc82ee361d55f166893490e5d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-384.avif",
+      "action": "released-source",
+      "sha256": "0131bbfb196932d046f80bc752d4d1c16e682132812dcbd29b8e10e23cbd1634"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-384.webp",
+      "action": "released-source",
+      "sha256": "af67ae65847294c48a9e3e35e5da3aa1bd18fb2919d08d809aa39a88a3c487a5"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-96.avif",
+      "action": "released-source",
+      "sha256": "289072c46906bd8b203ad775e2b334d2aa95972afe6267b9dd037ac4a3d2c899"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/butterfly-light-96.webp",
+      "action": "released-source",
+      "sha256": "d21d3affce3b8c7a7c9b104fe6de9da9ea9942ebd1ca1c5973d359832d4cab1e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-192.avif",
+      "action": "released-source",
+      "sha256": "cf479dffb2d9bf3eede8567bb27952e9c324acb6950b0f5fc874f80e41dfaf58"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-192.png",
+      "action": "released-source",
+      "sha256": "fcf9f10e84bfc94f218a674e9b9decdc5150a41a4b31deecfbd3c0465a6394e3"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-192.webp",
+      "action": "released-source",
+      "sha256": "55784a05568fdb78bf820e7c96a6b8bd37a4e00265aaaedfeeb7a0390e07ba97"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-384.avif",
+      "action": "released-source",
+      "sha256": "3cb113b14a533eb882896d7e44a0e7ccb60f9c8f5c9c42f7ff99cd8ddf44fc8d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-384.webp",
+      "action": "released-source",
+      "sha256": "1703eee47971b6b8c41fbceafcc2672c68f0d200e9fdcc59b27b38fa4fad3f9d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-96.avif",
+      "action": "released-source",
+      "sha256": "9c32f68aae2411a3d05ca56e3f46ec2dc337708587fec541b1706afb1da2d300"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/copper-drum-96.webp",
+      "action": "released-source",
+      "sha256": "476abce2c04927dbd8071279d95d08e9859138683858e475e75c72ca66684d2d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-192.avif",
+      "action": "released-source",
+      "sha256": "add0ea650dba06945da3a6c5ce7b323cff889cfe53efa51cf99dde3bf39c3f2e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-192.png",
+      "action": "released-source",
+      "sha256": "335019296b6ea17fb8a8439c5822067b637019140a15ac82ea11d85dd99f80d9"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-192.webp",
+      "action": "released-source",
+      "sha256": "2e8869860850aceda4d5bf6000577d2cb016cc42e6547b29ee762e62bb655771"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-384.avif",
+      "action": "released-source",
+      "sha256": "80b32f6855da977a24abfca21e26edb42a8640197312d8e5821ac554214155f0"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-384.webp",
+      "action": "released-source",
+      "sha256": "9344006e4256b0094b64b2d2bcba014ff1851724bdc01ddaf7520272465bf4e3"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-96.avif",
+      "action": "released-source",
+      "sha256": "3d8271bfe047f93921a9b53bc6fde46192bdbc18159da526d68d05d86e80295d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/discovery-96.webp",
+      "action": "released-source",
+      "sha256": "80ebe478b18947c8be96aaa844f766965be70bc0889105d3d81f0b1b80cb5487"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-192.avif",
+      "action": "released-source",
+      "sha256": "877c18d68d0370ce6de621d9f4036f168ea59ba4d47a210a8f2141808629bc46"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-192.png",
+      "action": "released-source",
+      "sha256": "3bbb6a99ed2aab3e1f65ded1e9d41dc99901e7b84b9f49818b50d9b5e289fe69"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-192.webp",
+      "action": "released-source",
+      "sha256": "d75d431c3a4dc22db6049310bb9a1fd29b8d74e365a91edb2277d13461663ddd"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-384.avif",
+      "action": "released-source",
+      "sha256": "25175294114648c025cb1f0f4e86626ab7646b1441c30e4808de0af1c4f41382"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-384.webp",
+      "action": "released-source",
+      "sha256": "3e94a6e9606a45e3d486d226736c38f7c2147b87f3129225e3c845030030a376"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-96.avif",
+      "action": "released-source",
+      "sha256": "aeb3d92392caac15e77d1009624ec47cf20fe5572882d7ba34566474b51c4dc0"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/green-wave-96.webp",
+      "action": "released-source",
+      "sha256": "f934390c4d8c4ee4d93cfbdcdd2e14f1b7e499627b39214a2c174f66e1456959"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-192.avif",
+      "action": "released-source",
+      "sha256": "7d46b504f8a366179f8db4964972e17b27b151fc3057db9e59ee27a964970999"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-192.png",
+      "action": "released-source",
+      "sha256": "848b7d348602a75cd4c9ad1d582828b1aaa9fcdf001d0597531751bcc70cd68e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-192.webp",
+      "action": "released-source",
+      "sha256": "d1b91c2aa24f3f303a032da48a0e64806f4dec7830647bda2e30ef543315e685"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-384.avif",
+      "action": "released-source",
+      "sha256": "3963e50ad10aaebb2100639ee1bed45b8d467832199de907bb530d6bd9d65c7f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-384.webp",
+      "action": "released-source",
+      "sha256": "4d19448be5fff26ff4ee38f00dd5f6e24c72b30c0e83d5efb1864c36d9e6a605"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-96.avif",
+      "action": "released-source",
+      "sha256": "c0a663c66eb071435a59f1ff60288e16261f2eb1f4ec45f3211ce5c1b13f176a"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/indigo-reader-96.webp",
+      "action": "released-source",
+      "sha256": "402b50b19917f34464a26b8fdd8dcf517c2ffa6b93b9f417098613a73b629bcd"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-192.avif",
+      "action": "released-source",
+      "sha256": "429b9c328fb94f1578da14d084e18f07b8058dc35f0f1f38ca8a793dd41e1272"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-192.png",
+      "action": "released-source",
+      "sha256": "8331fe8c53ec39fdc5322edc7cab36fc0584bfc02ced1611c8a036fac86d99d1"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-192.webp",
+      "action": "released-source",
+      "sha256": "e33ff63fa21b5f17225d071e16b9a815d6cc28f066bc0d5d213b8341f7d03b59"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-384.avif",
+      "action": "released-source",
+      "sha256": "0541849df1bbfec6ee9cc97309342d034947a013909f9d138d24b011d9fb533c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-384.webp",
+      "action": "released-source",
+      "sha256": "8f0793f853a72cdeac18678cf8b0a072400a8eeafd99669c1fd7c5af08a4b8af"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-96.avif",
+      "action": "released-source",
+      "sha256": "09f20b643a27ef3711241aebddf2581f278682a25741ee334d118ac4a3f723ff"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/lens-maker-96.webp",
+      "action": "released-source",
+      "sha256": "c69ef114ee94c5162e3ac19804b2924a68f4f6dd3e0b2bd3a49cdc419ee50104"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-192.avif",
+      "action": "released-source",
+      "sha256": "18538417ef27df36c1b557a7a4fbc3989e23d235ee0ad438cb9f3bfc723c5a07"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-192.png",
+      "action": "released-source",
+      "sha256": "ddeb197b3eeec2668a10f5c54e50b920ada3e53a54a2bef5039629cec0f7c7e4"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-192.webp",
+      "action": "released-source",
+      "sha256": "9a3987d274b394cfee0ee6e5b64a0750c3301e026fb1836ca00a70da75324411"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-384.avif",
+      "action": "released-source",
+      "sha256": "5cd8784b0a13c653e5dc9f0d19107fd770c36449f64c73646ae0c05922119c08"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-384.webp",
+      "action": "released-source",
+      "sha256": "06ac693ebbae5323c0f017f286e697f747fef9a527eab8a40f0f663a6fbc922f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-96.avif",
+      "action": "released-source",
+      "sha256": "3f3ed1df0f796e0651884138d38f0cfc50cefc1028eb916c5a18d5aeaed6f665"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/mountain-sound-96.webp",
+      "action": "released-source",
+      "sha256": "01cfb53614d18dce68be3f9103efd6a47d06614c5aca72ef3aafaeb8a5332158"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-192.avif",
+      "action": "released-source",
+      "sha256": "9371b628351fef8224cbbe5d7aec8ebb28503edf4e774fe23ff71fc9db8a7393"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-192.png",
+      "action": "released-source",
+      "sha256": "73491090a1c1da0660e04d7a115480747cb9ed25cc9c39af00857fe53e2fcd31"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-192.webp",
+      "action": "released-source",
+      "sha256": "cd57c1302ba88d7ee3952c40e1e53d8198d47eee8c76c2d238958de0d95891a8"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-384.avif",
+      "action": "released-source",
+      "sha256": "a06a17d90fa9107819f24b81e832959d6819c4a5160bf2a599409e545f3431a9"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-384.webp",
+      "action": "released-source",
+      "sha256": "ef69db10bd818fa78e58d049aef8f1ea374e1eaa67932996dfbc72611355550c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-96.avif",
+      "action": "released-source",
+      "sha256": "9db34545c87c1a24a994c146318c431033d90baffec190460ff90811392418fc"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/pendulum-96.webp",
+      "action": "released-source",
+      "sha256": "3d432730603e6e39f4610b04f4bf3fdff32ab0f74f5c46ab61652966b587a4d2"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-192.avif",
+      "action": "released-source",
+      "sha256": "6c09df168697c253783f00d43f16ef34ec1fef96fe04a823755d7ddd1dd1e972"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-192.png",
+      "action": "released-source",
+      "sha256": "acf790a4a6a36bd3f526d49e89b999ab70a2bcaebdac0d8a8c485722b12ede0d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-192.webp",
+      "action": "released-source",
+      "sha256": "5e026dff1691b2dfb031b7691be068bf0f608ae5584f7bb697ccaea6f273a464"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-384.avif",
+      "action": "released-source",
+      "sha256": "e4cc2fbc2e2ffb8a21d5abab994188a02db566f96ecc90f44cf229d07973f5c6"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-384.webp",
+      "action": "released-source",
+      "sha256": "0dc390aea8b67898c348dea304abd500b7241ede56090c3f440c500febe60c51"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-96.avif",
+      "action": "released-source",
+      "sha256": "ac139adfba9f4c26ff86c5f1c03521408f3bcd7030b998c9022d3d3eb126accb"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/red-embroidery-96.webp",
+      "action": "released-source",
+      "sha256": "6e71bbf5fe717a1fe7f9f4a0580744825a90d97ee0ba365304c1b2714b5ba8f4"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-192.avif",
+      "action": "released-source",
+      "sha256": "54b53da4085df8d5d1797b33551e5b22823411160b4bcf77a7c5f93427525187"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-192.png",
+      "action": "released-source",
+      "sha256": "0e4c4691996925e783d047d6ef2bcd91c3a2946afc434d4de328941dcd1111e4"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-192.webp",
+      "action": "released-source",
+      "sha256": "7385a756a1134020654a2e8cb9c4b4baad2484f5b2adec933731a31254a236db"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-384.avif",
+      "action": "released-source",
+      "sha256": "fc881de624a0d4d9e5794e09e3ab4a040b2bd038ad7a94e18e05a160d138a61e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-384.webp",
+      "action": "released-source",
+      "sha256": "03f63d937ea0fda8baede533352cd5e8afca47388ef2a2e51840a815c5353859"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-96.avif",
+      "action": "released-source",
+      "sha256": "78f4c3f2fca13599ebeba7d39e81a1a125cbb4d9de88d86da3d7db345fa0111e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-greeting-96.webp",
+      "action": "released-source",
+      "sha256": "dabd3d52ad58557f6d30421343a24207a2a03883d0c90aad422fe5bbb7618145"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-192.avif",
+      "action": "released-source",
+      "sha256": "1682b19f50af6c55466dc75534d6d7caf49b5c2b2a94b15928681cbd2fd84f4f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-192.png",
+      "action": "released-source",
+      "sha256": "260a45ec366ae1b5c9b72578be68ec028ec15535d62bdeb37fc45d9cee7036fc"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-192.webp",
+      "action": "released-source",
+      "sha256": "86bd13a1bdb595ba4e4692f977396110b9de13464a0e79760a8e20adb12aa536"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-384.avif",
+      "action": "released-source",
+      "sha256": "b804c0d6da4d8eb5b4265cd7032a04f665863c92b62e3eb602b43cf486c595ec"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-384.webp",
+      "action": "released-source",
+      "sha256": "39ef19bff8f7a35ace517ac84c8aedab2966620facafe88bdddc4c284c807030"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-96.avif",
+      "action": "released-source",
+      "sha256": "369d97f70d44f57df1145a1d1971852cc4d719a3a5de4612858b61c9b713e6c4"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/avatars/guizhou-v1/silver-moon-96.webp",
+      "action": "released-source",
+      "sha256": "9a45beffadd30eb63608375fa847019cf39c91302fc2f1000b26c5fff50020bd"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/developers/app.js",
+      "action": "released-source",
+      "sha256": "d3e9b7cccfc80d4fe34e251d21378a4a422a94a90d9ac2165e0cd507a28e1d04"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/developers/index.html",
+      "action": "released-source",
+      "sha256": "6d0a47dbbc1bc9d88551ab119806514371726723f57c86a409b57ba3df4b945f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/developers/styles.css",
+      "action": "released-source",
+      "sha256": "30eb32225e07ae995ce4436fc99b60e9c475b50793aaaef0766963c74ab93f85"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/loading/boy.webp",
+      "action": "released-source",
+      "sha256": "04f04505fdffcb1c69368c9e21a96305c656ee54b88c6868d48dc5b10afbbc63"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/loading/cat.webp",
+      "action": "released-source",
+      "sha256": "4f721e2eab50803ab1629d56ee1a647adedf1edfba881600eecd7135259cf2e1"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/loading/girl.webp",
+      "action": "released-source",
+      "sha256": "c1ad88cff73aec7870e0b67659b591ed065574314cdbaac0b0d23779758e710f"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-complete-160.avif",
+      "action": "released-source",
+      "sha256": "21e638884fdf420480decda18d6f421f4e29dea0e73df221998f84a8a7c93957"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-complete-320.avif",
+      "action": "released-source",
+      "sha256": "d873b164c1216ac2de5e79ae0c42ba44f376ed620a65a12854521fc74a24de1b"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-complete-320.png",
+      "action": "released-source",
+      "sha256": "fd31c4f67ff5f419d555ec56a33cd25a205271b270c88d2d2ba3e3864c497722"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-complete-640.avif",
+      "action": "released-source",
+      "sha256": "6b8ea0e7d38c1bbdc0dd86c3347aec30d1d712594c8b3e211d1a2eb4afecfd11"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-explain-160.avif",
+      "action": "released-source",
+      "sha256": "30d9adfcf57363897c716f452d5007c2ad6489e931c81c1f39063e5d9e74aadd"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-explain-320.avif",
+      "action": "released-source",
+      "sha256": "3bcd5fbc6ea171f16a6b5efe34afa1a710d49e0a44d0c4b6879050d33894ecc5"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-explain-320.png",
+      "action": "released-source",
+      "sha256": "3858b555943c333f53dfcc8061b13d0dd3a259cfdf0653fd572e5ee9ab33e33b"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-explain-640.avif",
+      "action": "released-source",
+      "sha256": "84b9c0dd5ece56712592ccd2d78d90425e73e40b81f2384e98fc07defe8881e6"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-search-160.avif",
+      "action": "released-source",
+      "sha256": "02cc32105fab49482dda7460751a2b5d4ef1c09ad920d014b9a17164b799480c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-search-320.avif",
+      "action": "released-source",
+      "sha256": "6601489a61a540e2a1a55ff18bea988b0b9e393bc71669d245e5e50b47beff02"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-search-320.png",
+      "action": "released-source",
+      "sha256": "cc6787211d8f6d08ec9d9a6042b1096abd554ac9d2cf2b82b95299303d679e96"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-search-640.avif",
+      "action": "released-source",
+      "sha256": "9eca1c64f7d4c68e1a474e86a479f6b51e51ad7ef0602c0f79127de0cf3e0748"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-think-160.avif",
+      "action": "released-source",
+      "sha256": "cbcf4bb84e0cd1c26de616b21ed7cf3b5e71fb8a792fc8df7448bfe46adcf2d7"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-think-320.avif",
+      "action": "released-source",
+      "sha256": "b5482725e1a0b81659115d4dbec35102cea8a703a3e45ff8ac5062cd3534413c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-think-320.png",
+      "action": "released-source",
+      "sha256": "21d50f2850ab85d48adcf286c37d7f8830c57734c8cf2bc828557c3514f87cd8"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-think-640.avif",
+      "action": "released-source",
+      "sha256": "2ae262e577274cdbaa061a736e6c89afea2755952d8f52ba2e15ec1f1a9e87d9"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-wave-160.avif",
+      "action": "released-source",
+      "sha256": "d07c8ceb493e7c52addbbd1eb29e0475e7c0714eb1bc04b3426b0b653431559d"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-wave-320.avif",
+      "action": "released-source",
+      "sha256": "2f5a909a7e978f1de06e27a8e07a70954f883d62727134a698c40ace91d5b561"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-wave-320.png",
+      "action": "released-source",
+      "sha256": "03cfca7c046a9714ce99774a81360762141947da8c04ae31af13920d671485cf"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/mascot/guizhou/v1/mascot-wave-640.avif",
+      "action": "released-source",
+      "sha256": "86173878af8d641079f3974e0357d21d9ac752fbaad22e404c330b2a7070c5b0"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/teaching-samples/sound-properties-c-v1.txt",
+      "action": "released-source",
+      "sha256": "9ab882e3643fc669d04138388b590f492151ca48c1022b61dc68627acb92403e"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/README.md",
+      "action": "released-source",
+      "sha256": "f416ef06c0e4452a78b3f08d66aba71bbca00976dd61fab118111f39afd597df"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/app.js",
+      "action": "released-source",
+      "sha256": "1df593d456450c0a98e25a4fd83d558509bf42ba5fa5820585c3b13e342943a1"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-complete-160.avif",
+      "action": "released-source",
+      "sha256": "21e638884fdf420480decda18d6f421f4e29dea0e73df221998f84a8a7c93957"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-complete-320.avif",
+      "action": "released-source",
+      "sha256": "d873b164c1216ac2de5e79ae0c42ba44f376ed620a65a12854521fc74a24de1b"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-complete-320.png",
+      "action": "released-source",
+      "sha256": "fd31c4f67ff5f419d555ec56a33cd25a205271b270c88d2d2ba3e3864c497722"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-think-320.avif",
+      "action": "released-source",
+      "sha256": "b5482725e1a0b81659115d4dbec35102cea8a703a3e45ff8ac5062cd3534413c"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-think-320.png",
+      "action": "released-source",
+      "sha256": "21d50f2850ab85d48adcf286c37d7f8830c57734c8cf2bc828557c3514f87cd8"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-wave-320.avif",
+      "action": "released-source",
+      "sha256": "2f5a909a7e978f1de06e27a8e07a70954f883d62727134a698c40ace91d5b561"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-wave-320.png",
+      "action": "released-source",
+      "sha256": "03cfca7c046a9714ce99774a81360762141947da8c04ae31af13920d671485cf"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/assets/mascot-wave-640.avif",
+      "action": "released-source",
+      "sha256": "86173878af8d641079f3974e0357d21d9ac752fbaad22e404c330b2a7070c5b0"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/index.html",
+      "action": "released-source",
+      "sha256": "99be69129a6de36ac11c94d6878808b673f2848af8d3d655815079e46336e7f8"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/motion.js",
+      "action": "released-source",
+      "sha256": "3857d2d1f83403bf77efa12ce7ba2314f1d177cb249d161f87ff1216b420fa56"
+    },
+    {
+      "path": "overlays/harness/files/apps/web/public/physicsos/website/redesign.css",
+      "action": "released-source",
+      "sha256": "d4c8c0ee13c7dee597f3ec2b6d7a88e6325c8ace1c02f4871e853c99f3d912a8"
+    },
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/agent.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/commands.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/file-store.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/reference-barrier.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/reference-store.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/store.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/package.json",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/local-erasure.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/references.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/types.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/file-upload/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/package.json",
+      "action": "released-source",
+      "sha256": "1e74d1a89728ebed7d9a25681409938a9f6d232888849792c3f36575358735b5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ActivityDisplayed.tsx",
+      "action": "released-source",
+      "sha256": "1eef022f6acf5f51a56a87267c17c193a88c687e74727907bd20a7a179ecac28"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminActivity.module.css",
+      "action": "released-source",
+      "sha256": "5ccc040e8b4a939dadb093a1550df9b2d8f7ef97cd8aebc47d7a959ba907ea64"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminActivityPrimitives.tsx",
+      "action": "released-source",
+      "sha256": "08e319a82a65c7877208f4c33f09fc0c0569b692a793c4118ad10b806643fc79"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminExperimentTab.module.css",
+      "action": "released-source",
+      "sha256": "047b0ff996c1bbde221d6cfa55d039e24cf09f7f2a3c871f9ba9f936150c71a9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminGenerationChannelsTab.module.css",
+      "action": "released-source",
+      "sha256": "4c01ff2d0902de7437b59d17914a20fe06bec83c1f80dc85210e5abd39ffea69"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminGenerationChannelsTab.tsx",
+      "action": "released-source",
+      "sha256": "f5404435d678e6a9a3ad037b9b217a3dbac122acccab787848e6c98aeb766148"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminModelPoolTab.tsx",
+      "action": "released-source",
+      "sha256": "a90c8604c547ccf137f137d3eddca6b80f8d7222fcddfbf316b9f41ad890bb87"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminModerationTab.module.css",
+      "action": "released-source",
+      "sha256": "a2e88dc9078ebd707d22cde5ff96609ffb1f6b693b80ec4f99d8e49b9718a8ed"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminModerationTab.tsx",
+      "action": "released-source",
+      "sha256": "65bf57b4eb08b706b5f23dcf6fc48105746fca0c64a12853ac0ebad8857c1352"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminNoticeTab.tsx",
+      "action": "released-source",
+      "sha256": "9252957464ecf1ec9c8dcb3c0bfcad39cf972e8430c60ecdb3d467d9fec3b00a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminPrimitives.tsx",
+      "action": "released-source",
+      "sha256": "dcf709d2cbd04b152f94594533ffc03de0198876ae15fc697e11593171a38da8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminPromptTab.tsx",
+      "action": "released-source",
+      "sha256": "fd12e5854427f815d1746c7b5022e4797cb2b7f0e536cfd64f0b59b3845f8add"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminSchoolRanking.tsx",
+      "action": "released-source",
+      "sha256": "4154ff406992c4d09ff4a7f95ca5cc3c9233de11ffb7bf81cb01b6ede5c055a0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminUserActivity.tsx",
+      "action": "released-source",
+      "sha256": "8a4b66e434cf50adce112b8f8c1aaa84480788718f85a85c4f486037c0ce020e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminWebsiteTab.module.css",
+      "action": "released-source",
+      "sha256": "b9a28d18c6c219db3e31e18260e9ba4f89d69b1a5a52539cbe7a39e07edeb119"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminWebsiteTab.tsx",
+      "action": "released-source",
+      "sha256": "1c9378ea2570eceaee2f4228b53138b6bca2c69d9e372377d9232bde137b538b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "211988fab16131d361c865fb89f8bd0d5816a75accd88578b7b2de2ca21ce7b2"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AdminWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "7f7675b5de7859e5871e48a844e5cf3c02d2bef74151062a60d7f830141bfc93"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AgentDrawer.tsx",
+      "action": "released-source",
+      "sha256": "da28a3449ad005f82f794deb0b34733ebdbe862c2b42bb607b6dea6063759ca1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AuthGate.module.css",
+      "action": "released-source",
+      "sha256": "f5615a3eb42a77616a7ac591715b42bfacec9b878838e6aa38f97675c973d413"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AuthGate.tsx",
+      "action": "released-source",
+      "sha256": "ad4ef9f1d7e7c4d5e7bfe5fc5ee4c0a33772180f49b48a119d21611c79c5a903"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AuthWelcome.tsx",
+      "action": "released-source",
+      "sha256": "cc8c3d4bc9e00034f1de25ddb7cbfb3463887892a43dbcc8c64dc22c37c318de"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AvatarPicker.module.css",
+      "action": "released-source",
+      "sha256": "252d1da585d8b06b9fb0e744fb1771ed3f7bef9ec9d8cd47db683e5d08e0602a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/AvatarPicker.tsx",
+      "action": "released-source",
+      "sha256": "f8757e4457e3cc3d73a0c9198d86c3ee8e78d109dc69cd7775af65f7cc58dddd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ChatPreview.module.css",
+      "action": "released-source",
+      "sha256": "6813e6a3b4b142366f39a17f4e00a3dc3b1ba33a5ebca72a7a3dd3547f347ce4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ChatPreview.tsx",
+      "action": "released-source",
+      "sha256": "45468f8a0a91e1416eea6b6a77c1c103919259897482253f6a9649cd88344440"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ContributeWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "ffc4689c961590b1849ad0664fc15c482a08265b0895d0358aab49e29217bfd6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ContributeWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "8ff4a69190fdb55733d32c4efa7b15530497aeee8bfa3f65f50b9e2ee0ddb688"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ExperimentCatalog.module.css",
+      "action": "released-source",
+      "sha256": "4d0877c7ef7375bafbdcfda18d14ea23ceb0bdbba27e64c040751d69f0d896d8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ExperimentPicker.tsx",
+      "action": "released-source",
+      "sha256": "463a1e97528b5f1ee7c1648a4cf6a49014121f3ddd90b0860cfa53b9133a111c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HeaderWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "be68478a9e870ca34f07b75355c60995aab85c07c825cab26503d2bba5f0f6f9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HeaderWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "4a0b80a667f32e485296fdcd1a98c2e66f3e98ce3fa908f62a9bf307e0ed14c1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HomeActions.module.css",
+      "action": "released-source",
+      "sha256": "1333b96cd6c7e36ab61283240d3fb60237f41640c85d1ee6e796b45a8cf84911"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HomeActions.tsx",
+      "action": "released-source",
+      "sha256": "2862af1e3eef36341faea0169ce8f200581b5016f5fd59acde93cb5878f978cd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HomeBrand.module.css",
+      "action": "released-source",
+      "sha256": "826e4adc80a2f9bf52c84b88449716d9dc3d6d34ce22097b9acf839999c3311b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HomeBrand.tsx",
+      "action": "released-source",
+      "sha256": "2e18406f921a5634e0444eed1e30f5d6795f243c54db2935df5d974a29f541c3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/HomeHero.tsx",
+      "action": "released-source",
+      "sha256": "2fa14934fca5339c2a0e44d3e610e86b24c4a074676059660028115f9eb81964"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabEmptyState.tsx",
+      "action": "released-source",
+      "sha256": "a178e2c29a5ccf9d38aebbbc975f22371bb2223bca5267bc8b3b4cb5aa596b22"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabStudySection.module.css",
+      "action": "released-source",
+      "sha256": "7d028ece2422e155ae696ffeeb9582ebbfc01e09d65c0d7ff871e45d94c5a463"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabStudySection.tsx",
+      "action": "released-source",
+      "sha256": "38039956e38195570d5487d7563fd1f9132235508ee32993e5b312b7b171c887"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "a44a923c677cb5b2e4460b47a45c46c743acb1ebe27b8944f40128936675e3b4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "4db6918007d282aa4ec009ed0324a54fa790a807d4e0c25952fa6a9051937533"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LibraryWorkspace.module.css",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LibraryWorkspace.tsx",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LoadingState.module.css",
+      "action": "released-source",
+      "sha256": "629c4e13576b0a7c8e9052b4f7e5dde04a8b7a067beb2cc02272d14b0b5c29b9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LoadingState.tsx",
+      "action": "released-source",
+      "sha256": "5a2920c1bf3149f4a0c29a65bfd47f25732e2ccc93967e2b938fe624466c18ee"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/Mascot.module.css",
+      "action": "released-source",
+      "sha256": "1c78d3190115b069112aed4e32bfc63535a8f4d58f62939c7297ba764c0d2f29"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/Mascot.tsx",
+      "action": "released-source",
+      "sha256": "e3bfddb25d4a7a397651e53dba0233f6f373a5ccd2bd9d7a7eee558c49409976"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/NoticeBoard.module.css",
+      "action": "released-source",
+      "sha256": "086c3aaa44f08605741bcb903b347dab370f3d6a1964f1faf0ae62bedefb743b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/NoticeBoard.tsx",
+      "action": "released-source",
+      "sha256": "e818fdbeebee4f7c2f65852742b15b00f7d207da392fc71e6e5112859030bea3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/OptionalComponent.tsx",
+      "action": "released-source",
+      "sha256": "63a4b64a1c547889a4cf574b20a2a478cab413377573e5d9055437367d61a3d9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PaperWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "c28b4deda728f8db53cf5aad95dbbd6832fcaba8db1b4b9f0650cb353ea30a5f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PaperWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "d28ec21d175a82245ee6805f96d4b91ed467617ef10bb808bf57e2e731360e8b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PhysicsProfileSettings.module.css",
+      "action": "released-source",
+      "sha256": "b0f3157499952c3654835bca0f6e63d2012950a1f5ecf11aa53df9f46743f5e1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PhysicsProfileSettings.tsx",
+      "action": "released-source",
+      "sha256": "5caa509235355b30c48218699e6f7f860f125944dcb6cfde378cca66f336d735"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PhysicsWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "37818d2aed6a6af40aeb79c7ae601675e81467a6dc42c602f256ba3e04e796ee"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/PhysicsosAdminToast.tsx",
+      "action": "released-source",
+      "sha256": "7ee4ba86274b253dbcf8405a107b11118b532bc6db4e08d8b1b5f9824fef496d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/RecentSpaces.module.css",
+      "action": "released-source",
+      "sha256": "8febd2eeb93e7e282dd33759acc906fcb6c8ef265b8916e704093797e44193ee"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/RecentSpaces.tsx",
+      "action": "released-source",
+      "sha256": "ef48ceb1f09a0bcbb7196751221a9694f467d818cc9a8a82a64fe6f67d305e32"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/ResponsiveInspector.tsx",
+      "action": "released-source",
+      "sha256": "5f3890b850ddcdd8bf0110e19c8dc53787f6037e5a9e76d193bfdddb0fca5cf4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SceneChatCard.module.css",
+      "action": "released-source",
+      "sha256": "1ff908164d39ee192624c8b876b62492245c7321f9a12643691855581fef26e4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SceneChatCard.tsx",
+      "action": "released-source",
+      "sha256": "340723d0545a8a14dddbe287dfb59ce501409e09f4691ca816b9bd0418eed011"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SceneTurnCard.tsx",
+      "action": "released-source",
+      "sha256": "ac5d071a1cfef65116b19a68f8ce6850ebbb1d0f0f323d5d63f3e170c316a035"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarBrand.module.css",
+      "action": "released-source",
+      "sha256": "81f869c33bf690e21f86eb9db991b740928d5864905981584f0abfa3648341e6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarFooter.module.css",
+      "action": "released-source",
+      "sha256": "9e4ca19661cef05d61f68a6999b98bb68f423463702142f71b44e621f0188842"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarFooter.tsx",
+      "action": "released-source",
+      "sha256": "0982965f68e318a5037b63f3893740aff905caff385b940748a742904ac239ad"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarNav.module.css",
+      "action": "released-source",
+      "sha256": "c4643da40480e63a6d50d50a23f1e03c5e12c837433e06aa6d8f91040fac848c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarNav.tsx",
+      "action": "released-source",
+      "sha256": "75372eeac6ca7349751456476e55fbf787f6b41022899b8059fff4d49ccef1cd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/SidebarPanels.tsx",
+      "action": "released-source",
+      "sha256": "5f512028f1325709235ca0d7894248fd2200c08141987ccd6626aeac314a8f7a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/StudyProjects.module.css",
+      "action": "released-source",
+      "sha256": "95c3cf6a74cc735cc634c96f25d4539b189c5b264e36f6e87f12e60cfdb10ec7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/StudyProjects.tsx",
+      "action": "released-source",
+      "sha256": "a83915b1393f601e05cc9c8c052098739282db0e4bcbf29f8197e74548da57eb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/UsageWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "258698a8e56d5f55f60137cca175b58995fcf7820e209daf3f346aa9c803c1fb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/UsageWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "769b8b7aced935a6146da1b8e07e84016f2aada414b99613eba71b8da7dd5310"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/VisualMaterialLibrary.module.css",
+      "action": "released-source",
+      "sha256": "5c7643cb233f5affc152eb76ac13ee1f3ebf4145b9c5ed42b11fad8338a03745"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/VisualMaterialLibrary.tsx",
+      "action": "released-source",
+      "sha256": "e8dad3251571cdcebd4892f5b500a57b3cd75cf0e6f4349517b4ffec8005b0e5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkbenchFloatPanel.module.css",
+      "action": "released-source",
+      "sha256": "fe0c55887a4c6a2b8c9aae4cfe4b5d65e391bdff008c64a6f6be0a92c9f28240"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkbenchFloatPanel.tsx",
+      "action": "released-source",
+      "sha256": "30267eac50d8044f33f4f5d4ad0763424bf0f22785f3a568aab55a87fe003370"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkbenchScene.module.css",
+      "action": "released-source",
+      "sha256": "2580f3952d42fb9b1caf92cb77ab0cffe13a8a46ec209e301254f00d6b06e4b5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkspacePanel.module.css",
+      "action": "released-source",
+      "sha256": "d4d48557761bcc8ae399c22d30f82cbf89ff04264307e5cffae616f3617e1b58"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkspacePanel.tsx",
+      "action": "released-source",
+      "sha256": "694cd86dd190fe08874ea511c90c24368d1d73f648d87c4327cfb79a2478e8c3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/WorkspaceScenePanel.tsx",
+      "action": "released-source",
+      "sha256": "ec4e154391cc594df2a315e9f2f36449068a36dcdcc8e7ade6dd6987a45216cd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/activity-api.ts",
+      "action": "released-source",
+      "sha256": "f189668a46604cae9813f54c3b1cf68bc045611d455a278c48db104a52c956a8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/activity-telemetry.ts",
+      "action": "released-source",
+      "sha256": "6e5cf652adc2628232bccafdea03d114d4d1682ed515f650c8b694792423f376"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/animation-clock.ts",
+      "action": "released-source",
+      "sha256": "d1502ed7e18cf8992861d640383f0c09bbf580cb12eebfa7e689cfb280ad1975"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/auth-api.ts",
+      "action": "released-source",
+      "sha256": "f7cf06957963ba4a559b9ba2b9be877ed4fcd84ecb6c8012d04f22fc9a6b11b3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/auth-store.ts",
+      "action": "released-source",
+      "sha256": "b4c07aa34d56e6ca74196ff3cbdbed64623c503868810827bbe3d97f7afcf9ae"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/avatar-catalog.ts",
+      "action": "released-source",
+      "sha256": "69a0bb919fcc185ade8e663717bf96199d0c2691865232e3c2c7c563c02757a0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasAnnotations.tsx",
+      "action": "released-source",
+      "sha256": "c666f1d6bae399deff9b8b937ac2a20f17c975cf8d2181e043b05e201d0b69ea"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasAssistantPanel.tsx",
+      "action": "released-source",
+      "sha256": "7fa499c75e2b81b58a5526f89284d4de738bde84ab0565e0d2a22612fc333861"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasInstanceViews.tsx",
+      "action": "released-source",
+      "sha256": "87c5f3362521ade2f6d92d36822324c76636f98a93ff93b3d17fd99be75535ac"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasNodes.tsx",
+      "action": "released-source",
+      "sha256": "3351db4aae07cd668fdf3ebd1d6c352cd761669b5a520e63fda394f380bee118"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasOverlay.tsx",
+      "action": "released-source",
+      "sha256": "0acfd3c143f7b268ddc2017d65348b3f4a2f57bed3fa4e56f8c13c9ccfb44986"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasRendererFrame.tsx",
+      "action": "released-source",
+      "sha256": "17b3f1ee0b8fbf587524db3b20ac8a467ef2c773a984ad77fbf9148355748db8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasResults.tsx",
+      "action": "released-source",
+      "sha256": "6557d255231f5196a28d48f053976f8440f3b20745ce2fb19aba53a19884316e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasStage.module.css",
+      "action": "released-source",
+      "sha256": "bfe7e924e74a2e19ec5d1d2a1b7b86968db0419a4642ff96dc5729765fa26d8c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasSurface.tsx",
+      "action": "released-source",
+      "sha256": "4b463d3e3be505072b227244e8dbab1b88b6cc495afe5ab06eaa1204e5d5c99a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "82f3241005332f5172f23996fec7d386b25eab475693b74169d378e015f6f479"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/CanvasWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "e5b680b1a0f4bba5ed2fa6ac5b851bc81151dc47c34d7f7db00ef72036b13006"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/annotation-history.ts",
+      "action": "released-source",
+      "sha256": "72f2af16f50e6eced42801801f121bec1c02e94d5009235d0b4e6e33254eabac"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/api.ts",
+      "action": "released-source",
+      "sha256": "15262e78229dc1772c8803399417d5eb8dad516cd172ce7ab6dbd7c51319439e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/cache-codec.ts",
+      "action": "released-source",
+      "sha256": "bc13e29c5d314f0efc71a33f832b207dca3430db8d9916e6cfa012ccb8c834a3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/callbacks.ts",
+      "action": "released-source",
+      "sha256": "3ac47834826c8b5a3c64ca6c6759234210881f67b60af7689d5b2c46824bbfdb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/contract.ts",
+      "action": "released-source",
+      "sha256": "f93268df3f862d76bd27eb45cf4b7908d39a3c1a8bcffb3eca611fac81fb7ca6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/controller.ts",
+      "action": "released-source",
+      "sha256": "df54cf6ab8ebc43f12c07cc37f7e1c5da1eed4c96e9e4909dfc7af18414e8275"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/digest.ts",
+      "action": "released-source",
+      "sha256": "af4b9a9bf05e5ee5a321f3872540fd8d23e7aa24436e2496155452b36f31618a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/geometry.ts",
+      "action": "released-source",
+      "sha256": "a5efdc18f0eb92a901469b1bb1150f025256a0be057362b6c1ce0291b5885ffd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/locales.ts",
+      "action": "released-source",
+      "sha256": "3db547a1aebae0b571c75e4109011fa9ddf2a6a2a03fde28777cc44668aafbe5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/persistence.ts",
+      "action": "released-source",
+      "sha256": "c566f61135a9a100edab1cf66f6f4db28cf4b807c40595d2dc8d63e516ff88ba"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/register.ts",
+      "action": "released-source",
+      "sha256": "289a04c021bc09544ea06eb54c06dcca7ee129159261a49f86803e4f9ce0754c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/renderer-controller.ts",
+      "action": "released-source",
+      "sha256": "38e7957a957226f7b2ecda718fa2b0ab19409ac56ff60cf294d421cca00e6904"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/sync.ts",
+      "action": "released-source",
+      "sha256": "4a08d5a36b524a04d31b24667bb6cd1d62420487dd2622b8f0870fc17bd17a2e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/types.ts",
+      "action": "released-source",
+      "sha256": "bafa02edecf70a42258721f985ac3bdd4168729be21d516f9818a52334822dbd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/canvas/view-store.ts",
+      "action": "released-source",
+      "sha256": "4b2defd5aaf07c8264f0b683847b8ff4f60fec6d608a2d2777ff7e20150f25b5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/chat-preview-store.ts",
+      "action": "released-source",
+      "sha256": "7c118516a654c8bd7e5f38a1966445b4296a76d6dba432c62cf6849efb58cde5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/Courseware.module.css",
+      "action": "released-source",
+      "sha256": "ff81ffcdc9ad2ec2060f8767bbb8bc246eba0d9811ef1dbe2f2b8291dc97b121"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/CoursewareAnnotations.tsx",
+      "action": "released-source",
+      "sha256": "a48d844456ec011eb1d52ee125aa0fce67b9b74f3a819b7a10e62570f4035323"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/CoursewarePlayer.tsx",
+      "action": "released-source",
+      "sha256": "4695d3678bc416cfb4930d02d1198aa105daf9526f39de0b044a4440363673f8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/CoursewareSurface.tsx",
+      "action": "released-source",
+      "sha256": "265eab9dd84ed69cc51a706e6caac35d9404290192cb00ebe979e2d2d4c8ee0a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/annotation-history.ts",
+      "action": "released-source",
+      "sha256": "92a7d51ddb5ba4893c355e728e7b24e81bef9775eb8e792563689b1fb8599161"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/api.ts",
+      "action": "released-source",
+      "sha256": "b0a6a5cc236ace3979c6da6af530aefb1b98cb72f3bcf74e3ff63cc2addd57bc"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/controller.ts",
+      "action": "released-source",
+      "sha256": "77ac55bf6c855fef2c9419f4f54a441c0fa1036e8e74e1ce01aacd7eec546017"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/entry.tsx",
+      "action": "released-source",
+      "sha256": "a59ff7d7f7fb0fe1e5c779c1b31792ebbfb91f79e219a7518702fb411e6a1204"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/geometry.ts",
+      "action": "released-source",
+      "sha256": "c8e1436e27a080202b5b3661cd4a8f602d61c3eb679fed8ae181c2750959f533"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/persistence.ts",
+      "action": "released-source",
+      "sha256": "2aabc4bf9e3639135cccfb2f3ec614831366557abb5d95c16a4d9067dd95ac78"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/protocol.ts",
+      "action": "released-source",
+      "sha256": "495a0c651453a9d32587e84eeb093b59b4cf8678653688366edc7870ccd695d0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/sample-client.ts",
+      "action": "released-source",
+      "sha256": "301c55a23bcbddfbec1d47ec02568c6c499dc5c36db79060571fdd248bbce874"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/courseware/types.ts",
+      "action": "released-source",
+      "sha256": "0650dc9c04061c8e521d0d2c092e397c9899c1ab0dfa3a71aba1a11ce09f5265"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/CommunityExperimentFrame.tsx",
+      "action": "released-source",
+      "sha256": "05c4d3220569b88cda74b45b93d67c586f735523d789961788a9f8292193d837"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/CommunityWorkspaceCanvas.tsx",
+      "action": "released-source",
+      "sha256": "aaca43e636671118b55cec4cdb7ce50d4edce1906ea4ad179763c2e5bde9ad33"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/ContributionPanel.tsx",
+      "action": "released-source",
+      "sha256": "58bc9fb104ff86315a3fce10b570cd9829cbc5c11dbca4fbc591d795cf3d4765"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/ConvexLensPage.tsx",
+      "action": "released-source",
+      "sha256": "b00d2b330e9a0a348215288a81f4664153f8fc38fe3a57b64dcd1bda7bb7ce2f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/ExperimentNotebook.tsx",
+      "action": "released-source",
+      "sha256": "5bb5d2948e1ced915cd714fd745d2ecd2bb8c340ecccf43efeecad2b952edc9b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/LensControls.tsx",
+      "action": "released-source",
+      "sha256": "fed214778b8734e6eafdbd21289b95a951fb7c532ef94ecd9448899949dcc14b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/LensWorkspace.module.css",
+      "action": "released-source",
+      "sha256": "53612bf1ae84aeee556b388cf25fe01bd17e49fd860e772f196d3609c0fc4882"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/OptionalLensBench.tsx",
+      "action": "released-source",
+      "sha256": "1dda6f24cdd95c368d10be08d9b7dafdbd7305f2659cec549ad9762e61662f90"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/QuestionCodeControls.tsx",
+      "action": "released-source",
+      "sha256": "2b727d51a6533edc17c0a68644f45eb5ff5dc12a92065d7f3bd791ed71b1f0ef"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/QuestionCodeWorkbench.module.css",
+      "action": "released-source",
+      "sha256": "a76781837687db087ebae4e22573229e7598ddbe0eb63fa42cb85ea8b03bfbd3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/contribution-protocol.ts",
+      "action": "released-source",
+      "sha256": "230be9b6294f5ccee872c0c33a2247fbaecc7ed871a8a21ce74d4b0202a26b7b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/experiment-run-api.ts",
+      "action": "released-source",
+      "sha256": "44a2e10474a539acffb4e0a59111bc7ee074ce3885d2dc44d3b981bfbfd5d269"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/experiment-run-tracking.ts",
+      "action": "released-source",
+      "sha256": "6c5ad6aabeb1b2ade1e935e9dff1962c314adb819c07df531cced594631862a1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/experiment-session.ts",
+      "action": "released-source",
+      "sha256": "fbc0964840ed69f1e8573651d371b12fc1e357b509cb1e2f02ea107018ee7a01"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/question-code-api.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "e14abf359a4cdb478a622790b051f2313f185b4e333ae3273dac3655e046de8f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/experiments/question-code-context.ts",
+      "action": "released-source",
+      "sha256": "80ebd1f043366ffdf0a011f992e832c6296b0a93abb65440c906a6bb80d0847d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/generation-channel-api.ts",
+      "action": "released-source",
+      "sha256": "eaf17ab1a05631f208ce926a96004654fa57e7f50d881017c1e18d0ad7505e2e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/icons/physics-icons.tsx",
+      "action": "released-source",
+      "sha256": "41fb742d492dbb0a81f5030020a3f5e968846850173e3e68fe5db2439551eb4f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/index.ts",
+      "action": "released-source",
+      "sha256": "d28afe71f99d259361b41ca9022dda39c781786c3d7af849dcb4c12f35a4f46d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/learning-api.ts",
+      "action": "released-source",
+      "sha256": "a2e3a20f6682b0a6c59f9e6bae251a8d01a790558d4ad3d0c32bc5b8dedd6eeb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/learning-record-store.ts",
+      "action": "released-source",
+      "sha256": "2c9b63ccd45dcf21438d8a66b6bda1dbc9f2964c7ca83b4260d033787fdc9e06"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/locales.ts",
+      "action": "released-source",
+      "sha256": "902de96f3cac778377d588ecc69787f841d3e1a6cfb373702397d058c4aa33ca"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/optional-surfaces.tsx",
+      "action": "released-source",
+      "sha256": "3df8701ebae17a1a81790483c16548ae59fc17fa5a0ae7b1a065e7190d22f06a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/paper-api.ts",
+      "action": "released-source",
+      "sha256": "1b1826796e6646cea9e801318e627d21830f9d0b37b7850014ea76b183808a75"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/PhysicsCanvas.tsx",
+      "action": "released-source",
+      "sha256": "b5d7f9c6eb4113b9c3be9c1254a8a63d68fb15a39a1bea4a903523532c086af0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/composite-workspace-runtime.ts",
+      "action": "released-source",
+      "sha256": "13a1615f55eae5f0623f5ca9e6533dc56886c9d051216d37e570f72cfea275e0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/current-visual-bridge.ts",
+      "action": "released-source",
+      "sha256": "b133ff8ce2d760ef0ad3124a4571e41867460963466dbbdd440e7e13bb086fb9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/experiment-capabilities.ts",
+      "action": "released-source",
+      "sha256": "f27a642ed5e750381f8691da58c889d1a8926bc4964ba13b1c8d777d73312d43"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/magnetic-clock.ts",
+      "action": "released-source",
+      "sha256": "92c6a3687a94bed5bb37e80b991cd193aa6d0dd5e01d2e3ba71ad32393d1be11"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/magnetic-workspace-runtime.ts",
+      "action": "released-source",
+      "sha256": "1bde4c76cb5622b12bf07f988e4295689a0c8a18918d65c3cf1f60989781e21e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/modern-visual-bridge.ts",
+      "action": "released-source",
+      "sha256": "107ccaad2c81668691f5a1a48bcd457c29a2596ef4585afe1e7594c9dc669021"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/modern-workspace-runtime.ts",
+      "action": "released-source",
+      "sha256": "e45b43093da4862ca98ee69a684eaad12ad3ca159bc3baeaebcf9a8413fc64d4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/pure-animation-clock.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/scene-visual-model.ts",
+      "action": "released-source",
+      "sha256": "6ae53d3c42aefcc4a187fce166692ac34613eb66a55bcd1b02c518d708f5d507"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/wave-visual-bridge.ts",
+      "action": "released-source",
+      "sha256": "8b21ad60f3a6c2313ef2cbdbbb16bc9643ee7335b0f46eb7e2ec247b9bacd6fd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/wave-workspace-runtime.ts",
+      "action": "released-source",
+      "sha256": "5d869904000eb67d3428fc13645c52d0f9814523888b3fd696a21a1bcc904751"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/workbench-instance-runtime.ts",
+      "action": "released-source",
+      "sha256": "70c7602948729e8949d08dcba7c59d176ad332f3ad65f1a5f560c89d3af507bb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/project-workspace-view.ts",
+      "action": "released-source",
+      "sha256": "b160479980e2f29e74a491bc22f0b1b1baf33740e5adcc538d834e2070fdacb4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/surface-store.ts",
+      "action": "released-source",
+      "sha256": "975af22259831c91b08b99e579726f45a7cadce5a7bb3bb2eb6d344c54059338"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/usage-telemetry.ts",
+      "action": "released-source",
+      "sha256": "75d679f4fae566085f69296c0fe4ccb2dc402892efee600de319ca089ba318cd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/visual-material-api.ts",
+      "action": "released-source",
+      "sha256": "b2eb3a0e55dcbcff9eb3ab88b4733763aa9cde59554e4303bb419a7fe6c7b43f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/NativeEditor.tsx",
+      "action": "released-source",
+      "sha256": "280ae3c341079d8f35b4b5c09b9ff1cbbbdf80a8dc69e62f555b52697b6f9214"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/Whiteboard.module.css",
+      "action": "released-source",
+      "sha256": "2ccd9136e50a2cae147c78e7bca58cb7a1e4995352f3dbaca159b079c5f37d76"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/WhiteboardScene.module.css",
+      "action": "released-source",
+      "sha256": "a0e114ef187d37533ec97c86d6c1c5eb1c4bb83c10a9f6cae735970ab5987dba"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/WhiteboardSurface.tsx",
+      "action": "released-source",
+      "sha256": "9c19770df79dd11013dbc34dd371721443b6c7c13766768d3d4d273f0eba6ba9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/WhiteboardWorkspace.tsx",
+      "action": "released-source",
+      "sha256": "68bbc5baba4cff9a597ee025f3f9344597b31ddf1f6b9e19c00d7ca060ec14b9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/api.ts",
+      "action": "released-source",
+      "sha256": "469a8da50164e438f4e9d7fc976f899659b15df4e1ab608b647a876ad9712ab0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/controller.ts",
+      "action": "released-source",
+      "sha256": "17c52c134760646d36ab91b076db1fe34b187005146bc7d0663b0bc77f508ecc"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/editor-model.ts",
+      "action": "released-source",
+      "sha256": "2dbd5785b2bbc935f0e23a272b4f45067a3042b4cc73f0a21b282e112d9c58cf"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/ink.ts",
+      "action": "released-source",
+      "sha256": "786d2a501dacb8770a863cc8b4878f72efadb9607a2d1ad4f6311cdf0ebd0f41"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/locales.ts",
+      "action": "released-source",
+      "sha256": "300412ec7fe190b37559846bfe2318eebd969a5d9837c5c5c04d99ed5fe51109"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/whiteboard/persistence.ts",
+      "action": "released-source",
+      "sha256": "765623e6676564ab6bbceee4a4a3d17888a3525c8b56725dc018bcd3de6773e7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/workbench-geometry.ts",
+      "action": "released-source",
+      "sha256": "583bf78e78eecfecf3defd4d673302dab42716295ed973f70cbe1086da0a24e9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/workspace-parts.tsx",
+      "action": "released-source",
+      "sha256": "fe025739f5f1f6287f556f52e785a449c2c3612d677334082e8463136cc5d027"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/acoustics.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "7c7578a7300285764555d38773443dee93d8eb7935e6a21ad93699b81c302a7a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/activity-telemetry.client.spec.ts",
+      "action": "released-source",
+      "sha256": "814b883b7f3dc2b1afae50289295fe69756239c82799f26aa8dbf448d55bf3e3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-activity.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "a61b50449d3c766c2b96b1e00d52bcacded5ea6035947dfb5149e100c742d4a8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-generation-channels.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "7aabd85c72ebedfa808c7888622bb2029d61a04f5fcdd84c2350c200f443600d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-model-pool.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "da1c4690c0bd8b57f867b9922880a637689b12219e7eda674698121a1bde3a9e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-moderation.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "2083ccbfce63df96bbf6f878b7c0358aeac8e6a9673c5c2980faf6ad57c9a293"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-notice.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "e2d7163fc4b089494762b333ae93655ad47616f95bdd6320ed7cd30027bb18ff"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-shell.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "3e399a8a85289420c7b451f7273c453cb43f619ae25984c7e2ba09bf85dcfa79"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/admin-website.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "33fbacb26efda1a5a8a0a890901d5462ef7dd08cc1c265c556eb6cfa33ae1438"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/apply.client.spec.ts",
+      "action": "released-source",
+      "sha256": "e0d4b62bdee034f1f52c6ddf90168c9d6712512dde82c66ad8b22c306f017b28"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/auth.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "89ddf1bb2110b400c0b26c0212457f5822700d45b1baad70c19fe023425e45b8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/avatar.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "6c3b25089aee214e076f3cafa8f835b5749288c3a68fdaf00b2c3bd681668f86"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/browser-random-ids.client.spec.ts",
+      "action": "released-source",
+      "sha256": "6acb2ffa286c922f2a257989ab0dc08ea5d0cc78ef722e2326736a127dcf12e4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-account-sync.client.spec.ts",
+      "action": "released-source",
+      "sha256": "37bc1959dc09458eb94ca5a878d72d8d6d8f52b7431f8e429c7cc10d454a64bc"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-annotation-pointer.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "de506af4daf8d782107807cc4c06ef5ff2c0a7f2547ab087e2018ec5845421fb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-annotations.client.spec.ts",
+      "action": "released-source",
+      "sha256": "73a8685bbf59e630bc44078d5d4a337c14e279d1d7cae33c4b96b008aa5efcb9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-assistant-panel.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "7700d26152e3c078ef3912cdb17fcd7eeb458281660e7d5fa3752e9fb98fb0b9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-assistant.client.spec.ts",
+      "action": "released-source",
+      "sha256": "6651a2681b25db5d38d4218641a99d7a8f32f3c8c672409bdcedefc9a5a56cca"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-entry.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "8fd9026205718c8db25b3dfba2a8110f81d5bbafacfa2194d0a35f2d6c6d8012"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-ink.client.spec.ts",
+      "action": "released-source",
+      "sha256": "aa44802831a8034b721e44f46e022577e091a693ee96739fc6ebfcae0ffef963"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-instance-display.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "1b86d998a59d9fa925c07fe5c6d901a52e7f29853d6f27f484ec936a7909edcb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-motion-formulas.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "bc596babfd19f02925ad86264187b665c64a83dd3366d498f1f86fe88801f99e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-nodes.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "32193d917733302412fcc049a2025bb4350d6c1bfb4126f841575234849a89c1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-note-lifecycle.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "ad6b45429554a59e30cfcd96d24fb14df1473f1e0010104e38261b7d531dce49"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-note-ui-fixtures.client.ts",
+      "action": "released-source",
+      "sha256": "2280bceebea3d3da41a923912588008158c736f962e33abc96bcbe0b63ba9ac7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-renderer.client.spec.ts",
+      "action": "released-source",
+      "sha256": "c56d2a33047bb48ba314a0ed8112e32a1278edfde6e2706c3f87b1be647cb777"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-results.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "5c5548ec4a6fb5e9e789e2f385c0be03919524bf6aed9509bdc410188f1e81e8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-surface.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "4c6b8bf319cde9b6f7b6dae20b2fb3064d58204b48eb82ff97148874cbe9e91a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-ui-fixtures.client.ts",
+      "action": "released-source",
+      "sha256": "47a893e0ab8a96ec03d8de7ee90f2222862053009bc6c6a281655e16871bfb9c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/canvas-workspace.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "716caf0e9b15fcf20016ca41e94665b0fbee0534ae4a9fdfb8a8d901146ceb61"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/chat-preview.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "9de153a4387769b616fe8f10d270efecc344c7273f4753afb16be8a9ea98fbc6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit-apparatus.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "2a3ab32a0cb25248aa86daf187863aad183b11f1fcc2784b8bb04941f6ae877c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit-builder.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "99c6974d8ba54e39788a891b7128879798186dc6e5b2f02902f48390cd53e30e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit-copy.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "218882ce79d4ea5892ee17a19aaaa6445df4e8fc24ac2068e9f2f833bdcb235f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit-state-ui.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "776a98e3c55fab7cc5ba378ad0443a1eedd9cd8f7fb1d8450dc8eea2eb2427a2"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit-usability.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "4807d73df4233049e8473f596ac676589889cc17ff5f7a3397e83739814e7251"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/circuit.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "a9ac399028e2a9ca209970165ac069c49f4d1d46afeb883448a937f0d0992b3f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/community-workspace.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "d45f05aa03649dd2cb053aff5fbcec331293ce23fb3d4eb9d55fb310f51c46a4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/composite-frame-path.client.spec.ts",
+      "action": "released-source",
+      "sha256": "85c6e63e06f2b969e7934c9c8834607004ba07a57a6fc9db2a3ee4bc01f5801b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/composite.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "bc313bc141a1048e7f44b6b71883e7a92265d270b983e8301fe713271da1630f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/contribution-entry.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "1d8914a3a84b3f8f491b69874da16c3b962106253769fa24ba0d9898ebc8108a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/contribution-frame.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "2bb7e3bfabdd14d041cd69a95cede145d956929dd1227a5c0e77023ec35057f7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/contribution-panel.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "353eb000b51eff6ed5df4da0c5997ba51373bd5f3a6366a67af4a06195d0c6f4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/contribution-renderer.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "edb3118a50bc369eb5338db4fe56672182e2e86653581498280debfcf1d69fb8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/contribution-target.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "cc2a13b39a5bde5fad7c4eb98919f50d8074b501b2df719496221e6d10af9c35"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/convex-lens-page.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "005aca20646324a5477413c5a6ee13a6355644b96a18c34a2955272e4d924ce6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-controller.client.spec.ts",
+      "action": "released-source",
+      "sha256": "4a25f0758bf216173920c6d04528b121c837c4ac6873eb6e14d2cf4f4c903777"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-coordinates.client.spec.ts",
+      "action": "released-source",
+      "sha256": "18d3f1368592b6cbdd8328ca62a8e6e340135d8b35cf4741d41cdd1403474608"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-fixture.client.ts",
+      "action": "released-source",
+      "sha256": "62c70b802059d343bc980289882d6f080e131dcd2337b3fb46b4b65b557446f2"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-persistence.client.spec.ts",
+      "action": "released-source",
+      "sha256": "e0cfc9bfde37eae1c7eb5d082fe5ebeda0b16e828e3f1eed68600f8de900bb93"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-pointer.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "a0de2244436613bd116473d11f07ddf63a9a263ee54fd79eb0a9915c51496efe"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-protocol.client.spec.ts",
+      "action": "released-source",
+      "sha256": "9afe45a2b260fd7c0488ae444a1eaacb76ebe94a32f0717717d5b0f94da2b8d9"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-sample.client.spec.ts",
+      "action": "released-source",
+      "sha256": "b9e13f3fe30fa4c28de5ab96fd9217020e230c6f028897fc029a5a1c3b8645d4"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/courseware-surface.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "d1ed13a6ba8a0d250d20f897e8bbea8c267740bc62f73ead1c3b510bc66a6ff5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/current.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "d42b1aeae0ca0f1d814ff54341199b218543fe59b14d1b54e73790b64c67a20b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/electric.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "683839a01edbb081ce5d4d14f18e15181695e71699fa26c0820d3e7f78fae243"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/energy.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "c832e6ffc1f34364d203644019d760588ea26f67d23bc60cee6a565e88908d16"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/experiment-capabilities.client.spec.ts",
+      "action": "released-source",
+      "sha256": "6a91f466671db40b1508b078fc19c056943251b52673a51597c97305307200e1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/experiment-run-boundary.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "6eb92622d4ce833b2103ca368b13a2d678e744884f7e2e6b0d09fa192f87c2bb"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/experiment-run-tracking.client.spec.ts",
+      "action": "released-source",
+      "sha256": "766ed3aa4d7d9a4ee3b71b1891c167ed73f1eb63c33b8c48829a4fbe3cb5737b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/experimental-branch.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "29d14f51b1fd7c19132c876192d45e11c0b1d1f20d0ed4687f19befef1166569"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/feedback-workspace-layout.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "b4bad30053c34b8991a3710924be68d2f01630da873c16f9ee8f4e3f23144062"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/fixtures/developer-template/contract-wire.ts",
+      "action": "released-source",
+      "sha256": "ba8f8d1bbaea0fdad987eee91745c1f83ac130f7b60980c5c6417e16c8d3a575"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/fixtures/developer-template/lens-renderer.ts",
+      "action": "released-source",
+      "sha256": "5ac45dc9816a8ed58324e869b07ac03da429f717fd22cdd6bc52f1fd36f0f92c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/fixtures/developer-template/protocol.ts",
+      "action": "released-source",
+      "sha256": "8f2218c5735993ef8de442b58d0a3887c861e721c6cf5dd907b6f0d4a2c5f156"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/fluid.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "40096f5a4a3390bc6a80bca2ba88529f2c655f5eb68741e65fee24afe82478b7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/generation-channel-api.client.spec.ts",
+      "action": "released-source",
+      "sha256": "15510d23e5c624e52491f8b51688ed06a6edcef30f1d992b146e30c059c7c033"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/header-workspace.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "62215f4131e16615f791bbdbf1812188ce1f8e3b46b9381a22ab10ab98003fc7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/home-theme.client.spec.ts",
+      "action": "released-source",
+      "sha256": "5d539ab8d80c9a409b2875ff0a5210ecd21afe361d676469f1e12b051ab372c8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/induction.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "b94b72cc833100e8ce302f37e0f7d7b7f028d6ce06c4d75af81388e632b3143d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/learning-sync.client.spec.ts",
+      "action": "released-source",
+      "sha256": "cadc98c148e12f8854c8ca19287d790a86250edb312bfc48e4e4ddf8aacd0936"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/learning.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "1120c52d80ef2ac3ff80d5749472db07e0d8997f89bc22a7a911287d97231d44"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/lens-controls.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "001164519ea1cf55734bc1ce839eb65c66f76b86bd2ac5eb0329690f9c516e5d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/lever.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "350ee47af4ef18ae10dad9f82b296912015b8e5da04c91ca76e99c4af52d504d"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/library-papers.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "66fa7e75eb1830765c2faf7560a906d485a46f690c461594f5d9d6a65d1d5b6e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/light.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "69a1dde24d7843821df5e2bea7c51d7334f70bad9bad80dabf9d395909f9fcca"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/loading-state.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "f3ddfb7e972bfe4287bd75d35c04ce0bc95e74c9555f18ccb6ef9f20087e9c21"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/modern-workspace-runtime.client.spec.ts",
+      "action": "released-source",
+      "sha256": "3556cef1d22975d4868c6ad5bac12ba6a163d2989583509f52cb42b77479dd74"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/notice-board.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "5d3970bd5388e60f17c0736912e2c5fb9a45fdd7b255ab0af95989a64f5c54f1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/optics.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "dee6403ac2dc53f37bf68546752c9fa69c084b34a06ec445c5684a7c2c1023dc"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/overlay.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "2dd250a1b994aa14df3a57714346ed989e543ff247786732518644cf87464e6b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/paper-workspace.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "35c6057348a870786ff70be45f42903931833e83b0add05baacbcb0dd03156d1"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/physics-agent.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "ec2bd13e1d6825eadb4bf075b915934efd2c4ca0c7045d9f9b930d81278a8a09"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/pressure.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "07f00426628243bf187825bd2ccc44c319393b413ed901b057a81f3cdeb2aec3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/product-shell-geometry.client.spec.ts",
+      "action": "released-source",
+      "sha256": "b8301e71146cb1c41edad6233a8ee2090f30904930c61f900bc4928bfbc7d835"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/product-shell-lifecycle.browser.mjs",
+      "action": "released-source",
+      "sha256": "6d0312f36db70b96a151f9bb9f27f19cdb797880e0997412934899a5acf00ac7"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/project-lifecycle.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "35dc91806054f43fd0b9702269c5f82e4593cb9cb1ac2bbb301f0f576af77679"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/project-page.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "ec9139ca0323fe6b9f12c4c96c8ac9666aced37e497aa43332dacf100cde58d8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/project-workspace-view.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "bf77a3856b5cd91113a3d53a0c096b189987961d13fbd039a06f4322505754d3"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/question-code-chat.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "a61dffd4fa65760a692cc0f8f6631bdb8a639be563d1981d7e541f122eca0547"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/question-code-controls.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "713425148d9f37a7bca544f81b4ae66476b900d19562a5d5bdd7e59ac97c8975"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/question-code-validation.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "ee5f6895858e611dde7cfdc1966c7d974a364c713514ad6dca5433457e2bfa7a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/recent-actions.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "340818c4139696cd80d1bff2751392210697b466305f2d1173a7f93cbc1ca4dd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/recent-lifecycle.client.spec.ts",
+      "action": "released-source",
+      "sha256": "fd79e6c57e2cce9accfee204148e0bca44c962a1d62a2ae65411f0058a74b40c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/renderer-decoupling.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "398e1c69ae792d87c058566ab880d39743275f44d9721ee11c12d5016a128728"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/scene-chat-card.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "63f790e8adf46a01498e4957b26fba0eb93ebab1605f358fac948678865398a2"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/student-auth-fixture.client.ts",
+      "action": "released-source",
+      "sha256": "eb00ca8082749eac6f033b3d86eadd7706c5dde4359a884fd0b27ecff32e30c0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/student-navigation.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "476a158885645ff995aaea60024114a3aff64a15d0254c483fa9237cad7553f5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/student-resize.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "26a2fbdba5a9efbbb23f46c80e23e83d2cefcf93cf1706e5317fcd7ab57a7768"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/surface-recent.client.spec.ts",
+      "action": "released-source",
+      "sha256": "6ef3d286d3188f515bf6a16bf8117601012adcd1dfa24228c42c21abbc89db9a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/thermal.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "86c412e2040244957cbafa133d38a08dfc2a5a55d212a7fa70759c5d5a604d15"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/usage-telemetry.client.spec.ts",
+      "action": "released-source",
+      "sha256": "20795daa43c9c96150c66790b0819162b3e85cf944e4dc450aab585f02086360"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/usage-workspace.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "3b56b26aeebf81ea2187bdd27238da99a938fd2c66f518c2fe3a70fd7c00a19b"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/visual-material-api.client.spec.ts",
+      "action": "released-source",
+      "sha256": "ae4cd821191fc35a69ca40114f19770bccb41ec505926ac2957a75d998c2226e"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/visual-material-library.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "92fda5d2b31ccc72ec701dec23eaecb057d0355139e17045e109b62320031892"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/wave-feedback.client.spec.ts",
+      "action": "released-source",
+      "sha256": "56c34bf0e3b3409c3e08efe8892325ad98736b2559ff9d8935d72bf91edd1000"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/wave.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "5fb49714b2bf31fd4ce4366f4cb8c4f4167426e9dda68dd9c9ecca72d794cbb6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/whiteboard-controller.client.spec.ts",
+      "action": "released-source",
+      "sha256": "6252b1e9c0d3fb25d25d10db61a90869f380a126106ef67a25bdc92617c723ae"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/whiteboard-native.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "ab3e3cc024a837ad94b285e6b55734bbc79531b14db825af810c02b3176a43cd"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/whiteboard-persistence.client.spec.ts",
+      "action": "released-source",
+      "sha256": "e12a5ee719d41a4c42eaae1c1ee9f9549a9487895fe44c3ddcb4601dea6a7533"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/whiteboard-surface.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "f4b5a26fc04ef3220ede20b543cf8b6a96129dff5f8a9db6db0051b8a410440c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-capture-benches.client.spec.ts",
+      "action": "released-source",
+      "sha256": "ff593443232e50237502127ac4db395618bc8500fe594825ae5f7b4b2a327504"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-capture-subbenches.client.spec.ts",
+      "action": "released-source",
+      "sha256": "c86161c15af4997ca6b2689abcfa18f09ef4fd7883a99682934786f864f67034"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-float.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "730bfe19622512783150be57ad0a294939461efe002accc03dc0b193fab82919"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-frame-source.client.spec.ts",
+      "action": "released-source",
+      "sha256": "cf6857e4a3f48489fd2d4b4f3bdbbda13980a9b2b06ccb66a1ff36189b622cd8"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-geometry.client.spec.ts",
+      "action": "released-source",
+      "sha256": "a3a20f79bda33d8accb32065a167ff22cbef043569e583ae79a0f8486dd487a0"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-instance-runtime.client.spec.ts",
+      "action": "released-source",
+      "sha256": "2aeb5df292ca6466d8c7b6ccfb48cd0b2d82a47fc2a83ff974963f6e65978689"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-interaction-fixture.client.ts",
+      "action": "released-source",
+      "sha256": "b685a1f6370a4ecf98314ba50036cb50cadd04c46d22b0704cdd66c908f3c80f"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workbench-lifecycle.client.spec.ts",
+      "action": "released-source",
+      "sha256": "aba172a4eb0b057c779c6b654ca5efc53179c22784c4d9a72da0e2dea5bf3e31"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workspace-capabilities.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "78cc5af2c9da94f067030c23035147787aa8f480f0ed5c8037cc91885a4386d6"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workspace-keyboard-owner.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "3017e4206f8c63c1bc279e09b5c57b2e1538370991c85ec3a77e9ddae180eb40"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workspace-panel.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "a40631e42994b04e676a63facc9026501889ee09bec2a396a3393f825f2ca57c"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workspace-presentation.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "96854aa25590b2244be4fd3086ab767ccf97137954f08c5c9f703b04230a25e5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tests/workspace-recovery.client.spec.tsx",
+      "action": "released-source",
+      "sha256": "9ad11083c7e7e656c1dbbb3bf772a076c20efe9a85a9e402a39b1b7cb57e42da"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/tsconfig.json",
+      "action": "released-source",
+      "sha256": "73527753e7db2af1d0e955c8c738c6d82e3a15f6c3d97d6d8761cac258a66e1a"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-settings-account/tests/desktop-account-fingerprint.ts",
+      "action": "released-source",
+      "sha256": "bdd740691ebdf3cb7b416fdb57f4bdb7a21f87329a1d11337809729f2189f8d5"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-settings-account/tests/web-loading-artifact.host.spec.ts",
+      "action": "released-source",
+      "sha256": "893d9980109e5e449e75d15666254f309f4c38d458aae9fbbc5f83b32f53a323"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/README.md",
+      "action": "released-source",
+      "sha256": "7ed4e2665653d09fce97826683668fefc2fd0e7977b0803d47903d3bbdce8df0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/account-erasure.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/api-policy.ts",
+      "action": "released-source",
+      "sha256": "ec8347e2fbe62aef9bbfa6cb4fc5ff31a3dba9fdd67b32f4f559cb9aa7004fe4"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/avatar-catalog.ts",
+      "action": "released-source",
+      "sha256": "0ed851fbda4642b5a8475f65726805575633d3388e49933db38c52998b999034"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/domain.ts",
+      "action": "released-source",
+      "sha256": "6de99cc0bd6ee69bbf22ce878bbb39ae47f47c396c56cec25367bf6f5d133cd7"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/identity.ts",
+      "action": "released-source",
+      "sha256": "74aa487c05f2f129a3ee2c0cb2aeb69ca4be3206ef9a7ba0db339438f81c541f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/index.ts",
+      "action": "released-source",
+      "sha256": "50542dd9b668f61ea12acab2978d50991dbcac11685bd83ad9a2a7a5220e9b64"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/limiter.ts",
+      "action": "released-source",
+      "sha256": "9d2816e944a7d3036878e87c7731cd7e1eb216115611c540be72d011e5159358"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/mobile.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/routes.ts",
+      "action": "released-source",
+      "sha256": "ef187a490813a72aa4bf7570fe9897a64905c4646bb496d265f1717e00fdb513"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/service.ts",
+      "action": "released-source",
+      "sha256": "3ea1cd010fb08b94df86bdf3a323739296af0fc906d479edc53a458c21e96889"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/admin.spec.ts",
+      "action": "released-source",
+      "sha256": "5e1ddc9283dfcf18a31ef5729a676b9aa8414ba19bb83c1955125315c81f1fdc"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/api-policy.spec.ts",
+      "action": "released-source",
+      "sha256": "f33d5d0befa186c835f33d8979d2b30adfc7c55b351fb007b9fc204b42b5df64"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/auth.spec.ts",
+      "action": "released-source",
+      "sha256": "69d54a757ed9254f0c9e20d5fe1dbd21b787721b0a870cf59a175093159f9e4f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/avatar-persistence.spec.ts",
+      "action": "released-source",
+      "sha256": "6d249876056c355ad70314156ed73e709ea0e665dec59711e55214c2988bec82"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/avatar.spec.ts",
+      "action": "released-source",
+      "sha256": "0ad74ce78b4457b4d09a9046ecf5d606082b3ab22e57ce8fe0d2d43172133c67"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/composition.spec.ts",
+      "action": "released-source",
+      "sha256": "3611be6748ce73ab6590f42c171e6de8709525ca8fd23482c8fa7099940d3ef4"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/dashboard.spec.ts",
+      "action": "released-source",
+      "sha256": "e02feb9d74622fe8677bc2e93d20d77ff40e53121b872664262724c4ed590ef1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/devices.spec.ts",
+      "action": "released-source",
+      "sha256": "e073f58b2fc20101c0e95eebc5ad3904955d50f6215f27b597657be2a2c79031"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/identity.spec.ts",
+      "action": "released-source",
+      "sha256": "ca37b227a50a5fe1359d57b9a9f3c4aebc21217b66f6426a58d870c89d273e84"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/learning-report.spec.ts",
+      "action": "released-source",
+      "sha256": "66812581251a30bde0351932cd002d82dd7565ba893f801bca39148687abe3a1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/moderation-runtime.spec.ts",
+      "action": "released-source",
+      "sha256": "cd5a7f47df212af43b5c9e368d1bc1842309e58fae38ac102dfa56d5891792bd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/moderation.spec.ts",
+      "action": "released-source",
+      "sha256": "4294cd039e2c9d11fcc9d0498c411984048bdea6bce550bd1aa1bf5d4091ff74"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/tests/password-reset.spec.ts",
+      "action": "released-source",
+      "sha256": "7baddb24da1fecebf82b4e5f49d30ba27ce1d4cdbdf70507717b8bfc04ea4162"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/domain.ts",
+      "action": "released-source",
+      "sha256": "36709aa11bfbe4fc6a57dc0373ec6b6c05d2fd01242ba57670d21ee5d08ced09"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/identity.ts",
+      "action": "released-source",
+      "sha256": "08fcedc7ff879daf5f5c969175050152f4b14f6ebdf3dc7f9c00080e0906f9cc"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/index.ts",
+      "action": "released-source",
+      "sha256": "adebf6bfda86cd4775590ee605feb7a61707c40b27befa3a500891b4beba8030"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/mobile.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/routes.ts",
+      "action": "released-source",
+      "sha256": "18f6cc3f1af9571c01fc1497d48b28e332df660121a6e0ccac59bcaffc7c014f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/service.ts",
+      "action": "released-source",
+      "sha256": "896a8a57dd0cc43bc077a46a760c9c3842625d61ecc5dabdbb66c40f67a75a80"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/tests/deadline.spec.ts",
+      "action": "released-source",
+      "sha256": "a7fc8efbd1f796a15eadc57ef58bba86991d92c5077c1793017d9864e33eb1ba"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/catalog-service.ts",
+      "action": "released-source",
+      "sha256": "6be5048be2d0096751deaab015ab82dc66538d8313d899565d6e9a79a76b1923"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/experiment-registry.json",
+      "action": "released-source",
+      "sha256": "05b487eaea47962826bca403f841f3b0bf939173b022945fb2c76b4396f2fdfe"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/question-code-assets.ts",
+      "action": "released-source",
+      "sha256": "b738e50274841f0dd930b2f769b78db5c1e104138faa7ba2dd6492445af53d61"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/question-code-image-channel.ts",
+      "action": "released-source",
+      "sha256": "14812c829e3679ae11807cee92596701dbf280d24234f727ee62f46de097072e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/question-code-render-contract.ts",
+      "action": "released-source",
+      "sha256": "9b989c61e02c8e15ea9679015f9ea7751ec1fe53296391329d3be6c76f42bffd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/question-code-validation-profile.ts",
+      "action": "released-source",
+      "sha256": "b2995545bbf7bffd4d375bec61a229ef4f378f874769f20d1cb8c2ee8184bac1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/universal-template-data.json",
+      "action": "released-source",
+      "sha256": "0a7cb675dc5a027ec1089b3aefb750fa78210b4910369a6f8a7cb57b008523d8"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/validation-wrapper.ts",
+      "action": "released-source",
+      "sha256": "18779150072c50ceec084f9cc5008362d0cbf3bd05e486c0ddd83f4d9694ec83"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-blobs.ts",
+      "action": "released-source",
+      "sha256": "86f927078ce59f1dbf861c48759ec378a422594d24f51a4d1fe4bf26e2905fc2"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-contracts.ts",
+      "action": "released-source",
+      "sha256": "90fd284d02d74d85e6a36a2b8da23e8006173ca462b59e571cb680aa70dfe972"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-domain.ts",
+      "action": "released-source",
+      "sha256": "d049b08a8453f59def51fdf6348e602f92103ee3eb73365320cf6abb9f7350e5"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-host.ts",
+      "action": "released-source",
+      "sha256": "78e749770f0a752924a09e921456301514028a4b365aab4356c693a087c016f0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-png.ts",
+      "action": "released-source",
+      "sha256": "ebe82246ea18e659a4befd770a50aaa5e073ef301983623db9c00c7dc8b1ecba"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-postgres.ts",
+      "action": "released-source",
+      "sha256": "3d42f1c35aecc723cb057dbf565ead1ba640c62c0963656d51babdad8f05f667"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-quota.ts",
+      "action": "released-source",
+      "sha256": "8064c905e21c4b8771dbd2b23ed4d6d3566f95c6218aa46e8eca07115ac97bfb"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-routes.ts",
+      "action": "released-source",
+      "sha256": "24f4876a94cf4dd3a967dd82eff9e6420750dd4c2b3700275e3d6d297846e3eb"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-runtime.ts",
+      "action": "released-source",
+      "sha256": "d678c9a7d250205dc46622e8deb21ed21d02aa4e52e9607093b8492fa4cad39c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-schema.ts",
+      "action": "released-source",
+      "sha256": "2a47d8500a355dc540a491cefff2e30138afac2ac868ec6f48af72425b7b8a22"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-service.ts",
+      "action": "released-source",
+      "sha256": "5c3c6eda2ec80dc11aaab942acaf3693d0fd7f5dc0207cd1534feb162affc057"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/src/visual-material-sql.ts",
+      "action": "released-source",
+      "sha256": "402ad4622b3378c83d78cec172cfcf5b85bcc5cc488e3dc501186f9282453d12"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/catalog-service.spec.ts",
+      "action": "released-source",
+      "sha256": "f95a8e0965fb570393b6bc10d784d88008eb50ae7bc0a234739e3f65617aa0b1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/composition.spec.ts",
+      "action": "released-source",
+      "sha256": "a0251ed7cf622cbd49b086e66b98c9c419a23615e3c2b0f3ad3ecb02751cb1a5"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/question-code.spec.ts",
+      "action": "released-source",
+      "sha256": "22cbf5b32dcea8791a1e70a1fd52d7b293d98b1606a65753b958fb50ec0038b8"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/routes.spec.ts",
+      "action": "released-source",
+      "sha256": "16f5f079f46d978fece8904a54ec47040476872a8d40ecbaf2714ec40ee77e67"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/service.spec.ts",
+      "action": "released-source",
+      "sha256": "2259f292cdb5debb8089678118ea5ee616efe955d3e1c7b3c4223f3f997b77c6"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/support.ts",
+      "action": "released-source",
+      "sha256": "2c2ca88d8e134e44a8e61aa05055f7062be2149f149025ae7b0ca3c499254418"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/universal-fixtures.ts",
+      "action": "released-source",
+      "sha256": "e85b43bf1d2970ae3e7641993b11cb686bf7eff3def43838b3a399a9615a77cc"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/universal.spec.ts",
+      "action": "released-source",
+      "sha256": "f2d0b78b8afd79d895cdbd75e82eb644e0e43c759ed7d5899cce936a04669bfb"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-blobs.spec.ts",
+      "action": "released-source",
+      "sha256": "488af16ceeb6355b91c7da6e310a799bc00915b3c7db14bd0c36402899a92501"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-domain.spec.ts",
+      "action": "released-source",
+      "sha256": "f87987f6a0194958d6c09488dc12ab38c0cc8298fa5cf678a8b3f1fbef01fec2"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-host.spec.ts",
+      "action": "released-source",
+      "sha256": "c3c1d7d34e7a48f31479f86cb8fadfa2eb3df6307227578841e9207376f96268"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-memory.spec.ts",
+      "action": "released-source",
+      "sha256": "a1a1e57c281b496ee4121fe645e05cd38758cad4b5aa66949f530e793d656459"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-postgres-runtime.spec.ts",
+      "action": "released-source",
+      "sha256": "440e86af04dbd01c1ef4c4cdcb9f54a85b4b7f8ea5386bca52a02cce2f438293"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "50d22f6e21b61064751b2d9d869f673e781209f6640f3273c693e624165ad5d9"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-routes.spec.ts",
+      "action": "released-source",
+      "sha256": "e5046a9d9c0adf4e354d82fe421959a1fb48a3fca125b678d850b5bda0e8a46f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tests/visual-material-service.spec.ts",
+      "action": "released-source",
+      "sha256": "e2e30e9b2fa083036c8ce352e7295daeb4e4b1250ab7ca0fa9d016477a50750c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/experiment-host/tsconfig.json",
+      "action": "released-source",
+      "sha256": "b2eb556edb0fd115ca78b3804e16dcfdfe6e17d1f33b9ca953561c78ec685472"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/package.json",
+      "action": "released-source",
+      "sha256": "6549b45b55e72f9de62a488efddc3fce98f39c451767a69b44c26f010da4dc1a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/activity-contract.ts",
+      "action": "released-source",
+      "sha256": "282aeb0205fd3c789b5b53105bd34838a5e27f2e81804e4071517f57b300529a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/activity-domain.ts",
+      "action": "released-source",
+      "sha256": "5426793a1703f5fc1bd87c16897989de6c98a8b4585b22dfff79a4d68d1a2685"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/activity-routes.ts",
+      "action": "released-source",
+      "sha256": "68f5cc463ccb3e46db0516b47913204bc568126cf46378bf60ae721b1e1a6c8b"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/activity-service.ts",
+      "action": "released-source",
+      "sha256": "bd4de70133b9a5f8494d54d3e1b67c1dd99854f7bdaeacb933963f0a0111fd14"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/activity-types.ts",
+      "action": "released-source",
+      "sha256": "b43bcea713b467e5da3ecf559f82a21d7ef1294909bee7ff4d8320cd01061ba3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-assistant-annotations.ts",
+      "action": "released-source",
+      "sha256": "11c7ccd1e842739e6ee9f150f77b094beec5e211ccb96b6da8e194be1e2b7aec"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-assistant-domain.ts",
+      "action": "released-source",
+      "sha256": "8a637bb8cb404a48fc42e8098e5cef7216d4a2e506cb88b3f1cad909927902f9"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-assistant-model.ts",
+      "action": "released-source",
+      "sha256": "e29dc77646732c1389ce4b1b12ae51f016028bf3412c266f068204dff18311f6"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-assistant-service.ts",
+      "action": "released-source",
+      "sha256": "88c1b5be56e4a7bd5dce82538f04ad2760a5f65bee6adbaf91d118b9fb8c1aa1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-assistant-types.ts",
+      "action": "released-source",
+      "sha256": "363b64db2bff24de17bf326227ef12a010802fb95111a16a20e23b1a4b9a4254"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-blob-store.ts",
+      "action": "released-source",
+      "sha256": "9dfaba1f05c8f14e805fd5e91085d55e9459d890d5f850fce9dffc1e219e191e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-config.ts",
+      "action": "released-source",
+      "sha256": "0e82af96d690051528f3f0d114abfd5f79806e655d554a0dd83b0c89817d31a9"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-domain.ts",
+      "action": "released-source",
+      "sha256": "ceea70ff5de9a0fddb8e50cdcc54f17173bd61424859cc81de7d76b095332f24"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-routes.ts",
+      "action": "released-source",
+      "sha256": "5f36691806a59688fada59ea5055ab28a5979dfc1d4b77651fe1f476086b6ec9"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-service.ts",
+      "action": "released-source",
+      "sha256": "38f63a88c6d7a041cfe6e00743b4e549a1c0625263b6f32d1fef30a7d05e5c71"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-verification.ts",
+      "action": "released-source",
+      "sha256": "95518f857d920b8b3d498e98320d2ee7aec4bd5de8df448d9ccca442c0a13c25"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/checkpoint-store.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-adapter.ts",
+      "action": "released-source",
+      "sha256": "32cecad1dd71bde152696646d25329b45443c41240aaff823cc88ceed9c0b199"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-blob-store.ts",
+      "action": "released-source",
+      "sha256": "cc17b8eb933e6202208178d30897ddaba1103b458686e8ea3c493a1fc4977e22"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-config.ts",
+      "action": "released-source",
+      "sha256": "9be7d8241b8515a7e749608b14b55201dab1ae6a8e8dfd0a9ecbf257611b6150"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-css-tree.d.ts",
+      "action": "released-source",
+      "sha256": "8d533c766cef247a4af9e96177a4ee891a837149cf697b15e160d3e232b92bcc"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-domain.ts",
+      "action": "released-source",
+      "sha256": "2a52763c0c5034eb5f771373905634f058f96a269aa396d27d3d679530f0844e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-embed.ts",
+      "action": "released-source",
+      "sha256": "6f1c33f2fb25fe9ef0e27d8edcd277e629008e03d16c6c36c3b87fb9a9120524"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-routes.ts",
+      "action": "released-source",
+      "sha256": "674058fb032a32b68340d0c1806d951edb22e67b212cd8435ab5e7903bc2d619"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-security.ts",
+      "action": "released-source",
+      "sha256": "7243a0a6d3ccdb968e6991b9a24392fc12e2d207673fdbdf40695cc6f119ad2e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-service.ts",
+      "action": "released-source",
+      "sha256": "a5abb32b1f5006f69e9666adeebe3ef01f13f520526702c3c7bd74c1f8b8864e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/courseware-types.ts",
+      "action": "released-source",
+      "sha256": "9ee9eb21eb8dff48b3c9cb6137600de57b66262e8e586e803ce89afff8ab911d"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/domain.ts",
+      "action": "released-source",
+      "sha256": "49d9acbceef6f407eb979ef7f072fe14cd0a3e1f685de9629e5b2d719dc5c582"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/experiment-run-domain.ts",
+      "action": "released-source",
+      "sha256": "b19cc89d4cad9dc9d64bcbcb339558afeb91cb8bb3d0b7113a1f860d91013d70"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/experiment-run-routes.ts",
+      "action": "released-source",
+      "sha256": "abdb6826009bb6855f3622f99c6e208725748568d4ae4fce432dbc3205f55deb"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/experiment-run-service.ts",
+      "action": "released-source",
+      "sha256": "0e8dbdf378a990befab7df8f6d4458fc751135082cc537f1658e571e77c77371"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/experiment-run-types.ts",
+      "action": "released-source",
+      "sha256": "61b1bf2fdb2207017dc8f892aa06ee1895f0bff3f8c00a19dd8d29aa6656048a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/identity.ts",
+      "action": "released-source",
+      "sha256": "b9129d333f242d8a7b7d7ab096b515243a9a68abee0acb93b2739fe47c90b8ec"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/index.ts",
+      "action": "released-source",
+      "sha256": "3f039c529a2e8ea2324a3bc59147693b58adc147f1d6620c653b6cac2ade0333"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/mobile.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/personal-product-state-domain.ts",
+      "action": "released-source",
+      "sha256": "f925078f0f6546b4b22bd348bf1f099541ac8df36bd33fa3fb2bfdf921467a3e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/personal-product-state-routes.ts",
+      "action": "released-source",
+      "sha256": "0716fbf8132dfd8733fed65b9dbd97535be6ac3d95a3d0435e43e7fd9e063457"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/personal-product-state-service.ts",
+      "action": "released-source",
+      "sha256": "cb2bf09d4d3f874b294284b95b66d93449c27d7977e129387e1b408cef6af226"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/routes.ts",
+      "action": "released-source",
+      "sha256": "3fd0c40fdbbc00ff9c45dbbe7bfedcf11ad2d2f56122137938861bd645423a6f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/service.ts",
+      "action": "released-source",
+      "sha256": "ac7450cdf40bd3c973ea0b73efdf197a5cdbc701b64730fc4a455eb3fe135bca"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/whiteboard-domain.ts",
+      "action": "released-source",
+      "sha256": "3338712d8c0a775081386a8598f4a7f3b1c621d9bb5dfe26ea0685d884f29f7c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/whiteboard-routes.ts",
+      "action": "released-source",
+      "sha256": "beab1f24fb72fc1011527ed2108e811d28ca694fc0e8913358991acc68c38303"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/whiteboard-service.ts",
+      "action": "released-source",
+      "sha256": "bc64e7a1d764beee9ba48306a6f84f809688e6aabd3686835ed8c0c77043dc15"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/whiteboard-types.ts",
+      "action": "released-source",
+      "sha256": "6cf3eeee674edc9629f81eb239928f97435223956f6b7ff89c6c7bdc19c4a123"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/workbench-activity-replay.ts",
+      "action": "released-source",
+      "sha256": "3c2aeb77b9f229f829f83a8eb16d632968673308ecb114e8cd78d91bf8722878"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/activity-capacity.spec.ts",
+      "action": "released-source",
+      "sha256": "08a3a54801a182e12c03ac5550f5bd899f8a9fe9b4f35b801d15a4ba9b372c09"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/activity-fixture.ts",
+      "action": "released-source",
+      "sha256": "f39496138b719e20903a2164c2f7a13d47c17c6cd16090e2d54008bf591b57ee"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/activity-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "57f714f3028b13d315e59343296088507a93c2338b9d4cd9d9e91097505fed96"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/activity-routes.spec.ts",
+      "action": "released-source",
+      "sha256": "74f203160eba51f752ae4548ae97b3f1a90ec5e212c0484b30bae595ed25bb9d"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/activity-service.spec.ts",
+      "action": "released-source",
+      "sha256": "a16d9f6ae32c58a3e4c1acb22179fe997e6fd988455ed7e0dddb301f35216a28"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-assistant-model.spec.ts",
+      "action": "released-source",
+      "sha256": "b1c77535351c1d689eb68c8dc8335ddaa2d29d5bf66d7a6db3d2cc3a8d5f4f2b"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-assistant.spec.ts",
+      "action": "released-source",
+      "sha256": "67785d7d02d89641c59e88113ba757bbe5a3414360df4a65aeeb28b832d162f0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-composition.spec.ts",
+      "action": "released-source",
+      "sha256": "b5105a028f9690433be2a89384bde8346c24e4a88ec696885bdf236bca44fae0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-config.spec.ts",
+      "action": "released-source",
+      "sha256": "f5b1c9afa1c6cda3eb1429649b6f6447dbec7ba08f8ae343d1fa4dbd81757cbc"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-fixture.ts",
+      "action": "released-source",
+      "sha256": "ae41332e35f68215f41e3ddd22a8e3e78deaf0349456bfc6474969a5d44641f2"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "c7a53ca106b91de6f14b8fa938cff294c63418f7a5ae138e943648561fb9c7a3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-service.spec.ts",
+      "action": "released-source",
+      "sha256": "72332a0f59f7603cb452202910b9b373635ec3273fe14e862f575ba61cbe42f7"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/canvas-verification.spec.ts",
+      "action": "released-source",
+      "sha256": "bb3365ee7e31c4901acbefa4cf374a2343d46733e8050867a3368f9232c7a56c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-adapter.spec.ts",
+      "action": "released-source",
+      "sha256": "df94b1f6b8477c1496903585f56caf9d2e1b00c199433c24c947d3fdafc6a309"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-blob.spec.ts",
+      "action": "released-source",
+      "sha256": "d89181f92ac71d873b649b487a922395b40d49c26cc85fcc700a965267acc6ce"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-fixture.ts",
+      "action": "released-source",
+      "sha256": "ad6791426fea5c99a2213868f916513d67cc12693dfcca1e3457195f8f9b7d9f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-http.spec.ts",
+      "action": "released-source",
+      "sha256": "0760655a6572421dfc4693fe24370086b0f16d7abc587412bafb37f4c17e5f86"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "2fffb61c2b85c75a1bf09c4ce36c2f2d06adbf34843eab562c7941947194b844"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-security.spec.ts",
+      "action": "released-source",
+      "sha256": "4a3bdc304cdc300bd621bcc79c08c016756ee316ba1e251fa34d1547f9882e6a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/courseware-service.spec.ts",
+      "action": "released-source",
+      "sha256": "4a94b5cab702bc8079a4bd203d4eadc2fc455d77490e1e1810aaa2b400ea52c3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/experiment-run-activity.spec.ts",
+      "action": "released-source",
+      "sha256": "548cbd3a3ad4aff655abfc19fc7052feadcb7780086a23959e08ece6a32c3c8f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/experiment-run-fixture.ts",
+      "action": "released-source",
+      "sha256": "61538a660be3368a2e301d27c5e376f05fe654495eed8539ce8a42c969b4373a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/experiment-run-http.spec.ts",
+      "action": "released-source",
+      "sha256": "24f03b22624eb915260376a057e3f04a059c3aa5fd96f89e4b6c9d9348093a72"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/experiment-run-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "1a58d3f66c8a9ffcd2d35a9a5423aa1e5db902df3e950bc79c531481a80ae97d"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/experiment-run-service.spec.ts",
+      "action": "released-source",
+      "sha256": "ee7b3d42c8d454102fa7dc35cfea20b1c0491d12f20ee2bd68b450b9cce6f73e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/personal-product-state-fixture.ts",
+      "action": "released-source",
+      "sha256": "28ee4bda42d6cd144ffb43ae0f3af36c10420ddc78b16bc7a476aebb5dd4cc79"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/personal-product-state-postgres.spec.ts",
+      "action": "released-source",
+      "sha256": "59eb46010d860afecd6466986798f13094d05be2d9330ff30de9a03db4de6155"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/personal-product-state-routes.spec.ts",
+      "action": "released-source",
+      "sha256": "11de28abc492fba1c640abf3d42b5ac55ddcf53314a85b87a951d8bc19bbfbef"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/personal-product-state.spec.ts",
+      "action": "released-source",
+      "sha256": "db1b8a1350141bf9b9452256fedd2700884245faf806f70cc31cd40106170727"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/routes.spec.ts",
+      "action": "released-source",
+      "sha256": "7ce95ede3932f71f39b68896eaab7442dfe6f52d2c86562d2d8fd67a96cdb8a4"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/usage-service.spec.ts",
+      "action": "released-source",
+      "sha256": "7cb1912468113e3ddea01de48f895fdf785161682413a1c7504f695a78b9b2f7"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/whiteboard-composition.spec.ts",
+      "action": "released-source",
+      "sha256": "75639c05574d585f7a2c060954777f3eaf20653d449cfa5949b7a97f0d58cde1"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/whiteboard-service.spec.ts",
+      "action": "released-source",
+      "sha256": "45d90ce03f7b856c6c66129edd3672abdfb141fb7b96354cc7d24061badb84b8"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/workbench-lifecycle-http.spec.ts",
+      "action": "released-source",
+      "sha256": "d6aaf7b4f8ab5b63ee17243e7a8a182a09e1231ce7ac2d7dd7755abd0794b15d"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/tests/workbench-lifecycle.spec.ts",
+      "action": "released-source",
+      "sha256": "1c9b4dcfa287a133a7c7be26caa1a910a9ffc0ff0f0cf132ec18203217e4f2b3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/package.json",
+      "action": "released-source",
+      "sha256": "a016bfc7348731889d93cf59d54c6156df18122798e0c7fb41f0c9e23ad8a55c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-discovery.ts",
+      "action": "released-source",
+      "sha256": "fa336b61b99d6fee56cebe940f6c59efdf2b5839c1224ed9cc6dbc7f24fa01d0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-domain.ts",
+      "action": "released-source",
+      "sha256": "6c7c2e311da269a77ba6da89ad2e5771f77a18d7b17e13517aebf217244ec26d"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-image.ts",
+      "action": "released-source",
+      "sha256": "6effa8c08de1a5a7a6f2d33f41d9f4217617e04c1f54c08fe6ee2ca276288cf7"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-pool.ts",
+      "action": "released-source",
+      "sha256": "cb72b1df8dfe9b0dbd3b2b9f1984a113e61658bbf6236555a91c35788478cad0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-proxy.ts",
+      "action": "released-source",
+      "sha256": "7e192acc2d5e53b8275feaa68164302adbdebb41b14aa7c17a571074f6b671c0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-registrar.ts",
+      "action": "released-source",
+      "sha256": "a65874d66f1344d2624db0dbcaf9ba09451b0d6ffc3e1c57963e34be973df570"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-routes.ts",
+      "action": "released-source",
+      "sha256": "0f846399cb984c129384c0a24887aad3cc0350a56b728bafb8857f55f4bd727a"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-schemas.ts",
+      "action": "released-source",
+      "sha256": "1669695d9edcf873d2ee5c18cbe8454690c8cafff221cbd00097417f71d382cf"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-service.ts",
+      "action": "released-source",
+      "sha256": "831cf052106fab37ba224c2ac20a1ae595295b319ef08d63caac058d7e53cad5"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-store.ts",
+      "action": "released-source",
+      "sha256": "2f97c80627e124af9b1061617d48881ec4dfc3fa4ce547fc8cee07a2be20ecd2"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-stream.ts",
+      "action": "released-source",
+      "sha256": "21b70b01bbbbdf04b5d0dd354eb68e505b07de7cd7d6927b349f3c3c1b77a46f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-types.ts",
+      "action": "released-source",
+      "sha256": "7fac616219ea4d6ecda80f2c7ff943c21d4cef5c176648298b00c97a286e4e55"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/generation-upstream.ts",
+      "action": "released-source",
+      "sha256": "f0ff5214c8b749b3c7b903a03094acdb38887cc4125345ad717ed8a26a8f3e55"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/index.ts",
+      "action": "released-source",
+      "sha256": "1ad8a2166b9a2851b7b9a856c2355590d3cafb5f12236413c2ca2c1bfd009149"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/src/proxy.ts",
+      "action": "released-source",
+      "sha256": "b3a22efb4b87d90e4b83b23429b11ce898423647fc3123dce06ee1b01a56f249"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-helpers.ts",
+      "action": "released-source",
+      "sha256": "5835bb232bf543ad8bc5eb5acfecd2cc93b16a3a00f892541ab4c54102f0fcd0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-image.spec.ts",
+      "action": "released-source",
+      "sha256": "b5bbb0384810ee3d7e348fc8775c4edc0ddad3195c9904824a5a9d50d1789944"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-registrar.spec.ts",
+      "action": "released-source",
+      "sha256": "39a7a84202c09ef7489c0bf73a05e5a7cabd939bb98a1f91410a5ee1da5b498e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-routes.spec.ts",
+      "action": "released-source",
+      "sha256": "926f7aa6d287235b5812c808730644dd8c676c4f3594c5e6bd0d8c210d88f778"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-service.spec.ts",
+      "action": "released-source",
+      "sha256": "0589e479ef2fdd79235348dcdfcd5da5e6553a93f55642cdbeb4746ad688b9c3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tests/generation-store.spec.ts",
+      "action": "released-source",
+      "sha256": "f833417c025e5cf39a152e251b6064c0a5672ef9898327a3179e9aae7d646e9c"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/tsconfig.json",
+      "action": "released-source",
+      "sha256": "89712078b4a6a1ab7ff2754b608af23290b54e053ceea799f43b0a340aba8838"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/model-pool-host/vitest.config.ts",
+      "action": "released-source",
+      "sha256": "84ba872e8b02fe3967139c69be5e5840078719d25ff1ca336f94839e63c05fbd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/package.json",
+      "action": "released-source",
+      "sha256": "2133eb0c24a6253621509253fd5dcab8ee0b1d8db2d09741c8121855cf203eb5"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/diagram-rasterizer.ts",
+      "action": "released-source",
+      "sha256": "fbfd512c0cd4140b7f7fd2636fc915f17495f51ad147b34c933151267f24e275"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/domain.ts",
+      "action": "released-source",
+      "sha256": "b734bd0ba384b58e9211fe538137e630e1cc83e5fa49335d1b9b91eb919c7540"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/draft.ts",
+      "action": "released-source",
+      "sha256": "23a1f67af4c3799db11e2849aada1ec9ea2d7c13d4ed7c7efacfd6039ef5df4e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/export-validation.ts",
+      "action": "released-source",
+      "sha256": "07fd468af836abc3e2d5ec3a973109322c8f784639375a28cf7061c08b0d6167"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/export.ts",
+      "action": "released-source",
+      "sha256": "074b90d14b72026efc3374afccf6d1c1998a48fe97e3bd461427350a48970cff"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/index.ts",
+      "action": "released-source",
+      "sha256": "865d80bde7738f784faade1421841ca5032974b8c4e6f931e2dd3a3f72ccb8ec"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/mobile.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/pipeline.ts",
+      "action": "released-source",
+      "sha256": "e89196f0747a6b42beaf3fdaea757a3d01e0c1fd52ceecc351cdc79bb9b61cec"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/print-process.ts",
+      "action": "released-source",
+      "sha256": "5013bbd7b15988f830a1d7543781c4ef1c3b7e23a086d2f49bafc88bc3757b06"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/reference-layout.ts",
+      "action": "released-source",
+      "sha256": "583ec48a607952e01cded9f7b026ae530203ec22034f217cee2d6cc3c82e0281"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/routes.ts",
+      "action": "released-source",
+      "sha256": "7284c2ba894b3e785843d4a8b1d672ef7dfbdbbcee1e41c03ffc7ceb358fec17"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/service.ts",
+      "action": "released-source",
+      "sha256": "8bce1692cb14634fd346ba1526fd99adb7439a8a923022c2e91af8877feff080"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/solve.ts",
+      "action": "released-source",
+      "sha256": "927f1b7294a833a06faa46647ae63965f74b44b25bf02ead04c03ec2f6a763cb"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/student-projection.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/workflow-state.ts",
+      "action": "released-source",
+      "sha256": "677658f1891edf8007c95cfa41d26d7b905ea57b5644dc48a9647921576d2436"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/diagram-rasterizer.spec.ts",
+      "action": "released-source",
+      "sha256": "8057d222fccb28fc91ce2dcda91b70b499550e21f61b1d430b619e8c957826bd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/draft-sanitize.spec.ts",
+      "action": "released-source",
+      "sha256": "ec0a8e3a9b6675d110a06967906c3b8e518bc041a06abee75ed69f0d9ff74903"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/engine-solve.spec.ts",
+      "action": "released-source",
+      "sha256": "d5b04c05bc0efc4af980eb99d34dbb60a71a45f4e0c89861756a41db4467de13"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/export-fixture.ts",
+      "action": "released-source",
+      "sha256": "a9946181b8f18d4cbfb388c5384925b84dc61ac8fc3c58f265f1feaa96c6002e"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/export-libreoffice.spec.ts",
+      "action": "released-source",
+      "sha256": "764770ee7aecc26e34e6eef4809ea3de172bd1915319936158e15e6c1b7b8172"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/export-validation.spec.ts",
+      "action": "released-source",
+      "sha256": "dd616656f7bce745b06815018a7ae410eb0bd4a42cfbb2c59b045314c83885bd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/export.spec.ts",
+      "action": "released-source",
+      "sha256": "5bd3cb96dc82591a8ef355816e218ec464ffd3ee0414b12d2aa962b6d308eca4"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/pipeline-routes.spec.ts",
+      "action": "released-source",
+      "sha256": "9f2c4eeb0bc88ce3953593137d58d512a3b063d87b108c26e574fd6856f744ae"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/pipeline.spec.ts",
+      "action": "released-source",
+      "sha256": "42414ccbb5315330a33ff939a48ee211c2a06a8cf070059c11bf54055905d1be"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/reference-layout.spec.ts",
+      "action": "released-source",
+      "sha256": "0908a2f7bb282fb58132ef128efaa6346e8209d1230493322a6eef9f85ed3e18"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/routes.spec.ts",
+      "action": "released-source",
+      "sha256": "42c23657f11c1adfb10bee76017b455d9ebaef4ca2c1124f279d04e99d7ee254"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/service-state.spec.ts",
+      "action": "released-source",
+      "sha256": "76316ece25ac7bc6798f60ab814995fcc7c4c84583e586dc3157d6779689cd0b"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/workflow-fixture.ts",
+      "action": "released-source",
+      "sha256": "5df75bcf853d4a7883068111a5c012cb8264a58e555bd065e121867ee13e0b65"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/workflow-review.spec.ts",
+      "action": "released-source",
+      "sha256": "6f53404073f062efe3247299642d23fb9aa4b06a6c346c6e9daed18ce963cc69"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/plugin-center/plugins/manifest.json",
+      "action": "released-source",
+      "sha256": "f975207bf9a0e5f6e9f180141db9184ccfcbe2a85e25bcf46792f1baac4937d3"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/code-child-tools.ts",
+      "action": "released-source",
+      "sha256": "294e4a5a4ced775def70a60e1986f3ddaeedc61dbbb1d8c7b05d92cec8037246"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/code-model-routing.ts",
+      "action": "released-source",
+      "sha256": "3ff5022f81997d97c8c09b9a4c52882d1c8eb791a6913dee4dbfeedeb74c0420"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/code-provider.ts",
+      "action": "released-source",
+      "sha256": "4f976fc7ead302d328f2be99de2f0998194602696267d33b068fa7e26b4b10d7"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/generation-errors.ts",
+      "action": "released-source",
+      "sha256": "d6e232be42b30a15c04fa59e2919d0664e7f86bfb81771fce5a39b11fd418176"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/question-code-parts.ts",
+      "action": "released-source",
+      "sha256": "344d943c97bc6bbd93cb62950f0cad42673df0cfb0d62aaeba458edd19c6e5e9"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/question-code-prompt.ts",
+      "action": "released-source",
+      "sha256": "de9b77a61ba16f9dacf5b96e513cf4295e8ce73a30c3385be1d104c06ea07a2f"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/question-code-visual-brief.ts",
+      "action": "released-source",
+      "sha256": "d324df64701cbfa602676b94ff5328b6da3da8a160c0cf05e2a8f5fac49d5f46"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/regenerate-route.ts",
+      "action": "released-source",
+      "sha256": "e9135eab4685f3463d88475e8b4c6ce2917533533979e10f35db2ebe24edeefd"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/src/research-service.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "97274e349829635b1588e33c3119c75bbb66f8aa30304aae8dec8af6e02c18e2"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/tests/code-model-routing.spec.ts",
+      "action": "released-source",
+      "sha256": "e1d4318af6a0ea562a2ae3325fb7d637fb92eea64e485b0c50085107e0c673cf"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/tests/preset-composition.spec.ts",
+      "action": "released-source",
+      "sha256": "80fb769506061d0584e245ea54ac283229a3916299b776b38efe79d5b93d45b0"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/tests/regenerate-route.spec.ts",
+      "action": "released-source",
+      "sha256": "8d3a9b8d5cdc3f71448b1d8a6f80d91ba11688e6c8872839185442ec8d3ae088"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/tool-physicsos/tests/research-service.spec.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "da7fe1da03437930d574b7b244c3aa26d66137792a986ddc1b06b415dd58bd3d"
+    },
+    {
+      "path": "overlays/harness/files/packages/session/session-persistence-jsonl/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/session/session-persistence-jsonl/src/storage.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/packages/storage/storage-postgres/src/index.ts",
+      "action": "released-source",
+      "sha256": "57d8ff57e84eff9d90dca26b9b915b3c24792065f06dd59c46e99749894a1cb5"
+    },
+    {
+      "path": "overlays/harness/files/packages/workspace/workspace/src/index.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "overlays/harness/files/tsconfig.physicsos.json",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "d6e10a83ffdd42e9ad5c10be35cb5281fe94cbaf820212f6577d2ea1c11a70e3"
+    },
+    {
+      "path": "packages/agent-tools/package.json",
+      "action": "released-source",
+      "sha256": "7b8e0f907199dded1e2e12f3c0bf0e73be93d03f352a76a423e44e43256f9d5c"
+    },
+    {
+      "path": "packages/agent-tools/tests/physics-tool-runtime.test.ts",
+      "action": "released-source",
+      "sha256": "49045891267be9ed5eb12b6d9b8f8c8603ec3b0fed07cdc1d46224ac14be9c05"
+    },
+    {
+      "path": "packages/agent-tools/tests/workbench-scene-commands.test.ts",
+      "action": "released-source",
+      "sha256": "575b0d8acfb9454f722a67db40b91cd1a59fa5a82571e690b0d111d61df0fc3f"
+    },
+    {
+      "path": "packages/engine-fluid/tests/simulation-plan.test.ts",
+      "action": "released-source",
+      "sha256": "ea1c969e0f29b588d28b109ca99ba7ac071c909180fe0ded278aba054cc70e22"
+    },
+    {
+      "path": "packages/engine-wave/src/wave-engine.ts",
+      "action": "released-source",
+      "sha256": "4ae39994e426cb1015a9fa188d9160fe0da5649a7214ddd1598b5104ba628fdc"
+    },
+    {
+      "path": "packages/engine-wave/src/wave-model.ts",
+      "action": "released-source",
+      "sha256": "249489f1eb638d2d1f6b3c94292f1ce44bc7657a21de7c049d391230b83bff58"
+    },
+    {
+      "path": "packages/engine-wave/tests/wave-expansion.test.ts",
+      "action": "released-source",
+      "sha256": "5fe60340df898f53c23bb50e4981beeb325b24ff438d3e2f573f5dd66c16af72"
+    },
+    {
+      "path": "packages/physics-runtime/src/index.ts",
+      "action": "released-source",
+      "sha256": "09029a05c5e54ba2255818a5a2827af5a87935fb6c8abe5eed6705e35ab20b6a"
+    },
+    {
+      "path": "packages/physics-runtime/src/magnetic-motion-validation.ts",
+      "action": "released-source",
+      "sha256": "b0b3a207402e8dd7944468c38012f54f97734bf3d0501c6939e9ae419702f404"
+    },
+    {
+      "path": "packages/physics-scene/tests/orbit-scene-runtime.test.ts",
+      "action": "released-source",
+      "sha256": "03b501c101691c2238179c3f981b7d08782132d797b592984a047fce16d8c4ec"
+    },
+    {
+      "path": "packages/physics-whiteboard/src/annotations.ts",
+      "action": "released-source",
+      "sha256": "91c3294d80bce2d114385dc662fe4b941f5f19a8cab8ba1a2d741d90368870ce"
+    },
+    {
+      "path": "packages/physics-whiteboard/src/index.ts",
+      "action": "released-source",
+      "sha256": "478ef4e3257de6d74741883cb85628d50940214dc4b2a9781c60a87df54c78f9"
+    },
+    {
+      "path": "packages/physics-whiteboard/src/types.ts",
+      "action": "released-source",
+      "sha256": "dcd60705f2565a425cbbc6ebb9d6fc6b694df6f6ec61169ed584e3fabb0838ab"
+    },
+    {
+      "path": "packages/physics-whiteboard/tests/annotations.test.ts",
+      "action": "released-source",
+      "sha256": "5763f72fe8da80e8cffcafda67a576211acc028ba43a349944fdc23642289e74"
+    },
+    {
+      "path": "packages/physics-workbench/src/json.ts",
+      "action": "released-source",
+      "sha256": "a967b3039699cdd48cf7d7eacb2da9c578c6f3cfae4c9eacfa66a6be017d924d"
+    },
+    {
+      "path": "packages/physics-workbench/src/protocol.ts",
+      "action": "released-source",
+      "sha256": "eb13a9378e07fa2100e210ca5a5136bb2139c8da59326ed8900fafd401cdf0a8"
+    },
+    {
+      "path": "packages/physics-workbench/tests/json.test.ts",
+      "action": "released-source",
+      "sha256": "8fea9881a3763c120bfc0b914c394966a61119ba4eb8ec84ec54a372c1383b03"
+    },
+    {
+      "path": "packages/question-core/src/collision-scene-builder.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-circuit-parser.ts",
+      "action": "released-source",
+      "sha256": "899fa368d8323d6a4f0205d8b6886cdb491a1b4aef2b2517fff69ba4880669a3"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-collision-parser.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-composite-parser.ts",
+      "action": "released-source",
+      "sha256": "b834701008f8935bf5b90579a4ff2ce1c4f838d3435e6c30cc1b76e313cc7704"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-electric-parser.ts",
+      "action": "released-source",
+      "sha256": "80d52e85ae723eddbcf23b565ec1a599e82bb95ecbaf1ad7f2faa9815c444d0c"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-induction-parser.ts",
+      "action": "released-source",
+      "sha256": "9a7f4e90cae6fd9b150c68154b637cf8f4be7eaeca74bee63da823ea835ee4dc"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-magnetic-parser.ts",
+      "action": "released-source",
+      "sha256": "991c81536740e67801e6e84c74547d2342680e93ca7ae11408c856da57b2c680"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-mechanics-parser.ts",
+      "action": "released-source",
+      "sha256": "c907994c876ea051c1d3d5a3179d36b0c09bcdae2a37c6d3c25fd7acd25ee89c"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-modern-parser.ts",
+      "action": "released-source",
+      "sha256": "afaca73cc50e2ba4c779c51dd55486fbcd9f267cf23a67a2d3f94e0daf671aaf"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-optics-parser.ts",
+      "action": "released-source",
+      "sha256": "dc2d6c807e401402c7fe60194b90632e0d605e9c5e7dbdbec7431e48fe5a41cc"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-wave-parser.ts",
+      "action": "released-source",
+      "sha256": "3968a7c42c65ad631feb27007edf7322905b4c11eba1fba3d8f3636bc6bf6edc"
+    },
+    {
+      "path": "packages/question-core/src/golden-questions.ts",
+      "action": "released-source",
+      "sha256": "0652e62a5c4c01158affdc137689ad4d3c55044d7fad472071a72f445b378c99"
+    },
+    {
+      "path": "packages/question-core/src/latex-text.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/src/mechanics-scene-builder.ts",
+      "action": "released-source",
+      "sha256": "273079c7b271365a344e329c5234234cb159578d31a4dc00bad9f2569bb71b03"
+    },
+    {
+      "path": "packages/question-core/src/projectile-launch.ts",
+      "action": "released-source",
+      "sha256": "0ae55e6d8ebb41ecd4b058ec5c118062f059ff63ac6a2311446b0b4a573f9349"
+    },
+    {
+      "path": "packages/question-core/src/question-runtime.ts",
+      "action": "released-source",
+      "sha256": "b6bad295746fcdfddffdd0ab7270d01efa9d69558d354bbf14dd82a9c4ef4bec"
+    },
+    {
+      "path": "packages/question-core/src/semantic-ir.ts",
+      "action": "released-source",
+      "sha256": "04d1d3ca866a91b074ea8bc933d7fce4eef4bdf04645e988bcba46e1e4efbee7"
+    },
+    {
+      "path": "packages/question-core/src/semantic-validator.ts",
+      "action": "released-source",
+      "sha256": "b0722086815cdbdfeb6a5124b27cb3f96dc0b7e206c5e21cca1c7970d5d78653"
+    },
+    {
+      "path": "packages/question-core/tests/collision.test.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/tests/induction-questions.test.ts",
+      "action": "released-source",
+      "sha256": "67a9a1219517fe82f79dc27e7721c69a55da7d628da626b41bd796aac2a0c450"
+    },
+    {
+      "path": "packages/question-core/tests/latex-text.test.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/tests/mechanics-apparatus.test.ts",
+      "action": "released-deletion"
+    },
+    {
+      "path": "packages/question-core/tests/projectile-solution.test.ts",
+      "action": "released-source",
+      "sha256": "4afebeb9ebe199e0cbce66fa7f113a0e48c04e1b8a19b83bea21bf0c5eb88125"
+    },
+    {
+      "path": "packages/question-paper/src/blueprints.ts",
+      "action": "released-source",
+      "sha256": "c3626eaa0469726f80bad8dc0b77e6cd66acf848a42869260d4e33a148999de3"
+    },
+    {
+      "path": "packages/question-paper/src/checks.ts",
+      "action": "released-source",
+      "sha256": "5d99a9a92ac2a91cd880d3702d04a222ce7fe4c2ade79604c8d939f799ae0a79"
+    },
+    {
+      "path": "packages/question-paper/src/export-markdown.ts",
+      "action": "released-source",
+      "sha256": "5b3341fa5d8d0ef976b465f2cca7d990bd1508ba66dde98f06fbc1a99c9055de"
+    },
+    {
+      "path": "packages/question-paper/src/index.ts",
+      "action": "released-source",
+      "sha256": "0cb7afb415529b53b2ff1e7e166d1866af6078629d6ecd86f9908c638deb16d4"
+    },
+    {
+      "path": "packages/question-paper/src/paper.ts",
+      "action": "released-source",
+      "sha256": "e1a431a2eaa0ba4f8f8d1e54f821b42286d27841119231720330d86ef849fc30"
+    },
+    {
+      "path": "packages/question-paper/src/print-diagram.ts",
+      "action": "released-source",
+      "sha256": "f36aafea4a3ca39e94b6bd09a92505468d65b9d1e09bc6c21530ff71e91f82b8"
+    },
+    {
+      "path": "packages/question-paper/src/print-layout.ts",
+      "action": "released-source",
+      "sha256": "1112730089267db8fc2844ca0152c5e440bc27f676fccf5c2e9b5ee04219f582"
+    },
+    {
+      "path": "packages/question-paper/tests/blueprints.spec.ts",
+      "action": "released-source",
+      "sha256": "46080350b4531bedd30e5d04b43ee2bb6a96e572bfbed72d068880951f4e8790"
+    },
+    {
+      "path": "packages/question-paper/tests/checks.spec.ts",
+      "action": "released-source",
+      "sha256": "fbe8a53d35fbe4cd90b002d2defbab57dfe3c600b92c6c08ab4e8bd21fc109d5"
+    },
+    {
+      "path": "packages/question-paper/tests/export-markdown.spec.ts",
+      "action": "released-source",
+      "sha256": "b306a824d84f4b0576e530229a6f7978843ec7743903f91eb94fdac357e44d82"
+    },
+    {
+      "path": "packages/question-paper/tests/paper.spec.ts",
+      "action": "released-source",
+      "sha256": "93d35533714e0751656ef06e19952e172f4f561dea58387e39fc2785a81f0521"
+    },
+    {
+      "path": "packages/question-paper/tests/print-diagram.spec.ts",
+      "action": "released-source",
+      "sha256": "a350db842a4a4333cc7586c627d70b37d293993569f7d3977b362e5364a38275"
+    },
+    {
+      "path": "packages/shared/src/index.ts",
+      "action": "released-source",
+      "sha256": "19460430e7577f6077b571ae6a134725de719027431b2bb6d6f3a7efde530031"
+    },
+    {
+      "path": "packages/shared/src/validation-profile.ts",
+      "action": "released-source",
+      "sha256": "698facea6f043522fad6ae77d10f2a0e3c7b3091d2bb7fbffce448d69c107c27"
+    },
+    {
+      "path": "packages/teaching-tools-capabilities.json",
+      "action": "released-source",
+      "sha256": "0159a98967db3f9dc5d47905ada2f530b7ef5249a8b9df9f1bd133156ceb966b"
+    },
+    {
+      "path": "packages/web-research/src/index.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "bdebb2d7ebdc9a656301f424c35ca3270aa2cc8ad9960b0d5484f4375f5c7ac2"
+    },
+    {
+      "path": "packages/web-research/src/operation.ts",
+      "action": "released-source",
+      "sha256": "cdd920d60cdbc49e25e8fec42ed1e2a618bf1a2fdf7a9c55df50f7450e1ef66b"
+    },
+    {
+      "path": "packages/web-research/src/reader.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "91634d27eac1138804b68f3605a7040550c8f1d3301409cb95d5995a175527dd"
+    },
+    {
+      "path": "packages/web-research/src/research.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "c4a2f7844d5bbabc35cadaa6b3ac67ffe939676afa4abf50417839ee61203bba"
+    },
+    {
+      "path": "packages/web-research/src/runtime.ts",
+      "action": "released-source",
+      "sha256": "7163a7964b5089504b254056650a33e84a9f384df321b4a0a2ab92f8e4704a92"
+    },
+    {
+      "path": "packages/web-research/src/safety.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "8ad5e480a7cbc3a62d19fb8f38f2ccf77ad3fdef24f1332b4fae5b6bc2a57032"
+    },
+    {
+      "path": "packages/web-research/src/search.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "7163dd7a2a23f1208f60cd2ab53df24ec6b222709354c3b3596806d80bebf2ba"
+    },
+    {
+      "path": "packages/web-research/src/types.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "ed0dd2cdc3a394a5d602208324f42ac40e6a310c4d6f6965553d0ca03f1a6fd2"
+    },
+    {
+      "path": "packages/web-research/tests/reader.test.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "f9a452dc00cb0a91a563a35258fa202646675808236bc376ad65997f825326be"
+    },
+    {
+      "path": "packages/web-research/tests/research.test.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "f991ff46cf86718bd129150f92efe2add06f251fdb26dc29d21da4dc5d110d92"
+    },
+    {
+      "path": "packages/web-research/tests/runtime.test.ts",
+      "action": "released-source",
+      "sha256": "10682c3253d485fff5eaaf464c092c65f5588c2f691e701b6c6fe4fe73cdd8a7"
+    },
+    {
+      "path": "packages/web-research/tests/safety.test.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "41c6966176d0fd2f298821ac159be7894afa574872ea3e384767504bf501e54c"
+    },
+    {
+      "path": "packages/web-research/tests/search.test.ts",
+      "action": "released-successor-of-local-historical-snapshot",
+      "sha256": "2cd36749d03118bdf72145d70024e157a9c571b2e3d6d5ebc1f68a32b6d373ad"
+    }
+  ],
+  "conflicts": [],
+  "delegatedGenerationPathsExcluded": true,
+  "branchAndIndexUnchanged": true,
+  "commonAncestor": "7b0a1ab0ecabd29dee832073ad08eb7faacd30ef",
+  "branchAwareIntegration": [
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/agent.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/commands.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/api/session-controller/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/file-store.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/reference-barrier.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/reference-store.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment-local/src/store.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/package.json",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/local-erasure.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/references.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/attachment/attachment/src/types.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/file-upload/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/LabWorkspace.tsx",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/physics/pure-animation-clock.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/README.md",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/account-erasure.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/domain.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/limiter.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/mobile.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/auth-host/src/service.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/domain.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/identity.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/mobile.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/routes.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/class-host/src/service.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-blob-store.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-domain.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/canvas-service.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/checkpoint-store.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/domain.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/identity.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/mobile.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/mobile.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/routes.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/solve.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/student-projection.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/tests/engine-solve.spec.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "overlays/harness/files/packages/session/session-persistence-jsonl/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/session/session-persistence-jsonl/src/storage.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "overlays/harness/files/packages/workspace/workspace/src/index.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/physics-runtime/src/index.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "packages/question-core/src/collision-scene-builder.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-circuit-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-collision-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-composite-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-electric-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-induction-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-magnetic-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-mechanics-parser.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-modern-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-optics-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/deterministic-wave-parser.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/latex-text.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/mechanics-scene-builder.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "packages/question-core/src/semantic-ir.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/src/semantic-validator.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "packages/question-core/tests/collision.test.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/tests/induction-questions.test.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/tests/latex-text.test.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-core/tests/mechanics-apparatus.test.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-paper/src/checks.ts",
+      "action": "merged-branch-and-released"
+    },
+    {
+      "path": "packages/question-paper/src/paper.ts",
+      "action": "branch-work-preserved"
+    },
+    {
+      "path": "packages/question-paper/tests/paper.spec.ts",
+      "action": "merged-branch-and-released"
+    }
+  ],
+  "branchConflicts": [
+    {
+      "path": "overlays/harness/files/packages/client/ui-physicsos/src/client/animation-clock.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/client/ui-physicsos/src/client/animation-clock.ts"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/index.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/physicsos/learning-host/src/index.ts"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/learning-host/src/service.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/physicsos/learning-host/src/service.ts"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/domain.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/physicsos/paper-host/src/domain.ts"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/index.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/physicsos/paper-host/src/index.ts"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/pipeline.ts",
+      "reason": "independent-additions-or-binary"
+    },
+    {
+      "path": "overlays/harness/files/packages/physicsos/paper-host/src/service.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/overlays/harness/files/packages/physicsos/paper-host/src/service.ts"
+    },
+    {
+      "path": "packages/question-core/src/question-runtime.ts",
+      "reason": "three-way-conflict",
+      "conflictFile": "/var/folders/sy/_nvx3ff93v15jvbkj8fmj41m0000gn/T/physicsos-before-source-integration-89nd4lgw/branch-conflicts/packages/question-core/src/question-runtime.ts"
+    }
+  ],
+  "unresolved": true
+}

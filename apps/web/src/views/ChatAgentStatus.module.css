@@ -1,0 +1,239 @@
+/* Borderless ChatGPT / DSH style inline AI status strip with subtle IP character
+   avatar + luminous shimmer sweep + collapsible hairline trace. Zero boxed card chrome. */
+
+.activeWrap {
+  margin: 0 0 10px;
+}
+
+.inlineRow {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 30px;
+  max-width: 100%;
+}
+
+.avatarWrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.avatarImg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  user-select: none;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--physics-ink, #1c2420) 14%, transparent));
+}
+
+.avatarWrap[data-mood='think'] .avatarImg {
+  animation: ipGentleFloat 2.4s ease-in-out infinite;
+}
+
+.avatarWrap[data-mood='solve'] .avatarImg {
+  animation: ipQuickInspect 1.8s ease-in-out infinite;
+}
+
+.avatarWrap[data-mood='write'] .avatarImg {
+  animation: ipSoftWrite 1.2s ease-in-out infinite;
+}
+
+.avatarWrap[data-mood='sad'] .avatarImg {
+  transform: rotate(-3deg);
+}
+
+@keyframes ipGentleFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-2deg); }
+}
+
+@keyframes ipQuickInspect {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.5px) scale(1.06) rotate(2deg); }
+}
+
+@keyframes ipSoftWrite {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+.shimmerTrigger {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  text-align: start;
+  min-width: 0;
+}
+
+.shimmerText {
+  font-weight: 550;
+  background: linear-gradient(
+    90deg,
+    var(--dsw-alias-label-secondary, #5c665f) 0%,
+    var(--dsw-alias-label-secondary, #5c665f) 34%,
+    var(--physics-accent-strong, #42664b) 48%,
+    var(--dsw-alias-label-primary, #1f2421) 52%,
+    var(--dsw-alias-label-secondary, #5c665f) 66%,
+    var(--dsw-alias-label-secondary, #5c665f) 100%
+  );
+  background-size: 240% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmerSweep 2.1s linear infinite;
+}
+
+@keyframes shimmerSweep {
+  0% { background-position: 100% 0; }
+  100% { background-position: -140% 0; }
+}
+
+.pulseDots {
+  display: inline-flex;
+  gap: 2.5px;
+  align-items: center;
+  transform: translateY(-1px);
+}
+
+.pulseDots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--physics-accent-strong, #42664b);
+  opacity: 0.25;
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+
+.pulseDots i:nth-child(2) { animation-delay: 0.18s; }
+.pulseDots i:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes dotBounce {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 0.95; transform: translateY(-2px); }
+}
+
+.timer {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.chevron {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+  transition: transform 0.18s ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* Completed DSH minimalist line (mirrors DSH `用时 X 秒 ⌄`) */
+.doneWrap {
+  margin: 0 0 8px;
+}
+
+.doneTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.doneTrigger:disabled {
+  cursor: default;
+}
+
+.doneTrigger:not(:disabled):hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+/* Borderless left-hairline trace (ChatGPT / DSH style) */
+.traceList {
+  margin: 4px 0 6px 13px;
+  padding: 2px 0 2px 14px;
+  border-inline-start: 1.5px solid var(--physics-glass-border-soft, rgba(66, 102, 75, 0.2));
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.traceItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.traceLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+  color: var(--dsw-alias-label-primary);
+}
+
+.traceDetail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.traceItem:is([data-execution-status='failed'], [data-execution-status='timeout'], [data-execution-status='unavailable'], [data-execution-status='warn']) .traceLabel {
+  color: var(--physics-ink-warn);
+}
+
+/* Inline borderless failure notice + retry */
+.failedText {
+  font-size: 13px;
+  color: var(--dsw-alias-text-error, #b84437);
+}
+
+.retryLink {
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--physics-accent-strong, #42664b) 34%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--physics-accent-strong, #42664b);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.retryLink:hover {
+  background: var(--physics-accent-soft, rgba(66, 102, 75, 0.1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatarImg, .shimmerText, .pulseDots i {
+    animation: none !important;
+  }
+  .shimmerText {
+    background: none;
+    color: var(--dsw-alias-label-secondary);
+  }
+}

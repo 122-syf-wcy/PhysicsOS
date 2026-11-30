@@ -1,0 +1,71 @@
+{
+  "fontRevision": "cc39c4c2c304bc368c9b7c311ea2bcc6013299fe",
+  "fonts": [
+    {
+      "family": "PhysicsOS Preview Sans",
+      "original": "Noto Sans SC",
+      "copyright": "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "source": "https://github.com/google/fonts/blob/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+      "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "file": "fonts/preview-sans.woff2",
+      "sha256": "0518681cd1f24fbc4221770a54c190ea99391d99fd3754bdb268f7eaed325154",
+      "bytes": 170080,
+      "glyphCount": 559,
+      "omittedNonCJK": [],
+      "license": "fonts/OFL-NotoSansSC.txt",
+      "modification": "Text-specific WOFF2 subset; renamed family; variation weights retained."
+    },
+    {
+      "family": "PhysicsOS Preview Serif",
+      "original": "Noto Serif SC",
+      "copyright": "(c) 2017-2024 Adobe (http://www.adobe.com/).",
+      "source": "https://github.com/google/fonts/blob/cc39c4c2c304bc368c9b7c311ea2bcc6013299fe/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf",
+      "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+      "file": "fonts/preview-serif.woff2",
+      "sha256": "a7d3aa2dde3f9274d467614f539eaa6f9cad8677b88969caff13999ecd72ec12",
+      "bytes": 226080,
+      "glyphCount": 559,
+      "omittedNonCJK": [],
+      "license": "fonts/OFL-NotoSerifSC.txt",
+      "modification": "Text-specific WOFF2 subset; renamed family; variation weights retained."
+    }
+  ],
+  "images": [
+    {
+      "file": "media/mascot.webp",
+      "source": "design-refs/guizhou-ip-2026-11-14/silver-greeting.png",
+      "sourceSha256": "a6573c4f52bf301ec33aa9897d01d1b4da450ef283327334a5d86991b2b66665",
+      "sha256": "b787c571ba56ce61eaf9b08d61bacac77999141d11264dc5d6349bb7661bd000",
+      "size": [
+        795,
+        1000
+      ],
+      "bytes": 166160,
+      "modification": "Proportional resize and WebP encoding; original illustration unchanged."
+    },
+    {
+      "file": "media/tuning-fork.webp",
+      "source": "demos/knowledge-visualization/assets/sound-properties-cover.png",
+      "sourceSha256": "67665942bfb19ce64fedc05b34e63984652882d2ce116f771f2aca8ff0bdc656",
+      "sha256": "63ad48d082a3d7bf484209c6ae9e7004c8f76a2aee2c46e318233e428686520b",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 81042,
+      "modification": "Proportional resize and WebP encoding; original illustration unchanged."
+    },
+    {
+      "file": "media/landscape.webp",
+      "source": "demos/knowledge-visualization/assets/guizhou-sound-landscape.png",
+      "sourceSha256": "b1c80f2e7e890a0e31833a062679edf144886e2e42894d871ab0ef789414dcc1",
+      "sha256": "e0a6baa81ef426f10f04d356d941f31b630502cc809f0d96c1331825ee3de985",
+      "size": [
+        1360,
+        768
+      ],
+      "bytes": 213508,
+      "modification": "Proportional resize and WebP encoding; original illustration unchanged."
+    }
+  ]
+}

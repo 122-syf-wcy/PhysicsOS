@@ -1,0 +1,487 @@
+{
+  "lesson": {
+    "id": "sound-properties-guizhou-c",
+    "title": "声音的特性",
+    "subtitle": "观察振动，听懂声音的不同。",
+    "minutes": 44,
+    "edition": "人教版八年级上册 · 第二章第2节",
+    "design": "C · 山水之间"
+  },
+  "slides": [
+    {
+      "id": "cover",
+      "phase": "导入",
+      "seconds": 30,
+      "type": "cover",
+      "title": "声音的特性",
+      "source": "S1",
+      "pages": "37–43"
+    },
+    {
+      "id": "guizhou-question",
+      "phase": "导入",
+      "seconds": 90,
+      "type": "question-intro",
+      "title": "“高”与“低”，指什么？",
+      "source": "S2",
+      "text": "在侗族大歌的题目情境中，多人演唱低声部，少数人轮换领唱高声部。",
+      "question": "这里的“高”“低”，是在说声音更响吗？"
+    },
+    {
+      "id": "goals",
+      "phase": "导入",
+      "seconds": 60,
+      "type": "goals",
+      "title": "带着三个问题学习",
+      "source": "S1",
+      "pages": "37–41",
+      "items": [
+        [
+          "音调",
+          "为什么有的声音高，有的低？"
+        ],
+        [
+          "响度",
+          "为什么有的声音强，有的弱？"
+        ],
+        [
+          "音色",
+          "为什么能辨别不同的声音？"
+        ]
+      ]
+    },
+    {
+      "id": "vibration",
+      "phase": "导入",
+      "seconds": 60,
+      "type": "image-question",
+      "title": "发声体正在振动",
+      "source": "S1",
+      "pages": "37、40",
+      "asset": "drum",
+      "text": "轻敲鼓面，观察鼓面上的少量米粒。",
+      "question": "小米粒的运动，帮助我们观察什么？",
+      "reveal": "它放大了鼓面振动的可观察效果。"
+    },
+    {
+      "id": "pitch-chapter",
+      "phase": "音调",
+      "seconds": 15,
+      "type": "chapter",
+      "title": "音调",
+      "kicker": "声音的高低",
+      "chapter": "01",
+      "source": "S1",
+      "pages": "37–39"
+    },
+    {
+      "id": "ruler-prediction",
+      "phase": "音调",
+      "seconds": 90,
+      "type": "image-question",
+      "title": "钢尺伸出长短，声音有何不同？",
+      "source": "S1",
+      "pages": "37",
+      "asset": "ruler",
+      "text": "用同一把钢尺，先伸出较长部分，再逐渐缩短。",
+      "question": "你预测：哪一种振动更快，音调更高？",
+      "reveal": "先记录预测，再用实际观察来检验。"
+    },
+    {
+      "id": "ruler-method",
+      "phase": "音调",
+      "seconds": 90,
+      "type": "method",
+      "title": "一次只改变一个主要条件",
+      "source": "S1",
+      "pages": "37",
+      "asset": "ruler",
+      "steps": [
+        [
+          "保持",
+          "同一把钢尺、相同的压紧方式。"
+        ],
+        [
+          "改变",
+          "伸出桌面的长度。"
+        ],
+        [
+          "比较",
+          "尽量使拨动幅度接近，观察快慢并听高低。"
+        ]
+      ]
+    },
+    {
+      "id": "ruler-record",
+      "phase": "音调",
+      "seconds": 150,
+      "type": "observation",
+      "title": "把看到和听到的分开记录",
+      "source": "S1",
+      "pages": "37–38"
+    },
+    {
+      "id": "frequency-definition",
+      "phase": "音调",
+      "seconds": 90,
+      "type": "definition",
+      "title": "音调，是声音的高低。",
+      "source": "S1",
+      "pages": "38",
+      "term": "频率",
+      "label": "描述振动快慢的量",
+      "definition": "振动次数与所用时间之比。",
+      "example": "400",
+      "unit": "Hz",
+      "meaning": "每秒振动 400 次",
+      "reveal": "频率越高，音调越高。"
+    },
+    {
+      "id": "wave-reading",
+      "phase": "音调",
+      "seconds": 90,
+      "type": "wave-reading",
+      "title": "读波形，先看横轴表示什么",
+      "source": "S1",
+      "pages": "38–39"
+    },
+    {
+      "id": "pitch-lab",
+      "phase": "音调",
+      "seconds": 180,
+      "type": "experiment",
+      "experiment": "pitch",
+      "title": "只改变频率，会听到什么？",
+      "source": "S1",
+      "pages": "38–39",
+      "subtitle": "振幅保持不变，图线和试听使用同一频率。"
+    },
+    {
+      "id": "hearing-range",
+      "phase": "音调",
+      "seconds": 105,
+      "type": "range",
+      "title": "振动存在，不代表一定听得到",
+      "source": "S1",
+      "pages": "39"
+    },
+    {
+      "id": "pitch-check",
+      "phase": "音调",
+      "seconds": 90,
+      "type": "choice",
+      "title": "“更高”还是“更响”？",
+      "source": "S1",
+      "pages": "38–40",
+      "question": "只提高一个稳定声源的振动频率，主要改变声音的什么特性？",
+      "options": [
+        "音调",
+        "响度",
+        "音色"
+      ],
+      "correct": 0,
+      "explanation": "音调描述声音高低，由振动频率决定。"
+    },
+    {
+      "id": "loudness-chapter",
+      "phase": "响度",
+      "seconds": 15,
+      "type": "chapter",
+      "title": "响度",
+      "kicker": "声音的强弱",
+      "chapter": "02",
+      "source": "S1",
+      "pages": "40"
+    },
+    {
+      "id": "fork-method",
+      "phase": "响度",
+      "seconds": 90,
+      "type": "method",
+      "title": "小球怎样帮助观察音叉？",
+      "source": "S1",
+      "pages": "40",
+      "asset": "fork",
+      "steps": [
+        [
+          "轻敲",
+          "让同一音叉发声，再轻触悬挂的小球。"
+        ],
+        [
+          "比较",
+          "适当改变敲击力度，比较小球弹开的幅度。"
+        ],
+        [
+          "思考",
+          "小球的运动，反映音叉振动幅度的变化。"
+        ]
+      ]
+    },
+    {
+      "id": "amplitude-definition",
+      "phase": "响度",
+      "seconds": 90,
+      "type": "amplitude-definition",
+      "title": "振幅，从平衡位置量起",
+      "source": "S1",
+      "pages": "40"
+    },
+    {
+      "id": "amplitude-lab",
+      "phase": "响度",
+      "seconds": 180,
+      "type": "experiment",
+      "experiment": "amplitude",
+      "title": "只改变振幅，会听到什么？",
+      "source": "S1",
+      "pages": "40",
+      "subtitle": "频率固定400 Hz，改变同一模型的相对振幅。"
+    },
+    {
+      "id": "distance",
+      "phase": "响度",
+      "seconds": 90,
+      "type": "distance",
+      "title": "远近，也影响听到的响度",
+      "source": "S1",
+      "pages": "40"
+    },
+    {
+      "id": "language",
+      "phase": "响度",
+      "seconds": 90,
+      "type": "language",
+      "title": "同一个“低”，先看语境",
+      "source": "S1",
+      "pages": "43",
+      "examples": [
+        [
+          "男低音",
+          "描述声音的高低",
+          "音调"
+        ],
+        [
+          "低声细语",
+          "描述声音的强弱",
+          "响度"
+        ],
+        [
+          "听声音辨认熟人",
+          "辨别声音的特色",
+          "音色"
+        ]
+      ]
+    },
+    {
+      "id": "timbre-chapter",
+      "phase": "音色",
+      "seconds": 15,
+      "type": "chapter",
+      "title": "音色",
+      "kicker": "声音的特色",
+      "chapter": "03",
+      "source": "S1",
+      "pages": "40–41"
+    },
+    {
+      "id": "timbre-definition",
+      "phase": "音色",
+      "seconds": 75,
+      "type": "image-question",
+      "title": "同样的音调，也有不同特色",
+      "source": "S1",
+      "pages": "40–41",
+      "asset": "instruments",
+      "text": "不同发声体的材料、结构不同，声音的音色也会不同。",
+      "question": "高低与强弱接近时，还能怎样辨别声音？",
+      "reveal": "依据音色，辨别不同的声音特色。"
+    },
+    {
+      "id": "timbre-lab",
+      "phase": "音色",
+      "seconds": 150,
+      "type": "timbre-lab",
+      "title": "基频相同，波形仍可不同",
+      "source": "S1",
+      "pages": "41"
+    },
+    {
+      "id": "instrument-transfer",
+      "phase": "音色",
+      "seconds": 60,
+      "type": "instrument-transfer",
+      "title": "把三个特性用回乐器情境",
+      "source": "S1",
+      "pages": "41–42",
+      "asset": "instruments",
+      "cases": [
+        [
+          "其它条件相同，琴弦绷得更紧",
+          "通常音调更高"
+        ],
+        [
+          "拨弦幅度变大",
+          "通常响度更大"
+        ],
+        [
+          "不同乐器演奏相同音调",
+          "仍可借音色辨别"
+        ]
+      ]
+    },
+    {
+      "id": "summary",
+      "phase": "迁移",
+      "seconds": 90,
+      "type": "summary",
+      "title": "三种特性，三种判断依据",
+      "source": "S1",
+      "pages": "38–41"
+    },
+    {
+      "id": "guizhou-answer",
+      "phase": "迁移",
+      "seconds": 120,
+      "type": "exam",
+      "title": "回到贵州题目中的“高”“低”",
+      "source": "S2",
+      "question": "侗族大歌题目情境中的“低声部”“高声部”，主要对应声音的什么特性？",
+      "options": [
+        "声速",
+        "音色",
+        "响度",
+        "音调"
+      ],
+      "correct": 3,
+      "explanation": "答案：音调。“高”“低”描述音调；不是在比较声音传播快慢或强弱。"
+    },
+    {
+      "id": "compare-waves",
+      "phase": "迁移",
+      "seconds": 120,
+      "type": "compare-waves",
+      "title": "哪两幅图适合比较同一因素？",
+      "source": "S1",
+      "pages": "38–41"
+    },
+    {
+      "id": "calculation",
+      "phase": "迁移",
+      "seconds": 90,
+      "type": "calculation",
+      "title": "把“次数”变成“每秒次数”",
+      "source": "S1",
+      "pages": "38、43",
+      "question": "某物体做稳定的周期性振动，2 s 内完成800次。它的频率是多少？",
+      "reveal": "800 ÷ 2 = 400 Hz"
+    },
+    {
+      "id": "quiz",
+      "phase": "检核",
+      "seconds": 120,
+      "type": "quiz",
+      "title": "独立判断，再说出依据",
+      "source": "S1",
+      "pages": "38–43",
+      "questions": [
+        {
+          "id": "volume",
+          "text": "把同一音箱的音量调低，主要改变什么？",
+          "options": [
+            "音调",
+            "响度",
+            "音色"
+          ],
+          "correct": 1,
+          "explanation": "声音的强弱改变，属于响度。"
+        },
+        {
+          "id": "recognition",
+          "text": "不看画面，也能分辨熟悉的人声，主要依据什么？",
+          "options": [
+            "音调",
+            "响度",
+            "音色"
+          ],
+          "correct": 2,
+          "explanation": "辨别声音特色，主要依据音色。"
+        }
+      ]
+    },
+    {
+      "id": "exit",
+      "phase": "检核",
+      "seconds": 60,
+      "type": "exit",
+      "title": "一分钟，带走三个对应",
+      "source": "S1",
+      "pages": "38–41"
+    },
+    {
+      "id": "homework",
+      "phase": "收束",
+      "seconds": 45,
+      "type": "homework",
+      "title": "让生活中的声音，成为观察对象",
+      "source": "S1",
+      "pages": "43",
+      "tasks": [
+        "找两种日常声音，描述它们的一种差别。",
+        "写清你判断的是音调、响度还是音色。",
+        "用观察到的现象说明理由，不需要录音。"
+      ]
+    },
+    {
+      "id": "credits",
+      "phase": "资料",
+      "seconds": 0,
+      "type": "credits",
+      "title": "课程依据与使用说明",
+      "source": "S1",
+      "pages": "37–43"
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "人教版物理八年级上册 · 声音的特性",
+      "label": "教材正文",
+      "url": "https://jymxkt.com/rht_soft_updata/jiaocai/%E7%89%A9%E7%90%86%E5%85%AB%E5%B9%B4%E7%BA%A7%E4%B8%8A%E5%86%8C-2024%E6%96%B0%E7%89%88%E6%9C%AC.pdf",
+      "evidence": "2026-11-16实际阅读教材镜像的封面、目录及本节正文。封面标注2024年审定，版权页未给出具体印次。印刷页37–43，对应PDF第44–50页。镜像不是出版社官方域名。",
+      "sha256": "466b19607c4089b1b235c14ce67b698b6b937af0f1fddb3eac2d611fc55d27eb",
+      "scope": "钢尺探究、频率和Hz、可听范围、振幅与响度、距离、音色、乐器与练习的知识依据。只转述知识，不复制教材页面、照片或原图。"
+    },
+    {
+      "id": "S2",
+      "title": "2025年贵州省初中学业水平考试 · 理科综合物理第3题",
+      "label": "公开试题预览",
+      "url": "https://max.book118.com/html/2025/0605/8021052103007074.shtm",
+      "evidence": "2026-11-16在浏览器正常阅读公开预览第1页，见“众低独高”题干及声速、音色、响度、音调四个选项。页面为第三方流通文档，不是考试主管部门官方发布。",
+      "scope": "课件改写题意，答案“音调”由教材知识推导；不声称已核验官方答案文件，不分发原卷。"
+    },
+    {
+      "id": "S3",
+      "title": "PhysicsOS 角色文化与使用说明",
+      "label": "项目既有资产",
+      "url": "https://www.ihchina.cn/art/detail/id/13989.html",
+      "evidence": "沿用项目design-refs/guizhou-ip-2026-11-14/CULTURE-AND-USAGE.md。角色服饰灵感来自贵州苗绣与苗族银饰锻制技艺，为当代组合设计。",
+      "scope": "不代表侗族人物、特定村寨服饰、仪式复原、非遗传承人或官方联名。角色原始权利链继续以项目既有档案为准；文化页面本轮未重新取得，不增加名录级别或历史事实。"
+    },
+    {
+      "id": "S4",
+      "title": "本课插图、数值模型与许可",
+      "label": "原创编排与教学模型",
+      "url": "https://github.com/zarazhangrui/frontend-slides",
+      "evidence": "图片是为PhysicsOS生成的教学情境或既有角色，不是实拍、非遗记录或测量数据。声学曲线由明确参数计算，音频为浏览器合成。字体OFL和固定舞台代码MIT许可内嵌。",
+      "scope": "页面制作不等于获得第三方教材、试题、角色上游素材或非遗名称的任意商业许可。全部程序本地运行，无学生身份信息采集。"
+    }
+  ],
+  "pageCount": 31,
+  "seconds": 2640,
+  "builtAt": "2026-11-16T08:59:16.033Z",
+  "html": {
+    "file": "../sound-properties-guizhou-c.html",
+    "bytes": 3317789,
+    "sha256": "9ab882e3643fc669d04138388b590f492151ca48c1022b61dc68627acb92403e"
+  }
+}

@@ -1,0 +1,125 @@
+# BEGIN PhysicsOS Python P2 cutover
+# Routes P2 Python API (/physicsos/v1/*, /physicsos/projects*) to python-api on 127.0.0.1:8000
+# and serves the independent React/Vite Web shell from /opt/physicsos-web/dist at /,
+# while keeping un-migrated /physicsos/* domains on Harness (127.0.0.1:3080) until P3-P7.
+
+location = /physicsos/v1 {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+}
+
+location ^~ /physicsos/v1/ {
+    client_max_body_size 25m;
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+}
+
+location = /physicsos/projects {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+}
+
+location ^~ /physicsos/projects/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+}
+
+location ^~ /physicsos/pdfjs/ {
+    alias /opt/physicsos-web/dist/physicsos/pdfjs/;
+    autoindex off;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "public, max-age=604800" always;
+}
+
+location = /physicsos/developers/downloads/AGENTS.md {
+    proxy_pass http://127.0.0.1:3080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location ~ "^/physicsos/(?:auth-heritage|avatars|brand|community|developers|experiment-art|katex|library|loading|login|mascot|mechanics3d|navigation|ops|parts3d|splash|teaching-samples|website)/" {
+    root /opt/physicsos-web/dist;
+    try_files $uri @physicsos_harness;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "public, max-age=86400" always;
+}
+
+location ~ "^/physicsos/[^/]+\.(?:jpg|jpeg|png|svg|webp|ico)$" {
+    root /opt/physicsos-web/dist;
+    try_files $uri @physicsos_harness;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "public, max-age=86400" always;
+}
+
+location @physicsos_harness {
+    proxy_pass http://127.0.0.1:3080;
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 3600s;
+    proxy_read_timeout 3600s;
+}
+
+location ^~ /assets/ {
+    alias /opt/physicsos-web/dist/assets/;
+    autoindex off;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+}
+
+location = / {
+    root /opt/physicsos-web/dist;
+    try_files /index.html =404;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Cache-Control "no-cache" always;
+}
+# END PhysicsOS Python P2 cutover

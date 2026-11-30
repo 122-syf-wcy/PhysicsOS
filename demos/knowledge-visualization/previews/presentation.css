@@ -1,0 +1,275 @@
+/* === Shared type and fixed-stage composition === */
+:root {
+  --font-body: 'PhysicsOS Preview Sans', sans-serif;
+  --font-display: 'PhysicsOS Preview Serif', serif;
+  --stage-bg: #deddd7;
+  --slide-bg: #efe7d4;
+  --ink: #202820;
+  --muted: #50594b;
+  --accent: #2e4a2a;
+  --rule: #bdc0ab;
+  --chart-surface: #fffdf7;
+  --series: #2a78d6;
+  --focus: #2758bf;
+}
+* { box-sizing: border-box; }
+body { font-family: var(--font-body); color: var(--ink); font-synthesis: none; }
+h1, h2, h3, p, figure, ul { margin: 0; }
+button, input, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 5px;
+}
+[hidden] { display: none !important; }
+.deck-viewport { inset: 54px 0 64px; }
+.deck-stage { box-shadow: 0 18px 70px #14241a15; transition: none !important; animation: none !important; }
+.slide { color: var(--ink); transition: opacity 220ms ease; }
+.masthead {
+  position: absolute; z-index: 3; left: 120px; top: 68px; width: 1680px; height: 54px;
+  display: flex; align-items: center; gap: 28px; font-size: 26px; line-height: 1.5;
+}
+.wordmark { font-weight: 750; letter-spacing: -.8px; }
+.wordmark span { font-weight: 450; }
+.masthead-topic { margin-left: 18px; padding-left: 26px; border-left: 1px solid var(--rule); color: var(--muted); }
+.folio { margin-left: auto; font-variant-numeric: tabular-nums; }
+.slide-footer {
+  position: absolute; z-index: 3; left: 120px; bottom: 48px; width: 1680px; height: 38px;
+  display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 24px;
+}
+.slide h1, .slide h2, .slide .term { font-family: var(--font-display); font-weight: 700; letter-spacing: 0; }
+.slide h2 { font-size: 84px; line-height: 1.3; }
+.eyebrow { font-size: 32px; font-weight: 500; letter-spacing: 0; }
+.slide-button {
+  border: 1.5px solid var(--accent); background: transparent; border-radius: 0;
+  min-height: 62px; padding: 12px 24px; font-size: 30px; line-height: 1.4;
+}
+.slide-button:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.slide-button.primary { color: #fff; background: var(--accent); }
+.text-button { padding: 8px 0; border: 0; border-bottom: 1px solid currentColor; background: transparent; font-size: 26px; line-height: 1.4; }
+
+/* === A: warm editorial type, one strong art field === */
+.cover-heading { position: absolute; z-index: 2; left: 120px; top: 242px; width: 960px; }
+.cover h1 { font-size: 144px; line-height: 1.25; margin-top: 38px; color: var(--accent); white-space: nowrap; }
+.cover-subtitle { margin-top: 38px; font-size: 44px; line-height: 1.55; }
+.cover-topics {
+  position: absolute; z-index: 2; left: 120px; top: 746px; width: 840px; display: flex;
+  list-style: none; border-top: 2px solid var(--accent); padding: 32px 0 0; font-size: 48px;
+}
+.cover-topics li { flex: 1; }
+.cover-topics li + li { border-left: 1px solid var(--rule); padding-left: 40px; }
+.cover-color-field { position: absolute; top: 174px; right: 120px; width: 600px; height: 744px; background: #2e4a2a; }
+.cover-color-field::before { content: ''; position: absolute; width: 420px; height: 420px; left: 66px; top: 60px; border-radius: 50%; background: #e89cb1; }
+.cover-mascot { position: absolute; z-index: 2; right: 142px; top: 190px; width: 625px; height: 750px; object-fit: contain; }
+.chapter-mark { display: none; }
+
+/* === Shared knowledge page: concept, definition, concrete example === */
+.knowledge-title { position: absolute; top: 180px; left: 120px; width: 1680px; }
+.knowledge-intro { position: absolute; top: 310px; left: 120px; font-size: 40px; line-height: 1.5; }
+.definition { position: absolute; top: 410px; left: 120px; width: 745px; height: 354px; border-right: 1px solid var(--rule); }
+.term-label, .unit-label { font-size: 32px; line-height: 1.5; color: var(--muted); }
+.term { margin: 10px 0 18px; font-size: 116px; line-height: 1.2; color: var(--accent); }
+.definition-text { font-size: 44px; line-height: 1.5; }
+.frequency-example { position: absolute; top: 410px; left: 1080px; width: 660px; }
+.frequency-value { display: flex; align-items: baseline; gap: 22px; margin-top: 24px; line-height: 1.1; }
+.frequency-value strong { font-family: var(--font-body); font-size: 160px; font-weight: 650; letter-spacing: -4px; }
+.frequency-value span { font-size: 52px; font-weight: 450; }
+.frequency-meaning { margin-top: 28px; font-size: 42px; line-height: 1.5; }
+.conclusion-row {
+  position: absolute; left: 120px; top: 836px; width: 1680px; height: 112px;
+  display: flex; align-items: center; gap: 40px; border-top: 1.5px solid var(--accent); padding-top: 20px;
+}
+.reveal-button { flex: none; min-width: 230px; }
+.reveal-button span { margin-left: 14px; }
+.prediction { font-size: 40px; line-height: 1.5; }
+.conclusion { font-size: 48px; line-height: 1.5; font-weight: 600; }
+.conclusion:not([hidden]) { animation: conclusion-in 220ms ease both; }
+@keyframes conclusion-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* === Shared experimental page: the model is the visual focus === */
+.lab-title { position: absolute; left: 120px; top: 173px; width: 1680px; }
+.lab-intro { position: absolute; left: 120px; top: 282px; width: 1680px; font-size: 38px; line-height: 1.5; }
+.chart-area { position: absolute; left: 120px; top: 350px; width: 1100px; }
+.chart-area figcaption { font-size: 30px; line-height: 1.4; margin-bottom: 12px; }
+#wavePlot { display: block; width: 100%; height: auto; background: var(--chart-surface); overflow: visible; }
+#wavePlot .plot-grid { stroke: #dfe2da; stroke-width: 1; }
+#wavePlot .plot-axis { stroke: #929b8f; stroke-width: 1.2; }
+#wavePlot .plot-label { font-family: var(--font-body); fill: #3c493e; font-size: 32px; }
+#wavePlot .plot-line { fill: none; stroke: var(--series); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+#wavePlot .plot-cursor { stroke: #50624f; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#wavePlot .plot-dot { fill: var(--series); stroke: var(--chart-surface); stroke-width: 2; }
+#wavePlot .plot-hit { fill: transparent; cursor: crosshair; }
+.chart-bottom { display: flex; height: 48px; align-items: center; justify-content: space-between; gap: 18px; margin-top: 8px; font-size: 26px; }
+#plotTooltip { font-size: 26px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scan-controls { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 8px; }
+.scan-controls span { font-size: 24px; color: var(--muted); }
+.lab-controls { position: absolute; left: 1320px; top: 385px; width: 480px; }
+.frequency-label { font-size: 34px; line-height: 1.5; }
+.live-frequency { display: flex; align-items: baseline; gap: 18px; margin: 8px 0 18px; line-height: 1.1; }
+.live-frequency output { font-size: 126px; font-weight: 650; letter-spacing: -4px; }
+.live-frequency span { font-size: 42px; }
+#frequency { display: block; width: 100%; height: 44px; margin: 4px 0 16px; accent-color: var(--accent); cursor: ew-resize; }
+.frequency-presets { display: flex; gap: 12px; }
+.frequency-presets button { padding: 10px 16px; min-width: 116px; border: 1px solid var(--rule); background: transparent; font-size: 28px; line-height: 1.4; }
+.frequency-presets button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); font-weight: 700; }
+.cycle-count { margin-top: 26px; font-size: 32px; line-height: 1.5; white-space: nowrap; }
+.sound-controls { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+.audio-status { min-height: 74px; margin-top: 18px; font-size: 28px; line-height: 1.5; color: var(--muted); }
+
+/* === B: Swiss-inspired poster structure, full-width scientific plot === */
+.style-b {
+  --stage-bg: #e4e7eb; --slide-bg: #fcfcfa; --font-display: 'PhysicsOS Preview Sans', sans-serif;
+  --accent: #234bca; --ink: #162331; --muted: #495866; --rule: #c8d0d9;
+}
+.style-b .masthead { border-bottom: 2px solid var(--ink); padding-bottom: 32px; height: 82px; }
+.style-b .cover-heading { top: 254px; width: 1050px; }
+.style-b .cover h1 { font-size: 136px; font-weight: 800; color: var(--ink); margin-top: 48px; }
+.style-b .cover-subtitle { font-size: 40px; }
+.style-b .chapter-mark { display: block; position: absolute; top: 174px; right: 150px; font-size: 186px; font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -7px; }
+.style-b .cover-photo { position: absolute; right: 120px; top: 390px; width: 610px; height: 360px; }
+.style-b .cover-photo img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+.style-b .cover-photo figcaption { margin-top: 12px; font-size: 24px; color: var(--muted); }
+.style-b .cover-topics { left: 120px; top: 836px; width: 1680px; height: 120px; border: 0; padding: 24px 42px; align-items: center; background: var(--accent); color: #fff; font-size: 48px; }
+.style-b .cover-topics li + li { border-color: #ffffff55; padding-left: 64px; }
+.style-b .knowledge-title { top: 198px; font-size: 82px; }
+.style-b .knowledge-intro { top: 318px; }
+.style-b .definition { top: 430px; width: 850px; border: 0; }
+.style-b .term { font-size: 154px; font-weight: 800; margin: 6px 0 8px; }
+.style-b .definition-text br { display: none; }
+.style-b .definition-text { font-size: 40px; }
+.style-b .frequency-example { top: 442px; left: 1200px; width: 600px; }
+.style-b .frequency-value strong { color: var(--accent); font-size: 174px; font-weight: 750; }
+.style-b .frequency-meaning { font-size: 40px; }
+.style-b .conclusion-row { top: 832px; height: 126px; border: 0; padding: 22px 34px; background: var(--accent); color: #fff; }
+.style-b .reveal-button { color: #fff; border-color: #ffffffbb; }
+.style-b .laboratory .lab-title { top: 189px; font-size: 80px; }
+.style-b .lab-intro { top: 298px; }
+.style-b .chart-area { left: 120px; top: 397px; width: 1680px; }
+.style-b #wavePlot { height: 292px; }
+.style-b .chart-area figcaption { font-size: 28px; margin-bottom: 10px; }
+.style-b .scan-controls { position: absolute; top: -10px; right: 0; margin: 0; gap: 26px; }
+.style-b .scan-controls span { font-size: 24px; }
+.style-b .chart-bottom { height: 40px; margin-top: 6px; }
+.style-b .lab-controls { left: 120px; top: 803px; width: 1680px; height: 180px; border-top: 1px solid var(--rule); }
+.style-b .frequency-label { position: absolute; top: 18px; left: 0; font-size: 28px; }
+.style-b .live-frequency { position: absolute; left: 0; top: 58px; margin: 0; }
+.style-b .live-frequency output { font-size: 80px; letter-spacing: -2px; }
+.style-b .live-frequency span { font-size: 30px; }
+.style-b #frequency { position: absolute; left: 305px; top: 20px; width: 650px; height: 40px; margin: 0; }
+.style-b .frequency-presets { position: absolute; left: 305px; top: 77px; }
+.style-b .frequency-presets button { min-width: 148px; padding: 6px 15px; font-size: 26px; }
+.style-b .cycle-count { position: absolute; left: 1080px; top: 15px; margin: 0; font-size: 30px; }
+.style-b .sound-controls { position: absolute; left: 1080px; top: 68px; margin: 0; }
+.style-b .sound-controls .slide-button { min-height: 52px; padding: 8px 18px; font-size: 26px; }
+.style-b .audio-status { position: absolute; left: 305px; top: 135px; margin: 0; min-height: 0; font-size: 24px; white-space: nowrap; }
+.style-b .laboratory .slide-footer { bottom: 25px; font-size: 22px; }
+
+/* === C: locally generated mountain art, paper-first teaching pages === */
+.style-c { --stage-bg: #dedfdc; --slide-bg: #faf5e9; --accent: #203e51; --ink: #213747; --muted: #4a5c64; --rule: #b8c1bb; }
+.style-c .cover-landscape { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.style-c .cover-art-wash { position: absolute; inset: 0; background: linear-gradient(90deg, #faf2ddc9 0%, #faf2dd91 36%, #faf2dd00 72%); }
+.style-c .cover .masthead { color: #233e46; }
+.style-c .cover-heading { left: 150px; top: 260px; width: 1200px; }
+.style-c .cover h1 { font-size: 144px; color: #1d3d49; margin-top: 48px; }
+.style-c .cover-subtitle { max-width: 860px; font-size: 42px; margin-top: 34px; }
+.style-c .cover-topics { left: 150px; top: 748px; width: 820px; color: #1d3d49; font-size: 46px; }
+.style-c .cover-mascot { top: auto; bottom: 100px; right: 158px; width: 286px; height: 388px; }
+.style-c .cover .slide-footer { color: #173544; background: #faf5e9e8; padding: 12px 18px; height: 56px; bottom: 25px; }
+.style-c .knowledge-landscape { position: absolute; inset: 0 auto 0 0; width: 540px; overflow: hidden; }
+.style-c .knowledge-landscape img { width: 100%; height: 100%; object-fit: cover; object-position: 74% 50%; }
+.style-c .knowledge-landscape::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#faf5e9b3, #faf5e900 35%, #faf5e957); }
+.style-c .knowledge .masthead { left: 670px; width: 1130px; }
+.style-c .knowledge-title { left: 670px; top: 182px; width: 1130px; font-size: 72px; }
+.style-c .knowledge-intro { left: 670px; top: 302px; width: 1130px; font-size: 36px; }
+.style-c .definition { left: 670px; top: 412px; width: 452px; height: 345px; }
+.style-c .term { font-size: 112px; }
+.style-c .definition-text { font-size: 40px; }
+.style-c .frequency-example { left: 1222px; top: 412px; width: 550px; }
+.style-c .frequency-value strong { font-size: 136px; }
+.style-c .frequency-value span { font-size: 44px; }
+.style-c .frequency-meaning { font-size: 38px; }
+.style-c .conclusion-row { left: 670px; top: 833px; width: 1130px; gap: 24px; }
+.style-c .reveal-button { min-width: 211px; font-size: 28px; padding: 10px 18px; }
+.style-c .conclusion { font-size: 42px; }
+.style-c .prediction { font-size: 34px; }
+.style-c .knowledge .slide-footer { left: 670px; width: 1130px; font-size: 22px; }
+.style-c .lab-title { text-align: center; top: 173px; font-size: 80px; }
+.style-c .lab-intro { text-align: center; top: 280px; }
+.style-c .chart-area { left: 680px; top: 350px; width: 1120px; }
+.style-c .lab-controls { left: 120px; top: 386px; width: 422px; }
+.style-c .live-frequency output { font-size: 116px; }
+.style-c .frequency-presets button { min-width: 104px; padding: 8px 14px; }
+.style-c .cycle-count { font-size: 29px; }
+.style-c .sound-controls { gap: 10px; }
+.style-c .sound-controls .slide-button { font-size: 28px; padding: 10px 18px; }
+.style-c .audio-status { font-size: 26px; }
+
+/* === Presentation controls, outside the authored canvas === */
+.chrome, .deck-controls { font-family: var(--font-body); }
+.chrome { position: fixed; z-index: 1000; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; gap: 16px; padding: 0 22px; background: #f7f7f3; border-bottom: 1px solid #d8dcd4; color: #263d31; font-size: 13px; }
+.chrome a { color: inherit; text-decoration: none; padding: 6px 0; }
+.chrome-title { margin-right: auto; font-weight: 650; }
+.chrome button, .nav-button { min-height: 34px; border: 1px solid #c8d1c8; border-radius: 5px; padding: 6px 12px; background: #fffefa; font-size: 13px; color: #263d31; }
+.chrome button:hover, .nav-button:hover { background: #eaf0e8; }
+.deck-controls { display: flex; align-items: center; gap: 18px; bottom: 12px; min-height: 40px; color: #263d31; }
+.page-count { font-size: 14px; min-width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
+.control-pages { display: flex; gap: 5px; }
+.control-pages button { border: 0; padding: 6px; background: transparent; color: #5a685e; font-size: 13px; }
+.control-pages button[aria-current="step"] { color: #243e2e; font-weight: 750; text-decoration: underline; text-underline-offset: 4px; }
+.font-warning { position: fixed; z-index: 2000; top: 60px; left: 50%; transform: translateX(-50%); border: 1px solid #986829; background: #fff9e9; color: #533710; padding: 10px 16px; font-size: 14px; }
+.capture .chrome, .capture .deck-controls { display: none; }
+.capture .deck-viewport { inset: 0; }
+:fullscreen .deck-viewport { inset: 0 0 56px; }
+:fullscreen .chrome { display: none; }
+:fullscreen .deck-controls { background: #f7f7f3ef; padding: 6px 12px; border-radius: 6px; bottom: 5px; }
+
+/* === Teacher and data dialogs are reading surfaces, not slide panels === */
+dialog { width: min(870px, calc(100vw - 28px)); max-height: min(85vh, 880px); overflow: auto; border: 1px solid #bfcabe; border-radius: 9px; padding: 0; color: #253a2c; background: #fffdf7; box-shadow: 0 18px 60px #1028183d; }
+dialog::backdrop { background: #12251999; }
+.dialog-head { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid #d8dfd2; background: #fffdf7; }
+.dialog-head h2 { font-family: var(--font-body); font-size: 21px; line-height: 1.4; }
+.dialog-head button { min-height: 36px; padding: 6px 12px; border: 1px solid #bccab9; border-radius: 4px; background: transparent; font-size: 14px; }
+.dialog-body { padding: 22px; font-size: 16px; line-height: 1.85; }
+.dialog-body p + p { margin-top: 16px; }
+.dialog-body h3 { font-size: 17px; margin: 22px 0 6px; }
+.dialog-body h3:first-child { margin-top: 0; }
+.dialog-body a { color: #295b5f; text-underline-offset: 3px; }
+.dialog-body pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.65; margin-top: 12px; }
+.dialog-body details { margin-top: 16px; }
+.dialog-body summary { cursor: pointer; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.data-table caption { text-align: left; margin-bottom: 14px; }
+.data-table th, .data-table td { text-align: right; border-bottom: 1px solid #dbe1d4; padding: 8px 14px; font-variant-numeric: tabular-nums; }
+.data-table th:first-child, .data-table td:first-child { text-align: left; }
+.data-table th { position: sticky; top: 0; background: #eff3e8; }
+
+/* Viewport breakpoints affect only chrome; all three slides stay 1920×1080. */
+@media (max-width: 660px) {
+  .chrome { gap: 8px; padding: 0 10px; font-size: 12px; }
+  .chrome-title { font-size: 12px; }
+  .chrome button { font-size: 11px; padding: 5px 7px; }
+  .chrome a { font-size: 11px; }
+  .control-pages { display: none; }
+  .deck-controls { width: 94%; justify-content: center; gap: 12px; }
+}
+@media (max-height: 460px) {
+  .chrome { height: 42px; }
+  .deck-viewport { inset: 42px 0 46px; }
+  .deck-controls { bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide { transition: none; }
+  .conclusion { animation: none !important; }
+}
+@media (forced-colors: active) {
+  #wavePlot .plot-line { stroke: CanvasText; }
+  #wavePlot .plot-cursor { stroke: Highlight; }
+  #wavePlot .plot-dot { fill: Highlight; }
+}
+@media print {
+  .chrome, dialog, .font-warning { display: none !important; }
+  .deck-viewport { inset: auto; }
+  .conclusion[hidden] { display: block !important; }
+  .prediction, .reveal-button { display: none !important; }
+}

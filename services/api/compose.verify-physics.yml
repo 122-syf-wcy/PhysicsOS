@@ -1,0 +1,38 @@
+services:
+  physics-compute:
+    image: ${PHYSICSOS_VERIFY_PHYSICS_IMAGE:-physicsos-api-verify-compute:local}
+    environment:
+      PHYSICSOS_PHYSICS_HOST: 0.0.0.0
+      PHYSICSOS_PHYSICS_TOKEN_FILE: /run/configs/compute-token
+    configs:
+      - source: compute-token
+        target: /run/configs/compute-token
+        mode: 0400
+        uid: '999'
+        gid: '999'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, node, -e, "const fs = require('node:fs'); fetch('http://127.0.0.1:8098/physics/v1/capabilities', {headers: {Authorization: 'Bearer ' + fs.readFileSync('/run/configs/compute-token', 'utf8').trim()}}).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  verify:
+    depends_on:
+      physics-compute:
+        condition: service_healthy
+    environment:
+      PHYSICSOS_TEST_PHYSICS_URL: http://physics-compute:8098
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_TOKEN_FILE: /run/configs/compute-token
+    configs:
+      - source: compute-token
+        target: /run/configs/compute-token
+        mode: 0400
+        uid: '999'
+        gid: '999'
+
+configs:
+  compute-token:
+    file: ${PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE:?provide the private verification token file}

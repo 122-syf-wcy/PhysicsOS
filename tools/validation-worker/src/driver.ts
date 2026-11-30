@@ -7,7 +7,7 @@
  * same-origin candidate assets as the only reachable resources.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import type { Browser, BrowserContext, Frame, Page } from '@playwright/test'
+import type { Browser, BrowserContext, Frame, Page } from 'playwright-core'
 import type { BrowserFrame, BrowserResult, DrawnBody, DrawnGround, DrawnSegment, DrawnTriangle, DrawnText, DrawnSurface } from './types.ts'
 import type { QuestionCodeValidationProfile } from '../../../packages/shared/src/validation-profile.ts'
 import { staticOpticsFacts } from './static-optics.ts'

@@ -1,0 +1,17 @@
+{
+  "name": "@physicsos/product-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Explicit shared product experiment entrypoints without the Harness application or plugin bootstrap",
+  "exports": {
+    ".": "./src/index.ts",
+    "./experiments": "./src/experiments.ts",
+    "./physics/*": "./src/client/physics/*",
+    "./client/*": "./src/client/*"
+  },
+  "dependencies": {
+    "@physicsos/ui-kit": "workspace:*"
+  },
+  "peerDependencies": { "react": "^18.3.1" }
+}

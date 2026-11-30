@@ -1,36 +1,28 @@
-/** What a task does. One worker kind per task; no generic shell/agent task. */
+import type { QuestionCodeValidationCheckName, QuestionCodeValidationProfile } from '@physicsos/shared'
+
+/** Durable task data shared by the legacy host and product API. */
 export type TaskKind = 'experiment-code' | 'web-research'
-
-/**
- * Public lifecycle. `queued`/`running` are the two live phases; a task that
- * needs another bounded attempt stays `running` and records a new attempt.
- */
-export type TaskStatus = 'queued' | 'running' | 'ready' | 'failed' | 'cancelled' | 'superseded'
-
-/** Immutable per-attempt outcome; a repair is a new attempt, never a rewrite. */
+export type TaskStatus = 'queued' | 'running' | 'candidate' | 'validating' | 'ready' | 'failed' | 'cancelled' | 'superseded'
 export type AttemptStatus = 'running' | 'passed' | 'rejected' | 'infrastructure-failed' | 'cancelled'
 
 export interface TaskOwner {
-  /** Account key. Every read and write is scoped by it, never by a client field. */
   readonly userKey: string
-  /** Chat session that started the task; used for ownership checks and event projection. */
   readonly ownerSessionId: string
 }
 
-/**
- * Everything a worker must know about its job, frozen at submission. Mutable
- * progress never lives here: changing `sceneRevision` produces a new task.
- */
+/** Frozen submission facts. A changed scene or request is a different task. */
 export interface TaskInput {
   readonly sceneId?: string
   readonly sceneRevision?: number
-  /** Canonical digest of the exact scene/source the result belongs to. */
   readonly inputSha256: string
   readonly experimentId?: string
   readonly instructions?: string
   readonly query?: string
   readonly generationId?: string
   readonly requestSha256?: string
+  /** Plain scene data for restart-safe validation; never model credentials. */
+  readonly scene?: Record<string, unknown>
+  readonly validationProfile?: QuestionCodeValidationProfile
 }
 
 export interface TaskRecord {
@@ -39,31 +31,35 @@ export interface TaskRecord {
   readonly owner: TaskOwner
   readonly input: TaskInput
   readonly status: TaskStatus
-  /** Monotonic generation of the execution lease; results from older epochs are ignored. */
   readonly leaseEpoch: number
+  readonly leaseExpiresAt?: string
   readonly attempts: readonly AttemptRecord[]
+  readonly modelAttempts?: number
+  readonly maxAttempts?: number
+  /** Explicit owner revalidation may use only the frozen candidate, never a new model call. */
+  readonly validationOnly?: boolean
   readonly budgetMs: number
   readonly createdAt: string
   readonly updatedAt: string
-  /** Terminal failure/cancel information. */
   readonly code?: string
   readonly message?: string
-  /** Result summary/artifact pointer written only after a passed validation. */
   readonly resultRef?: string
   readonly resultSha256?: string
-  /** Live-request dedupe key; only a live task with the same key suppresses a new submission. */
   readonly dedupeKey?: string
+  /** State and pending notifications share the same durable row. */
+  readonly pendingEvents?: readonly JobEvent[]
+  readonly eventSeq?: number
+  /** Set only after the publisher acknowledges the accepted result. */
+  readonly publishedAt?: string
 }
 
 export interface AttemptRecord {
   readonly taskId: string
-  /** 0-based; the initial generation. */
   readonly index: number
   readonly status: AttemptStatus
-  /** Candidate pointer frozen before validation; never overwritten by a repair. */
+  readonly modelAttempt?: number
   readonly candidateRef?: string
   readonly candidateSha256?: string
-  /** Structured, model-facing diagnostics from the previous attempt (bounded). */
   readonly repair?: AttemptRepair
   readonly startedAt: string
   readonly finishedAt?: string
@@ -72,7 +68,6 @@ export interface AttemptRecord {
   readonly message?: string
 }
 
-/** What a failed attempt hands to its single repair attempt. */
 export interface AttemptRepair {
   readonly code: string
   readonly reason?: string
@@ -81,15 +76,7 @@ export interface AttemptRepair {
   readonly screenshotRef?: string
 }
 
-export type ValidationCheckName =
-  | 'first-frame'
-  | 'runtime-error'
-  | 'subject-drawn'
-  | 'geometry-follows-engine'
-  | 'motion-sampled'
-  | 'parameter-change'
-  | 'mobile-layout'
-  | 'scene-binding'
+export type ValidationCheckName = QuestionCodeValidationCheckName
 
 export interface ValidationCheck {
   readonly name: ValidationCheckName
@@ -97,35 +84,47 @@ export interface ValidationCheck {
   readonly detail?: string
 }
 
-/** Evidence returned by the isolated browser worker. It is not trusted until the app re-checks identity. */
+/** App-issued identity echoed by the trusted validator adapter. */
+export interface ValidationBinding {
+  readonly taskId: string
+  readonly leaseEpoch: number
+  readonly userKey: string
+  readonly ownerSessionId: string
+  readonly sceneId: string
+  readonly sceneRevision: number
+  readonly inputSha256: string
+}
+
 export interface ValidationReport {
   readonly version: 1
   readonly passed: boolean
+  readonly binding: ValidationBinding
+  readonly validationProfile?: QuestionCodeValidationProfile
   readonly checks: readonly ValidationCheck[]
-  /** sha256 of the canonical candidate (scene binding + source), recomputed by the app. */
   readonly candidateSha256: string
   readonly observations?: readonly Record<string, unknown>[]
   readonly screenshotRef?: string
   readonly finishedAt: string
+  /** Latest time at which this evidence may cause a new publication. */
+  readonly expiresAt: string
 }
 
-/** Durable outbox row; written in the same transaction as the state change it announces. */
 export interface JobEvent {
   readonly id: string
   readonly taskId: string
   readonly seq: number
   readonly kind: 'task' | 'attempt' | 'validated' | 'failed' | 'cancelled' | 'superseded'
   readonly at: string
-  /** Summary only; large sources/screenshots stay in object storage by reference. */
   readonly payload: Record<string, unknown>
 }
 
 export interface SubmitTaskInput {
+  readonly id?: string
   readonly kind: TaskKind
   readonly owner: TaskOwner
   readonly input: TaskInput
   readonly budgetMs?: number
-  /** If set, an identical live request returns the existing task instead of starting another. */
+  readonly maxAttempts?: number
   readonly dedupeKey?: string
 }
 
@@ -137,22 +136,25 @@ export interface Lease {
 }
 
 export interface FinishAttemptInput {
-  readonly attempt: AttemptRecord
+  /** Retained for source compatibility; the stored attempt is authoritative. */
+  readonly attempt?: AttemptRecord
   readonly status: Exclude<AttemptStatus, 'running'>
-  /** Present only for passed attempts; becomes the public result. */
   readonly result?: { readonly ref: string; readonly sha256: string }
   readonly code?: string
   readonly message?: string
 }
 
-/** One durable job can be provisioned with this narrow table (Postgres adapter maps `put`/`entries`). */
+/** Durable adapters must serialize insert/update for the same task id. */
 export interface JobTable {
   get(id: string): TaskRecord | undefined
   entries(): Iterable<readonly [string, TaskRecord]>
   put(id: string, record: TaskRecord): Promise<unknown>
+  insert(id: string, record: TaskRecord): Promise<TaskRecord>
+  update(id: string, change: (current: TaskRecord) => TaskRecord): Promise<TaskRecord>
   delete(id: string): Promise<unknown>
 }
 
+/** Optional delivery index. The task row's pendingEvents is authoritative. */
 export interface EventTable {
   get(id: string): JobEvent | undefined
   entries(): Iterable<readonly [string, JobEvent]>

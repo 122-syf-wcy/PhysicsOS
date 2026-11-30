@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="人教版八年级上册《声音的特性》动态课堂课件，建议课时 44 分钟。">
+  <title>声音的特性 · PhysicsOS 动态课堂</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #e9efeb;
+      --surface: #fbfcfa;
+      --paper: #f4f7f4;
+      --ink: #192b23;
+      --muted: #50645a;
+      --quiet: #74847b;
+      --line: #d5dfd9;
+      --line-strong: #afbeb5;
+      --forest: #164e3d;
+      --forest-deep: #10392d;
+      --mint: #dbeee2;
+      --teal: #167a78;
+      --blue: #286fbb;
+      --coral: #c94d31;
+      --gold: #926000;
+      --violet: #75508e;
+      --red: #a8434c;
+      --grid: #dbe4de;
+      --shadow: 0 18px 56px rgba(20, 54, 38, .12);
+      --focus: #286fbb;
+    }
+    body[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #101a15;
+      --surface: #18251e;
+      --paper: #203129;
+      --ink: #eef5ef;
+      --muted: #c0cec4;
+      --quiet: #96a79b;
+      --line: #35463b;
+      --line-strong: #617467;
+      --forest: #92d0ac;
+      --forest-deep: #102319;
+      --mint: #254434;
+      --teal: #67c6c1;
+      --blue: #7bb6f4;
+      --coral: #f08b6c;
+      --gold: #e6bb6a;
+      --violet: #c5a0dd;
+      --red: #ef9295;
+      --grid: #33453a;
+      --shadow: 0 18px 56px rgba(0, 0, 0, .25);
+      --focus: #7bb6f4;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-width: 320px; background: var(--page); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-synthesis: none;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    button, input, a { touch-action: manipulation; }
+    button { color: inherit; cursor: pointer; }
+    a { color: var(--forest); }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+    .topbar {
+      display: flex;
+      min-height: 58px;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      padding: 8px 18px;
+    }
+    .brand { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; }
+    .brand-mark { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 6px; background: var(--forest); color: #fff; font-size: 14px; font-weight: 700; }
+    body[data-theme="dark"] .brand-mark { color: #11251a; }
+    .brand-name { font-size: 14px; font-weight: 700; }
+    .top-separator { width: 1px; height: 28px; background: var(--line); }
+    .top-course { display: grid; min-width: 0; gap: 1px; }
+    .top-course small { color: var(--quiet); font-size: 10px; }
+    .top-course strong { overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; }
+    .tool {
+      display: inline-flex;
+      min-height: 34px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 10px;
+    }
+    .tool:hover { border-color: var(--line-strong); color: var(--ink); }
+    .tool[aria-pressed="true"] { border-color: var(--forest); background: var(--mint); color: var(--forest); }
+    .tool.primary { border-color: var(--forest); background: var(--forest); color: #fff; }
+    body[data-theme="dark"] .tool.primary { color: #102319; }
+
+    .deck-wrap { display: grid; justify-items: center; gap: 10px; padding: 12px 18px 18px; }
+    .stage {
+      position: relative;
+      width: min(100%, calc((100dvh - 154px) * 16 / 9));
+      height: min(calc(100dvh - 154px), 860px);
+      min-height: 520px;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: auto;
+      background: var(--surface);
+      padding: 38px 48px 32px;
+      scrollbar-color: var(--line-strong) transparent;
+    }
+    .slide.is-active { display: block; }
+    .slide-inner { display: flex; min-height: 100%; flex-direction: column; }
+    .slide-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--quiet); font-size: 10px; }
+    .slide-index { color: var(--forest); font-variant-numeric: tabular-nums; font-weight: 800; }
+    .head-sep { width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
+    .duration { margin-left: auto; color: var(--forest); font-weight: 700; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { color: var(--ink); line-height: 1.22; }
+    .slide h2 { margin: 11px 0 8px; font-size: 27px; font-weight: 720; }
+    .slide h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .dek { max-width: 790px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .slide-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 16px; margin-top: auto; padding-top: 14px; color: var(--quiet); font-size: 9px; }
+    .section-label { color: var(--forest); font-size: 10px; font-weight: 750; }
+    .micro { color: var(--quiet); font-size: 9px; line-height: 1.6; }
+    .takeaway { border-left: 3px solid var(--forest); background: var(--paper); color: var(--ink); font-size: 12px; line-height: 1.7; padding: 9px 12px; }
+
+    .cover { padding: 0; background: var(--forest-deep); color: #f5f7f3; }
+    .cover-grid { display: grid; height: 100%; min-height: 520px; grid-template-columns: .9fr 1.1fr; }
+    .cover-copy { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 45px 40px 42px 48px; }
+    .cover-kicker { display: flex; align-items: center; gap: 9px; color: #a8d6b9; font-size: 11px; font-weight: 700; }
+    .cover-kicker::before { width: 18px; height: 2px; background: #e2a363; content: ""; }
+    .cover h1 { max-width: 480px; margin: 23px 0 12px; color: #fff; font-size: 50px; font-weight: 730; line-height: 1.12; }
+    .cover-sub { max-width: 420px; margin: 0; color: #d6e4da; font-size: 15px; line-height: 1.75; }
+    .cover-tags { display: flex; flex-wrap: wrap; gap: 7px; margin: 23px 0 24px; }
+    .cover-tag { border: 1px solid #698477; border-radius: 4px; color: #d4e5da; font-size: 10px; padding: 5px 8px; }
+    .cover .tool.primary { min-height: 41px; border-color: #e2a363; background: #e2a363; color: #17382b; font-size: 12px; font-weight: 700; padding-inline: 15px; }
+    .cover-small { margin: 14px 0 0; color: #b7ccc0; font-size: 9px; line-height: 1.6; }
+    .cover-art { position: relative; min-height: 100%; overflow: hidden; background: #d6e5dc; }
+    .cover-art > img:first-child { display: block; width: 100%; height: 100%; min-height: 520px; object-fit: cover; object-position: 56% center; }
+    .cover-art::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,57,45,.26), transparent 42%); content: ""; pointer-events: none; }
+    .mascot { position: absolute; right: 15px; bottom: 4px; z-index: 2; width: 100px; height: 145px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 4px 8px rgba(16,35,25,.2)); }
+    .cover-note { position: absolute; right: 16px; bottom: 16px; z-index: 3; max-width: 205px; border: 1px solid #fff; border-radius: 4px; background: rgba(255,255,255,.95); color: #344b3e; font-size: 9px; padding: 5px 8px; transform: translateX(-100px); }
+    .cover-lesson { position: absolute; left: 24px; bottom: 17px; z-index: 2; color: #fff; font-size: 9px; text-shadow: 0 1px 5px #153b2c; }
+
+    .opener-layout { display: grid; grid-template-columns: .95fr 1.05fr; align-items: center; gap: 30px; margin-top: 22px; }
+    .hero-number { color: var(--forest); font-size: 82px; font-weight: 760; line-height: .95; font-variant-numeric: tabular-nums; }
+    .hero-number small { color: var(--quiet); font-size: 15px; font-weight: 500; }
+    .opener-prompt { max-width: 450px; margin: 13px 0 0; font-size: 17px; line-height: 1.6; }
+    .opener-art { position: relative; height: 270px; overflow: hidden; background: var(--paper); }
+    .opener-art img { width: 100%; height: 100%; object-fit: cover; }
+    .image-cap { position: absolute; right: 10px; bottom: 9px; background: rgba(255,255,255,.94); color: #364b40; font-size: 9px; padding: 5px 7px; }
+    .question-prompt { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 13px; color: var(--muted); font-size: 12px; }
+    .question-prompt strong { color: var(--ink); }
+
+    .objectives { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 32px 0 25px; }
+    .objective { min-height: 175px; border-top: 2px solid var(--forest); padding: 15px 3px 8px; }
+    .objective:nth-child(2) { border-color: var(--coral); }
+    .objective:nth-child(3) { border-color: var(--blue); }
+    .objective-no { display: block; margin-bottom: 22px; color: var(--quiet); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .objective strong { display: block; margin-bottom: 7px; font-size: 17px; }
+    .objective p { max-width: 250px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .lesson-arc { display: flex; align-items: center; gap: 7px; border-top: 1px solid var(--line); padding-top: 13px; }
+    .arc-segment { flex: 1; color: var(--quiet); font-size: 9px; }
+    .arc-segment b { display: block; height: 3px; margin-bottom: 6px; background: var(--line-strong); }
+    .arc-segment.active b { background: var(--forest); }
+    .arc-segment:nth-child(2).active b, .arc-segment:nth-child(3).active b { background: var(--coral); }
+
+    .triad-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 23px; }
+    .triad-signal { display: grid; min-height: 160px; grid-template-columns: 78px 1fr; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); padding: 10px 4px; }
+    .signal-glyph { display: grid; width: 72px; height: 72px; place-items: center; border-radius: 50%; background: var(--mint); color: var(--forest); font-size: 28px; font-weight: 700; }
+    .triad-signal:nth-child(2) .signal-glyph { background: #f8e6db; color: var(--coral); }
+    .triad-signal:nth-child(3) .signal-glyph { background: #e1edf8; color: var(--blue); }
+    .triad-signal:nth-child(4) .signal-glyph { background: #eee5f3; color: var(--violet); }
+    .triad-signal h3 { margin-bottom: 6px; }
+    .triad-signal p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .vote-set { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+    .vote-set button, .choice-row button, .segment button {
+      min-height: 35px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 7px 11px;
+    }
+    .vote-set button:hover, .choice-row button:hover, .segment button:hover { border-color: var(--forest); color: var(--forest); }
+    .vote-feedback { min-height: 22px; margin: 9px 0 0; color: var(--muted); font-size: 10px; }
+
+    .exam-layout { display: grid; grid-template-columns: 1fr .8fr; align-items: center; gap: 28px; margin-top: 20px; }
+    .exam-card { position: relative; border-left: 4px solid var(--coral); background: var(--paper); padding: 21px 24px; }
+    .exam-card small { display: block; margin-bottom: 11px; color: var(--coral); font-size: 10px; font-weight: 750; }
+    .exam-card p { margin: 0; font-size: 20px; font-weight: 650; line-height: 1.6; }
+    .exam-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 17px; }
+    .exam-options button { min-height: 44px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 11px; padding: 8px; }
+    .exam-options button[aria-pressed="true"] { border-color: var(--forest); background: var(--mint); color: var(--forest); }
+    .answer-box { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .answer-box strong { color: var(--forest); }
+    .culture-note { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 15px 0; }
+    .culture-note strong { display: block; margin-bottom: 7px; color: var(--forest); font-size: 13px; }
+    .culture-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .keyword { display: inline; color: var(--coral); font-weight: 750; }
+
+    .concept-line { display: grid; grid-template-columns: 145px 1fr 1fr; align-items: center; gap: 15px; border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .concept-line:first-child { margin-top: 22px; border-top: 1px solid var(--line); }
+    .concept-name { font-size: 17px; font-weight: 750; }
+    .concept-cue { color: var(--muted); font-size: 12px; }
+    .concept-relation { color: var(--ink); font-size: 12px; }
+    .concept-relation b { color: var(--forest); }
+    .concept-name.pitch { color: var(--forest); }
+    .concept-name.loud { color: var(--coral); }
+    .concept-name.timbre { color: var(--blue); }
+    .concept-reminder { margin-top: 15px; color: var(--quiet); font-size: 10px; }
+
+    .image-experiment { display: grid; grid-template-columns: .82fr 1.18fr; gap: 20px; margin-top: 19px; }
+    .image-experiment figure { position: relative; min-height: 245px; margin: 0; overflow: hidden; background: var(--paper); }
+    .image-experiment figure img { width: 100%; height: 100%; min-height: 245px; object-fit: cover; }
+    .image-experiment figcaption { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(16,57,45,.86); color: #f1f7f2; font-size: 9px; padding: 8px 11px; }
+    .procedure { display: grid; gap: 10px; align-content: center; }
+    .procedure-row { display: grid; grid-template-columns: 28px 1fr; gap: 9px; align-items: start; }
+    .procedure-row .num { display: grid; width: 23px; height: 23px; place-items: center; border-radius: 50%; background: var(--mint); color: var(--forest); font-size: 10px; font-weight: 750; }
+    .procedure-row p { margin: 1px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .procedure-row strong { color: var(--ink); }
+    .teacher-prompt { margin-top: 14px; border-left: 3px solid var(--gold); background: #fbf5e9; color: #594625; font-size: 10px; line-height: 1.65; padding: 9px 11px; }
+    body[data-theme="dark"] .teacher-prompt { background: #3b3120; color: #e9d6af; }
+
+    .wave-layout { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 20px; align-items: stretch; margin-top: 18px; }
+    .wave-side { min-width: 0; }
+    .wave-frame { border-bottom: 1px solid var(--line); background: var(--paper); padding: 11px 13px 9px; }
+    .wave-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; color: var(--ink); font-size: 11px; font-weight: 650; }
+    .wave-title small { color: var(--quiet); font-size: 9px; font-weight: 400; }
+    .wave-svg { display: block; width: 100%; height: auto; min-height: 160px; overflow: visible; }
+    .wave-svg .grid { stroke: var(--grid); stroke-width: 1; }
+    .wave-svg .axis { stroke: var(--quiet); stroke-width: 1; }
+    .wave-svg .wave { fill: none; stroke: var(--blue); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .wave-svg .wave.secondary { stroke: var(--coral); }
+    .wave-svg .axis-label { fill: var(--muted); font-family: inherit; font-size: 11px; }
+    .wave-data { width: 100%; border-collapse: collapse; color: var(--muted); font-size: 9px; }
+    .wave-data th, .wave-data td { border-top: 1px solid var(--line); padding: 6px 5px; text-align: left; }
+    .wave-data th { width: 35%; color: var(--quiet); font-weight: 500; }
+    .wave-data td { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .wave-control { display: flex; flex-direction: column; gap: 13px; border-left: 1px solid var(--line); padding: 6px 0 5px 18px; }
+    .wave-control h3 { font-size: 13px; }
+    .wave-control > p { margin: -6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .slider-block { display: grid; gap: 7px; }
+    .slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+    .slider-head output { color: var(--ink); font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--forest); }
+    .slider-ends { display: flex; justify-content: space-between; color: var(--quiet); font-size: 8px; }
+    .observe { border-top: 2px solid var(--forest); background: var(--paper); color: var(--muted); font-size: 10px; line-height: 1.7; padding: 10px 11px; }
+    .observe b { color: var(--ink); }
+    .wave-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+    .disclaimer { color: var(--quiet); font-size: 9px; line-height: 1.55; }
+    .segment { display: flex; flex-wrap: wrap; gap: 5px; }
+    .segment button { min-height: 31px; padding: 5px 8px; font-size: 10px; }
+    .segment button[aria-pressed="true"] { border-color: var(--forest); background: var(--mint); color: var(--forest); }
+
+    .pitch-apply { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: center; margin-top: 22px; }
+    .pitch-apply img { display: block; width: 100%; max-height: 270px; object-fit: cover; }
+    .comparison-bars { display: grid; gap: 17px; }
+    .comparison-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; color: var(--muted); font-size: 10px; }
+    .comparison-row strong { color: var(--ink); font-size: 11px; }
+    .period-marks { display: flex; height: 26px; align-items: center; gap: 5px; overflow: hidden; }
+    .period-marks i { width: 2px; height: 18px; flex: none; border-radius: 2px; background: var(--blue); }
+    .comparison-row.low .period-marks i { height: 12px; background: var(--teal); }
+    .comparison-row span:last-child { color: var(--forest); font-weight: 700; }
+    .rule-callout { margin-top: 19px; border-left: 3px solid var(--forest); background: var(--paper); padding: 11px 14px; }
+    .rule-callout strong { display: block; margin-bottom: 3px; font-size: 14px; }
+    .rule-callout span { color: var(--muted); font-size: 10px; }
+
+    .distance-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 23px; align-items: center; margin-top: 22px; }
+    .distance-layout figure { margin: 0; }
+    .distance-layout img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+    .distance-layout figcaption { margin-top: 5px; color: var(--quiet); font-size: 9px; }
+    .distance-reading { display: grid; gap: 11px; }
+    .distance-reading div { border-left: 2px solid var(--teal); padding: 4px 0 4px 12px; }
+    .distance-reading div:nth-child(2) { border-color: var(--coral); }
+    .distance-reading strong { display: block; margin-bottom: 3px; font-size: 13px; }
+    .distance-reading p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .distance-ask { margin-top: 11px; background: var(--paper); color: var(--ink); font-size: 11px; line-height: 1.65; padding: 10px 12px; }
+
+    .timbre-layout { display: grid; grid-template-columns: 1fr .9fr; gap: 23px; align-items: center; margin-top: 20px; }
+    .timbre-layout figure { position: relative; margin: 0; }
+    .timbre-layout img { display: block; width: 100%; max-height: 280px; object-fit: cover; }
+    .timbre-layout figcaption { margin-top: 6px; color: var(--quiet); font-size: 9px; }
+    .timbre-steps { display: grid; gap: 11px; }
+    .timbre-step { display: grid; grid-template-columns: 30px 1fr; gap: 9px; align-items: start; border-bottom: 1px solid var(--line); padding: 0 0 10px; }
+    .timbre-step b { color: var(--blue); font-size: 12px; }
+    .timbre-step p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .timbre-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; align-items: center; margin-top: 14px; }
+    .timbre-bottom .wave-frame { padding: 8px 10px; }
+    .sound-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sound-key { border-bottom: 2px solid var(--blue); color: var(--muted); font-size: 10px; padding: 5px 2px; }
+    .sound-key:nth-child(2) { border-color: var(--coral); }
+    .sound-key:nth-child(3) { border-color: var(--teal); }
+
+    .compare-table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    .compare-table th, .compare-table td { border-bottom: 1px solid var(--line); padding: 13px 12px; text-align: left; vertical-align: top; }
+    .compare-table thead th { color: var(--quiet); font-size: 9px; font-weight: 600; }
+    .compare-table tbody th { width: 18%; font-size: 14px; }
+    .compare-table td { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .compare-table .pitch-col { color: var(--forest); }
+    .compare-table .loud-col { color: var(--coral); }
+    .compare-table .timbre-col { color: var(--blue); }
+    .compare-note { margin-top: 14px; color: var(--quiet); font-size: 10px; }
+
+    .transfer-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 23px; align-items: center; margin-top: 21px; }
+    .transfer-stamp { display: flex; min-height: 230px; flex-direction: column; justify-content: space-between; background: var(--forest); color: #fff; padding: 20px; }
+    .transfer-stamp small { color: #c4dfce; font-size: 10px; }
+    .transfer-stamp strong { font-size: 46px; line-height: 1; }
+    .transfer-stamp span { color: #d8e9dd; font-size: 11px; line-height: 1.65; }
+    .transfer-steps { display: grid; gap: 9px; }
+    .transfer-row { display: grid; grid-template-columns: 88px 1fr; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; }
+    .transfer-row span { color: var(--quiet); font-size: 10px; }
+    .transfer-row strong { color: var(--ink); font-size: 12px; }
+    .transfer-row p { grid-column: 2; margin: -5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+
+    .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; margin-top: 17px; }
+    .quiz { border-bottom: 1px solid var(--line); padding: 10px 0 11px; }
+    .quiz legend { padding: 0; color: var(--ink); font-size: 11px; font-weight: 650; line-height: 1.55; }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .choice-row button { min-height: 31px; font-size: 9px; padding: 5px 8px; }
+    .choice-row button[aria-pressed="true"] { border-color: var(--forest); background: var(--mint); color: var(--forest); }
+    .feedback { min-height: 14px; margin: 6px 0 0; color: var(--quiet); font-size: 9px; }
+    .feedback[data-result="correct"] { color: var(--forest); }
+    .feedback[data-result="wrong"] { color: var(--red); }
+    .quiz-score { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 11px; }
+    .quiz-score strong { font-size: 14px; }
+    .quiz-score span { color: var(--quiet); font-size: 9px; }
+
+    .exit-layout { display: grid; grid-template-columns: 1fr .8fr; align-items: center; gap: 25px; margin-top: 23px; }
+    .exit-prompt { border-top: 3px solid var(--coral); background: var(--paper); padding: 17px 19px; }
+    .exit-prompt small { display: block; margin-bottom: 8px; color: var(--coral); font-size: 10px; font-weight: 700; }
+    .exit-prompt p { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.6; }
+    .exit-answers { display: grid; gap: 8px; }
+    .exit-answer { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; padding: 7px 0; }
+    .exit-answer b { display: inline-block; width: 70px; color: var(--forest); }
+
+    .final-layout { display: grid; grid-template-columns: 1fr 240px; gap: 24px; align-items: center; margin-top: 20px; }
+    .final-summary { display: grid; gap: 0; }
+    .final-row { display: grid; grid-template-columns: 80px 1fr; gap: 12px; border-bottom: 1px solid var(--line); padding: 12px 2px; }
+    .final-row strong { color: var(--forest); font-size: 14px; }
+    .final-row span { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .final-mascot { width: 100%; max-height: 300px; object-fit: contain; object-position: center bottom; }
+    .homework { margin-top: 14px; border-left: 3px solid var(--gold); background: var(--paper); color: var(--muted); font-size: 10px; line-height: 1.65; padding: 10px 12px; }
+
+    .dock { display: grid; width: min(100%, calc((100dvh - 154px) * 16 / 9)); grid-template-columns: auto minmax(70px, 1fr) auto; align-items: center; gap: 13px; }
+    .dock-nav { display: flex; gap: 6px; }
+    .dock-button { min-width: 86px; min-height: 34px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 10px; padding: 6px 9px; }
+    .dock-button.primary { border-color: var(--forest); background: var(--forest); color: #fff; }
+    body[data-theme="dark"] .dock-button.primary { color: #102319; }
+    .dock-button:disabled { cursor: default; opacity: .42; }
+    .progress-group { display: grid; grid-template-columns: minmax(40px, 1fr) auto; align-items: center; gap: 9px; }
+    .progress-track { height: 4px; overflow: hidden; background: var(--line); }
+    .progress-fill { width: 6.7%; height: 100%; background: var(--forest); transition: width .16s ease; }
+    .progress-count { color: var(--quiet); font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .keyboard-hint { color: var(--quiet); font-size: 9px; text-align: right; white-space: nowrap; }
+    .notes-dialog, .sources-dialog {
+      width: min(720px, calc(100vw - 28px));
+      max-height: min(82vh, 760px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 0;
+      box-shadow: var(--shadow);
+    }
+    dialog::backdrop { background: rgba(13, 29, 21, .64); }
+    .dialog-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); background: var(--surface); padding: 13px 17px; }
+    .dialog-head h2 { margin: 0; font-size: 14px; }
+    .dialog-content { padding: 15px 17px 19px; }
+    .dialog-content p { margin: 0 0 10px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .note-time { color: var(--forest); font-size: 10px; font-weight: 700; }
+    .source-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .source-list li { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .source-list strong { display: block; margin-bottom: 4px; font-size: 11px; }
+    .source-list p { margin: 0 0 5px; }
+    .source-list a { overflow-wrap: anywhere; font-size: 10px; }
+    .rights { margin-top: 13px !important; border-left: 3px solid var(--gold); background: var(--paper); padding: 9px 11px; }
+
+    body.presentation .topbar { display: none; }
+    body.presentation .deck-wrap { min-height: 100dvh; padding: 0; }
+    body.presentation .stage { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, 900px); min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+    body.presentation .dock { position: fixed; right: 12px; bottom: 10px; left: 12px; z-index: 20; width: auto; border: 1px solid rgba(120,140,128,.4); background: var(--surface); padding: 6px 8px; }
+    body.presentation .keyboard-hint { display: none; }
+    body.presentation .slide { padding-bottom: 45px; }
+
+    @media (max-width: 900px) {
+      .topbar { flex-wrap: wrap; gap: 8px 11px; padding-inline: 12px; }
+      .top-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+      .deck-wrap { padding: 9px 9px 14px; }
+      .stage, .dock { width: min(100%, calc((100dvh - 205px) * 16 / 9)); height: min(calc(100dvh - 205px), 760px); min-height: 520px; }
+      .slide { padding: 26px 28px 23px; }
+      .cover { padding: 0; }
+      .cover-copy { padding: 30px; }
+      .cover h1 { font-size: 39px; }
+      .opener-art { height: 230px; }
+      .wave-layout { grid-template-columns: minmax(0, 1fr) 205px; gap: 14px; }
+      .image-experiment { gap: 14px; }
+      .image-experiment figure, .image-experiment figure img { min-height: 210px; }
+    }
+    @media (max-width: 680px) {
+      .deck-wrap { gap: 8px; }
+      .stage, .dock { width: 100%; height: min(calc(100dvh - 205px), 780px); min-height: 590px; }
+      .slide { padding: 23px 18px 20px; }
+      .cover { padding: 0; }
+      .cover-grid { min-height: 590px; grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .cover-copy { min-height: 310px; padding: 26px 22px; }
+      .cover h1 { margin: 15px 0 8px; font-size: 34px; }
+      .cover-sub { font-size: 12px; }
+      .cover-tags { margin: 14px 0; }
+      .cover-art > img:first-child { min-height: 265px; max-height: 330px; }
+      .cover-art { min-height: 265px; }
+      .mascot { width: 74px; height: 108px; }
+      .cover-note { right: 8px; bottom: 10px; font-size: 8px; transform: translateX(-74px); }
+      .slide h2 { font-size: 22px; }
+      .dek { font-size: 11px; }
+      .slide-head { font-size: 9px; }
+      .duration { margin-left: 0; }
+      .opener-layout, .exam-layout, .image-experiment, .pitch-apply, .distance-layout, .timbre-layout, .transfer-layout, .exit-layout, .final-layout { grid-template-columns: 1fr; gap: 14px; }
+      .hero-number { font-size: 60px; }
+      .opener-prompt { font-size: 14px; }
+      .opener-art { height: 190px; }
+      .objectives { grid-template-columns: 1fr; gap: 4px; margin: 14px 0; }
+      .objective { min-height: 0; padding: 9px 0; }
+      .objective-no { margin-bottom: 5px; }
+      .objective strong { margin-bottom: 2px; font-size: 14px; }
+      .objective p { font-size: 10px; }
+      .lesson-arc { gap: 4px; }
+      .arc-segment { font-size: 8px; }
+      .triad-stage { grid-template-columns: 1fr; gap: 0; margin-top: 10px; }
+      .triad-signal { min-height: 92px; grid-template-columns: 48px 1fr; gap: 10px; padding: 7px 0; }
+      .signal-glyph { width: 43px; height: 43px; font-size: 18px; }
+      .triad-signal h3 { font-size: 13px; }
+      .triad-signal p { font-size: 9px; }
+      .vote-set { gap: 5px; margin-top: 8px; }
+      .vote-set button { min-height: 30px; font-size: 9px; padding: 5px 7px; }
+      .exam-card { padding: 15px; }
+      .exam-card p { font-size: 16px; }
+      .exam-options { gap: 4px; }
+      .exam-options button { font-size: 9px; padding: 5px; }
+      .concept-line { grid-template-columns: 76px 1fr; gap: 6px 10px; padding: 10px 0; }
+      .concept-line:first-child { margin-top: 11px; }
+      .concept-name { grid-row: span 2; font-size: 13px; }
+      .concept-cue, .concept-relation { font-size: 9px; }
+      .image-experiment { margin-top: 12px; gap: 10px; }
+      .image-experiment figure, .image-experiment figure img { min-height: 180px; max-height: 210px; }
+      .procedure { gap: 7px; }
+      .procedure-row p { font-size: 9px; }
+      .teacher-prompt { margin-top: 8px; font-size: 9px; }
+      .wave-layout { grid-template-columns: 1fr; gap: 10px; margin-top: 11px; }
+      .wave-svg { min-height: 145px; }
+      .wave-control { border-top: 1px solid var(--line); border-left: 0; padding: 10px 0 0; gap: 8px; }
+      .wave-control h3 { font-size: 12px; }
+      .wave-control > p { font-size: 9px; }
+      .observe { font-size: 9px; padding: 7px 9px; }
+      .wave-actions { margin-top: 0; }
+      .disclaimer { font-size: 8px; }
+      .pitch-apply { gap: 10px; margin-top: 12px; }
+      .pitch-apply img { max-height: 180px; }
+      .comparison-bars { gap: 8px; }
+      .comparison-row { grid-template-columns: 55px 1fr auto; gap: 6px; font-size: 8px; }
+      .comparison-row strong { font-size: 9px; }
+      .period-marks { height: 18px; gap: 3px; }
+      .period-marks i { height: 13px; }
+      .period-marks i:nth-child(n+13) { display: none; }
+      .period-marks i:nth-child(n+7) { display: none; }
+      .rule-callout { margin-top: 9px; padding: 8px 10px; }
+      .rule-callout strong { font-size: 12px; }
+      .rule-callout span { font-size: 9px; }
+      .distance-layout { gap: 10px; margin-top: 12px; }
+      .distance-layout img { max-height: 180px; }
+      .distance-reading { grid-template-columns: 1fr 1fr; gap: 7px; }
+      .distance-reading strong { font-size: 10px; }
+      .distance-reading p { font-size: 8px; }
+      .distance-ask { margin-top: 3px; font-size: 9px; padding: 7px; }
+      .timbre-layout { gap: 10px; margin-top: 12px; }
+      .timbre-layout img { max-height: 180px; }
+      .timbre-steps { grid-template-columns: 1fr 1fr; gap: 7px; }
+      .timbre-step { grid-template-columns: 20px 1fr; gap: 5px; padding-bottom: 6px; }
+      .timbre-step p { font-size: 8px; }
+      .timbre-bottom { grid-template-columns: 1fr; gap: 7px; margin-top: 9px; }
+      .timbre-bottom .wave-svg { min-height: 90px; }
+      .compare-table { margin-top: 13px; }
+      .compare-table th, .compare-table td { padding: 8px 5px; }
+      .compare-table tbody th { font-size: 11px; }
+      .compare-table td { font-size: 8px; }
+      .compare-note { font-size: 8px; margin-top: 7px; }
+      .transfer-layout { gap: 10px; margin-top: 12px; }
+      .transfer-stamp { min-height: 115px; padding: 12px; }
+      .transfer-stamp strong { font-size: 34px; }
+      .transfer-stamp span { font-size: 9px; }
+      .transfer-row { grid-template-columns: 63px 1fr; gap: 7px; padding: 7px 0; }
+      .transfer-row strong { font-size: 10px; }
+      .transfer-row p { font-size: 8px; }
+      .quiz-grid { grid-template-columns: 1fr; gap: 4px; margin-top: 7px; }
+      .quiz { padding: 6px 0; }
+      .quiz legend { font-size: 9px; }
+      .choice-row { gap: 4px; margin-top: 5px; }
+      .choice-row button { min-height: 26px; font-size: 8px; padding: 4px 6px; }
+      .feedback { min-height: 11px; margin-top: 3px; font-size: 8px; }
+      .quiz-score { margin-top: 6px; padding-top: 6px; }
+      .quiz-score strong { font-size: 11px; }
+      .exit-layout { gap: 11px; margin-top: 12px; }
+      .exit-prompt { padding: 12px; }
+      .exit-prompt p { font-size: 13px; }
+      .exit-answers { gap: 4px; }
+      .exit-answer { font-size: 9px; padding: 5px 0; }
+      .final-layout { gap: 8px; margin-top: 10px; }
+      .final-row { grid-template-columns: 63px 1fr; gap: 7px; padding: 7px 0; }
+      .final-row strong { font-size: 11px; }
+      .final-row span { font-size: 9px; }
+      .final-mascot { display: none; }
+      .homework { margin-top: 8px; font-size: 8px; padding: 7px 9px; }
+      .slide-foot { padding-top: 9px; font-size: 8px; }
+      .dock { grid-template-columns: auto minmax(30px, 1fr); gap: 8px; }
+      .dock-nav { gap: 4px; }
+      .dock-button { min-width: 67px; min-height: 31px; font-size: 9px; padding: 5px 6px; }
+      .keyboard-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="PhysicsOS 动态课堂">
+      <span class="brand-mark" aria-hidden="true">波</span><span class="brand-name">PhysicsOS</span>
+    </a>
+    <span class="top-separator" aria-hidden="true"></span>
+    <div class="top-course"><small>人教版八年级上册 · 课节参考</small><strong>第二章 声现象 / 第二节 声音的特性</strong></div>
+    <div class="top-actions" aria-label="课堂演示工具">
+      <button class="tool" id="notesOpen" type="button">讲者备注</button>
+      <button class="tool" id="sourcesOpen" type="button">来源与版权</button>
+      <button class="tool" id="themeToggle" type="button" aria-pressed="false">暗场投影</button>
+      <button class="tool primary" id="fullscreenToggle" type="button">全屏演示</button>
+    </div>
+  </header>
+
+  <main class="deck-wrap">
+    <div class="stage" id="stage" aria-live="off">
+      <section class="slide cover is-active" data-title="课程导入" aria-label="课程封面">
+        <div class="cover-grid">
+          <div class="cover-copy">
+            <span class="cover-kicker">初中物理 · 动态课堂 / 建议 44 分钟</span>
+            <h1>声音的<br>特性</h1>
+            <p class="cover-sub">从生活中的“高低、强弱、像不像”出发，探究音调、响度和音色。</p>
+            <div class="cover-tags"><span class="cover-tag">八年级上册</span><span class="cover-tag">声现象</span><span class="cover-tag">贵州真题情境</span></div>
+            <button class="tool primary" type="button" data-go="1">进入课堂 <span aria-hidden="true">→</span></button>
+            <p class="cover-small">参考人教版对应课节 · 不是贵州省统一课件<br>图片中角色为 PhysicsOS 引导 IP；文化灵感与题目情境分开说明。</p>
+          </div>
+          <div class="cover-art">
+            <img src="assets/sound-properties-cover.png" alt="原创课堂示意插图：用音叉与小球观察振动">
+            <img class="mascot" src="../../design-refs/guizhou-ip-2026-11-14/silver-greeting.png" alt="PhysicsOS 引导角色，贵州苗绣与银饰灵感的当代设计">
+            <span class="cover-note">原创课堂插图 · 非非遗实拍</span>
+            <span class="cover-lesson">第 02 章 · 声现象</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="从振动开始" aria-label="课堂演示：从振动开始">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">01</span><span class="head-sep"></span><span>课堂演示</span><span class="duration">2 分钟</span></div>
+          <h2>先不谈“声音”，先看这个小球</h2>
+          <p class="dek">教师可用音叉轻敲后接触乒乓球，或直接播放本页插图。引导学生观察：声音发出时，发声体发生了什么？</p>
+          <div class="opener-layout">
+            <div>
+              <div class="hero-number">先看 <small>再听</small></div>
+              <p class="opener-prompt">音叉发声时轻触小球，小球被弹开。<br><strong>是什么把小球推开？</strong></p>
+              <div class="vote-set" role="group" aria-label="演示预测">
+                <button type="button" data-vote="猜想：是音叉在振动。观察小球的运动为这个猜想提供了线索。">音叉在振动</button>
+                <button type="button" data-vote="再观察一次：音叉发声时轻触小球，小球会被弹开；这说明发声体在振动。">小球自己在动</button>
+                <button type="button" data-vote="声音不是能直接看见的物体。回到可观察现象：音叉与小球接触时，小球被弹开。">声音把它吹开</button>
+              </div>
+              <p class="vote-feedback" id="openingFeedback" aria-live="polite">课堂操作：轻敲音叉，先听，再让音叉接触小球。</p>
+            </div>
+            <div class="opener-art"><img src="assets/sound-properties-cover.png" alt="音叉正在振动并使轻质小球偏离原来位置"><span class="image-cap">现象示意 · 不按比例</span></div>
+          </div>
+          <p class="question-prompt"><strong>教师追问：</strong>若小球被弹开，能否说明“声音本身是一团看得见的东西”？为什么？</p>
+          <div class="slide-foot"><span>观察任务：区分看得见的振动与听得到的声音</span><span>实验器材：音叉、轻质小球、线架（可选）</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="本课学习任务" aria-label="本课学习任务">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">02</span><span class="head-sep"></span><span>学习目标</span><span class="duration">2 分钟</span></div>
+          <h2>这节课，我们要把三件事讲清楚</h2>
+          <p class="dek">不是背三个名词，而是能从现象判断“变的是什么”。</p>
+          <div class="objectives">
+            <div class="objective"><span class="objective-no">目标 01 · 说清规律</span><strong>音调与频率</strong><p>会用“振动快慢”解释声音为什么有高低。</p></div>
+            <div class="objective"><span class="objective-no">目标 02 · 区分因素</span><strong>响度与振幅、距离</strong><p>能说明声音强弱受什么影响，不把距离当成音调变化。</p></div>
+            <div class="objective"><span class="objective-no">目标 03 · 用于判断</span><strong>音色与声音特色</strong><p>能用音色解释为什么可以辨别不同发声体。</p></div>
+          </div>
+          <div class="lesson-arc" aria-label="课堂流程">
+            <span class="arc-segment active"><b></b>观察现象</span><span class="arc-segment"><b></b>动手探究</span><span class="arc-segment"><b></b>归纳规律</span><span class="arc-segment"><b></b>真题迁移</span><span class="arc-segment"><b></b>检核总结</span>
+          </div>
+          <div class="slide-foot"><span>贯穿问题：声音的“不同”，究竟是哪种不同？</span><span>检查标准：会判断，也会说理由</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="听到的三种差别" aria-label="听到的三种差别">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">03</span><span class="head-sep"></span><span>经验唤醒</span><span class="duration">2 分钟</span></div>
+          <h2>“声音变了”这句话，还不够具体</h2>
+          <p class="dek">先把日常描述拆开。点选描述，判断它对应哪一种声音特性。</p>
+          <div class="triad-stage">
+            <div class="triad-signal"><span class="signal-glyph" aria-hidden="true">高</span><div><h3>声音的高低</h3><p>例如：一声更尖，一声更低沉。</p></div></div>
+            <div class="triad-signal"><span class="signal-glyph" aria-hidden="true">强</span><div><h3>声音的强弱</h3><p>例如：同一声音，听起来更响或更轻。</p></div></div>
+            <div class="triad-signal"><span class="signal-glyph" aria-hidden="true">辨</span><div><h3>听起来像谁发出的</h3><p>即使高低、强弱接近，仍能分辨声音的特色。</p></div></div>
+            <div class="triad-signal"><span class="signal-glyph" aria-hidden="true">想</span><div><h3>先说现象，后说术语</h3><p>把耳朵听到的描述，逐一对应物理量。</p></div></div>
+          </div>
+          <div class="vote-set" role="group" aria-label="判断声音描述对应的特性">
+            <button type="button" data-vote="“高低”对应音调。">高低 → 音调</button>
+            <button type="button" data-vote="“强弱”对应响度。">强弱 → 响度</button>
+            <button type="button" data-vote="“辨别声音特色”对应音色。">辨别特色 → 音色</button>
+          </div>
+          <p class="vote-feedback" id="triadFeedback" aria-live="polite">请先尝试用自己的话描述。</p>
+          <div class="slide-foot"><span>板书关键词：高低 / 强弱 / 特色</span><span>先不混用“高”“响”两个词</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="贵州真题情境" aria-label="贵州真题情境">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">04</span><span class="head-sep"></span><span>贵州真题情境 · 2025 年第 3 题</span><span class="duration">3 分钟</span></div>
+          <h2>“众低独高”里的“高”和“低”</h2>
+          <p class="dek">贵州 2025 年中考物理题借侗族大歌的演唱特色考查声音特性。我们先按题意摘要判断，不播放未经授权的音频。</p>
+          <div class="exam-layout">
+            <div>
+              <div class="exam-card"><small>题意摘要 · 非原题页面复刻</small><p>多人演唱低声部，一至三人轮换领唱高声部。这里的“低”“高”主要指声音的什么特性？</p></div>
+              <div class="exam-options" role="group" aria-label="贵州真题判断选项">
+                <button type="button" data-exam="响度" aria-pressed="false">响度</button>
+                <button type="button" data-exam="音调" aria-pressed="false">音调</button>
+                <button type="button" data-exam="音色" aria-pressed="false">音色</button>
+              </div>
+              <div class="answer-box" id="examAnswer" hidden aria-live="polite"></div>
+            </div>
+            <div class="culture-note"><strong>情境说明 · 侗族大歌</strong><p>本页只引用真题情境作知识讨论。侗族大歌是有具体地域与文化脉络的非遗项目；课件不以合成音冒充其歌声，也不使用未获授权的录音、传承人影像或项目标识。</p><p class="micro" style="margin:10px 0 0">项目名称与资料以中国非物质文化遗产网项目页为准。</p></div>
+          </div>
+          <div class="slide-foot"><span>本课依据：可追溯教材课节 + 贵州真题情境</span><span>不称作“贵州省统一标准课件”</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="概念一览" aria-label="音调响度音色概念一览">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">05</span><span class="head-sep"></span><span>概念建立</span><span class="duration">2 分钟</span></div>
+          <h2>三个特性，各自回答不同问题</h2>
+          <p class="dek">把“听觉描述”和“物理因素”放到同一条线上。</p>
+          <div class="concept-line"><span class="concept-name pitch">音调</span><span class="concept-cue">声音的高低</span><span class="concept-relation">发声体振动频率越高，<b>音调越高</b></span></div>
+          <div class="concept-line"><span class="concept-name loud">响度</span><span class="concept-cue">声音的强弱</span><span class="concept-relation">振幅越大，响度通常越大；<b>距离也有影响</b></span></div>
+          <div class="concept-line"><span class="concept-name timbre">音色</span><span class="concept-cue">声音的特色</span><span class="concept-relation">不同发声体的材料、结构等不同，<b>音色有差异</b></span></div>
+          <p class="concept-reminder">图像和试听都是帮助观察关系的模型。真实声音的形成与传播更复杂，本课不以简化波形代替实测。</p>
+          <div class="slide-foot"><span>板书建议：音调—频率；响度—振幅/距离；音色—发声体特点</span><span>接下来逐个控制变量</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="观察发声体振动" aria-label="观察发声体振动">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">06</span><span class="head-sep"></span><span>探究准备</span><span class="duration">2 分钟</span></div>
+          <h2>怎样让“振动快慢”变得可观察？</h2>
+          <p class="dek">可以用桌边直尺做演示：改变伸出桌面的长度，轻拨尺端；其它条件尽量保持一致，比较振动快慢和听到的音调。</p>
+          <div class="image-experiment">
+            <figure><img src="assets/pitch-ruler.png" alt="桌边直尺伸出长度不同的课堂演示示意"><figcaption>原创课堂插图 · 尺的长度对比示意，未标定实际长度</figcaption></figure>
+            <div class="procedure">
+              <div class="procedure-row"><span class="num">1</span><p><strong>固定尺的一端。</strong>保证每次都是同一把尺、同一种材料。</p></div>
+              <div class="procedure-row"><span class="num">2</span><p><strong>改变伸出长度。</strong>轻拨尺端，先观察振动快慢，再听声音高低。</p></div>
+              <div class="procedure-row"><span class="num">3</span><p><strong>比较与记录。</strong>避免用“更响”回答“音调更高还是更低”。</p></div>
+              <div class="teacher-prompt"><b>课堂提问：</b>为什么要用同一把尺、尽量相同的拨动方式？哪些条件需要保持相同？</div>
+            </div>
+          </div>
+          <div class="slide-foot"><span>课堂实物操作为主，图片只做场景提示</span><span>实验中注意尺边缘与手指安全</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="探究音调与频率" aria-label="交互探究音调与频率">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">07</span><span class="head-sep"></span><span>互动探究一 · 音调</span><span class="duration">5 分钟</span></div>
+          <h2>同一时间里，振动次数怎样变化？</h2>
+          <p class="dek">拖动频率。观察固定时间窗里的波形疏密；先预测，再操作，再用一句话归纳规律。</p>
+          <div class="wave-layout">
+            <div class="wave-side">
+              <div class="wave-frame"><div class="wave-title"><span>位移—时间图 · 原理示意</span><small>时间窗固定为 25 ms</small></div><svg class="wave-svg" id="pitchPlot" viewBox="0 0 700 260" role="img" aria-label="频率可调的振动波形示意图"></svg></div>
+              <table class="wave-data" aria-label="音调波形参数摘要"><tbody><tr><th scope="row">演示频率</th><td id="pitchData">220 Hz</td></tr><tr><th scope="row">时间窗</th><td>25 ms</td></tr><tr><th scope="row">数据性质</th><td>合成示意参数，非实测记录</td></tr></tbody></table>
+            </div>
+            <aside class="wave-control" aria-label="频率控制">
+              <h3>调节频率 f</h3><p>固定振幅和时间窗，只改变频率。</p>
+              <div class="slider-block"><div class="slider-head"><label for="frequency">频率</label><output id="frequencyOutput" for="frequency">220 Hz</output></div><input id="frequency" type="range" min="120" max="440" step="20" value="220"><div class="slider-ends"><span>120 Hz</span><span>440 Hz</span></div></div>
+              <div class="observe" id="pitchObservation" aria-live="polite">固定 25 ms 内约 5.5 个周期。</div>
+              <div class="wave-actions"><button class="tool" type="button" data-play-tone>试听合成音</button><button class="tool" type="button" data-reset-wave>重置</button></div>
+              <p class="disclaimer" data-audio-status role="status">音调试听为短促电子纯音，只说明频率变化；不是侗族大歌或真实乐器录音。</p>
+            </aside>
+          </div>
+          <div class="slide-foot"><span><strong>归纳：</strong>频率越高，音调越高。</span><span>教师提示：振动频率不是“声音传播速度”</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="把音调规律迁移到直尺" aria-label="把音调规律迁移到直尺">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">08</span><span class="head-sep"></span><span>探究解释 · 音调</span><span class="duration">2 分钟</span></div>
+          <h2>用“振动快慢”解释尺音的高低</h2>
+          <p class="dek">回到直尺演示，把耳朵听到的结果与可观察的振动联系起来。</p>
+          <div class="pitch-apply">
+            <img src="assets/pitch-ruler.png" alt="直尺伸出桌面的长度不同，作为比较振动快慢的情境图">
+            <div>
+              <div class="comparison-bars" aria-label="同一时间窗里的周期数示意比较">
+                <div class="comparison-row low"><strong>较慢振动</strong><div class="period-marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span>周期较疏</span></div>
+                <div class="comparison-row"><strong>较快振动</strong><div class="period-marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span>周期较密</span></div>
+              </div>
+              <div class="rule-callout"><strong>振动越快 → 频率越高 → 音调越高</strong><span>直尺伸出长度只改变振动条件；课堂需以实际演示现象为准，不用插图当作测量结果。</span></div>
+              <div class="vote-set" role="group" aria-label="直尺演示判断"><button type="button" data-vote="尺子振动得更快，振动频率更高，因此听到的音调更高。">较短伸出部分的尺端音调如何？</button></div>
+              <p class="vote-feedback" id="rulerFeedback" aria-live="polite">先由教师演示，学生观察和描述实际声音。</p>
+            </div>
+          </div>
+          <div class="slide-foot"><span>注意：改变伸出长度之外，尽量保持拨动方式等条件一致</span><span>避免把响度变化误判为音调变化</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="探究响度与振幅" aria-label="交互探究响度与振幅">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">09</span><span class="head-sep"></span><span>互动探究二 · 响度</span><span class="duration">5 分钟</span></div>
+          <h2>振动幅度变大，波形高度怎样变化？</h2>
+          <p class="dek">保持频率不变，改变相对振幅。波形高度代表相对位移幅度，不代表真实分贝或声压。</p>
+          <div class="wave-layout">
+            <div class="wave-side">
+              <div class="wave-frame"><div class="wave-title"><span>位移—时间图 · 原理示意</span><small>频率固定 220 Hz</small></div><svg class="wave-svg" id="amplitudePlot" viewBox="0 0 700 260" role="img" aria-label="振幅可调、频率固定的波形示意图"></svg></div>
+              <table class="wave-data" aria-label="响度波形参数摘要"><tbody><tr><th scope="row">演示频率</th><td>220 Hz（固定）</td></tr><tr><th scope="row">相对振幅</th><td id="amplitudeData">60%（示意）</td></tr><tr><th scope="row">数据性质</th><td>无分贝换算，非实测记录</td></tr></tbody></table>
+            </div>
+            <aside class="wave-control" aria-label="振幅控制">
+              <h3>调节相对振幅 A</h3><p>固定周期，只观察波形的上下幅度。</p>
+              <div class="slider-block"><div class="slider-head"><label for="amplitude">相对振幅</label><output id="amplitudeOutput" for="amplitude">60%</output></div><input id="amplitude" type="range" min="20" max="100" step="10" value="60"><div class="slider-ends"><span>较小</span><span>较大</span></div></div>
+              <div class="observe" id="amplitudeObservation" aria-live="polite">频率保持不变；波形高度对应相对振幅。</div>
+              <div class="wave-actions"><button class="tool" type="button" data-play-tone>试听合成音</button><button class="tool" type="button" data-reset-wave>重置</button></div>
+              <p class="disclaimer" data-audio-status role="status">试听音振幅变化由教师控制；避免在教室使用过高音量。</p>
+            </aside>
+          </div>
+          <div class="slide-foot"><span><strong>归纳：</strong>振幅越大，响度通常越大。</span><span>本模型只呈现定性关系</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="距离也会影响听到的响度" aria-label="距离也会影响听到的响度">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">10</span><span class="head-sep"></span><span>概念补充 · 响度</span><span class="duration">3 分钟</span></div>
+          <h2>听者离声源远近，也会影响听到的响度</h2>
+          <p class="dek">注意分清：振幅描述发声体的振动情况；距离影响听者接收到的声音强弱感受。</p>
+          <div class="distance-layout">
+            <figure><img src="assets/loudness-distance.png" alt="教室中声源与不同距离听者的原创情境插图"><figcaption>原创课堂情境图 · 不代表真实声压测量</figcaption></figure>
+            <div>
+              <div class="distance-reading">
+                <div><strong>近处听者</strong><p>其它条件相同，通常听到的声音较响。</p></div>
+                <div><strong>较远听者</strong><p>通常听到的声音较弱；声源本身的频率并没有因此改变。</p></div>
+              </div>
+              <div class="distance-ask"><b>想一想：</b>站远一点听同一只音箱，音调必然变低吗？你能区分“声音较轻”和“声音较低”吗？</div>
+              <div class="vote-set" role="group" aria-label="距离与响度理解检查"><button type="button" data-vote="不必然。距离影响听到的响度；不能据此说声源频率降低、音调变低。">显示判断</button></div>
+              <p class="vote-feedback" id="distanceFeedback" aria-live="polite">请先口头回答，再点“显示判断”。</p>
+            </div>
+          </div>
+          <div class="slide-foot"><span>不要给距离关系套用本课未测量的数值公式</span><span>易错：低声 ≠ 小声</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="探究音色" aria-label="探究音色">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">11</span><span class="head-sep"></span><span>探究三 · 音色</span><span class="duration">4 分钟</span></div>
+          <h2>为什么不同发声体，听起来有各自的特色？</h2>
+          <p class="dek">比较材料和结构不同的发声体。声音的音调、响度接近，也可能凭音色辨别来源。</p>
+          <div class="timbre-layout">
+            <figure><img src="assets/timbre-sources.png" alt="金属手铃与木质发声块的通用课堂示意插图"><figcaption>通用教具插图 · 不代表贵州非遗乐器或任何特定传统乐器</figcaption></figure>
+            <div class="timbre-steps">
+              <div class="timbre-step"><b>观察</b><p>材料、形状和结构不同，发声情况也可能不同。</p></div>
+              <div class="timbre-step"><b>比较</b><p>在课堂中尽量控制响度和音调，听一听是否仍能辨别声音来源。</p></div>
+              <div class="timbre-step"><b>归纳</b><p>声音的特色称为音色；音色与发声体的材料、结构等有关。</p></div>
+            </div>
+          </div>
+          <div class="timbre-bottom">
+            <div class="wave-frame"><div class="wave-title"><span>电子信号形状示意</span><small>不对应真实乐器音色</small></div><svg class="wave-svg" id="timbrePlot" viewBox="0 0 700 190" role="img" aria-label="同一频率下可切换信号形状的示意图"></svg></div>
+            <div><div class="segment" role="group" aria-label="选择合成信号形状"><button type="button" data-wave-type="sine" aria-pressed="true">正弦</button><button type="button" data-wave-type="triangle" aria-pressed="false">三角</button><button type="button" data-wave-type="square" aria-pressed="false">方波</button></div><div class="sound-keys" style="margin-top:11px"><span class="sound-key">金属铃</span><span class="sound-key">木质块</span><span class="sound-key">音色可辨</span></div><p class="disclaimer" style="margin-top:9px">波形只是电子信号比较，不把它对应到侗族大歌、芦笙或任何真实声音样本。</p><div class="wave-actions"><button class="tool" type="button" data-play-tone>试听合成音</button><button class="tool" type="button" data-reset-wave>重置</button></div></div>
+          </div>
+          <div class="slide-foot"><span><strong>归纳：</strong>辨别声音特色，关注音色。</span><span>真实音色不等于单一几何波形</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="三种特性放在一起" aria-label="音调响度音色比较">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">12</span><span class="head-sep"></span><span>概念辨析</span><span class="duration">2 分钟</span></div>
+          <h2>把听觉描述、物理因素和判断题连起来</h2>
+          <p class="dek">教师可先遮住表格右侧，让学生补全每一行。</p>
+          <table class="compare-table" aria-label="音调响度音色对照表">
+            <thead><tr><th>特性</th><th>听觉描述</th><th>主要关联</th><th>常见问法</th></tr></thead>
+            <tbody>
+              <tr><th class="pitch-col">音调</th><td>高 / 低</td><td>发声体振动频率</td><td>声音尖不尖？高不高？</td></tr>
+              <tr><th class="loud-col">响度</th><td>强 / 弱</td><td>振幅；听者与声源的距离等</td><td>声音响不响？强不强？</td></tr>
+              <tr><th class="timbre-col">音色</th><td>声音的特色</td><td>发声体的材料、结构等</td><td>能否辨别不同发声体？</td></tr>
+            </tbody>
+          </table>
+          <p class="compare-note">记忆短句：<b>高低看音调，强弱看响度，辨别特色看音色。</b>“低声”常指音调低，也可能口语上指音量小；答题时必须结合上下文。</p>
+          <div class="slide-foot"><span>板书建议：在“低”字旁标注题干语境，防止歧义</span><span>三种特性可以同时存在</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="真题思路迁移" aria-label="贵州真题思路迁移">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">13</span><span class="head-sep"></span><span>贵州真题 · 思路迁移</span><span class="duration">2 分钟</span></div>
+          <h2>回到“众低独高”：答案为什么不是响度？</h2>
+          <p class="dek">抓关键词，判断它在描述声音的高低、强弱，还是声音的特色。</p>
+          <div class="transfer-layout">
+            <div class="transfer-stamp"><small>2025 贵州中考物理情境</small><strong>高 / 低</strong><span>题干描述多人演唱低声部，少数人轮换领唱高声部。</span></div>
+            <div class="transfer-steps">
+              <div class="transfer-row"><span>关键词</span><strong>“高”“低”</strong><p>这是描述声音的高低，不是声音响不响。</p></div>
+              <div class="transfer-row"><span>物理量</span><strong>音调</strong><p>声音越高，音调越高；对应发声体振动频率更高。</p></div>
+              <div class="transfer-row"><span>排除项</span><strong>响度、音色</strong><p>响度描述强弱；音色用于辨别声音特色。题干问的是前者之外的“高低”。</p></div>
+            </div>
+          </div>
+          <div class="slide-foot"><span>真题题意来自公开转录记录；正式使用请教师对照原卷</span><span>答案：音调</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="随堂检测" aria-label="随堂检测">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">14</span><span class="head-sep"></span><span>随堂检测</span><span class="duration">3 分钟</span></div>
+          <h2>判断 + 说出依据</h2>
+          <p class="dek">每题先选，再用一句话解释。点击选项后显示反馈；互动仅在本机进行，不记录学生信息。</p>
+          <div class="quiz-grid">
+            <fieldset class="quiz" data-question="pitch"><legend>1. 同一发声体振动频率升高，声音主要变？</legend><div class="choice-row"><button type="button" data-correct="false">更响</button><button type="button" data-correct="true">更高</button><button type="button" data-correct="false">音色必变</button></div><p class="feedback" aria-live="polite"></p></fieldset>
+            <fieldset class="quiz" data-question="amplitude"><legend>2. 其它条件相同时，振幅更大，通常会怎样？</legend><div class="choice-row"><button type="button" data-correct="true">响度更大</button><button type="button" data-correct="false">频率必变</button><button type="button" data-correct="false">音色消失</button></div><p class="feedback" aria-live="polite"></p></fieldset>
+            <fieldset class="quiz" data-question="distance"><legend>3. 听者离声源更远，通常听到的什么会变化？</legend><div class="choice-row"><button type="button" data-correct="false">声源频率</button><button type="button" data-correct="true">响度</button><button type="button" data-correct="false">发声材料</button></div><p class="feedback" aria-live="polite"></p></fieldset>
+            <fieldset class="quiz" data-question="timbre"><legend>4. 两种声音高低、强弱接近，仍能辨别，关注什么？</legend><div class="choice-row"><button type="button" data-correct="false">频率</button><button type="button" data-correct="false">振幅</button><button type="button" data-correct="true">音色</button></div><p class="feedback" aria-live="polite"></p></fieldset>
+          </div>
+          <div class="quiz-score"><strong id="quizScore" aria-live="polite">已答 0 / 4</strong><span>讲评要求：说出“听觉描述 → 物理量 → 判断依据”</span></div>
+          <div class="slide-foot"><span>当场纠正“高低”和“大小声”的混淆</span><span>答错后可改选</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="一分钟出口条" aria-label="一分钟出口条">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">15</span><span class="head-sep"></span><span>学习检核</span><span class="duration">2 分钟</span></div>
+          <h2>离开教室前，请完成这句话</h2>
+          <p class="dek">请学生先口答或写在纸上，再揭示参考思路。</p>
+          <div class="exit-layout">
+            <div class="exit-prompt"><small>出口条 · 不必录音</small><p>“声音听起来变高”通常表示 ______；要解释这一变化，我会观察发声体振动的 ______。</p></div>
+            <div><div class="exit-answers"><div class="exit-answer"><b>第一空</b>音调（声音的高低）</div><div class="exit-answer"><b>第二空</b>频率（振动快慢）</div></div><div class="vote-set" role="group" aria-label="查看出口条答案"><button type="button" data-vote="参考答案：音调；频率。理由：音调描述声音的高低，频率表示发声体振动的快慢。">显示参考思路</button></div><p class="vote-feedback" id="exitFeedback" aria-live="polite">请先独立完成。</p></div>
+          </div>
+          <div class="slide-foot"><span>形成性检核：把术语与理由连在一起</span><span>无需学生设备或个人数据</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="本课小结与课后观察" aria-label="本课小结与课后观察">
+        <div class="slide-inner">
+          <div class="slide-head"><span class="slide-index">16</span><span class="head-sep"></span><span>归纳与课后观察</span><span class="duration">2 分钟</span></div>
+          <h2>三句话带走</h2>
+          <div class="final-layout">
+            <div>
+              <div class="final-summary">
+                <div class="final-row"><strong>音调</strong><span>声音的高低；发声体振动频率越高，音调越高。</span></div>
+                <div class="final-row"><strong>响度</strong><span>声音的强弱；与振幅有关，也受听者与声源距离等因素影响。</span></div>
+                <div class="final-row"><strong>音色</strong><span>声音的特色；与发声体的材料、结构等特点有关。</span></div>
+              </div>
+              <div class="homework"><b>课后观察：</b>选择身边两种常见声音，描述它们在音调、响度或音色上的一个差别，并说明你依据的现象。不需要录制、上传声音。</div>
+            </div>
+            <img class="final-mascot" src="../../design-refs/guizhou-ip-2026-11-14/explaining.png" alt="PhysicsOS 引导角色讲解状态插画；服饰为贵州文化灵感的当代设计">
+          </div>
+          <div class="slide-foot"><span>课节、真题、非遗项目、IP 与原创插图来源见“来源与版权”</span><span>PhysicsOS · 本地 HTML 课件</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="dock" aria-label="课件翻页控制">
+      <div class="dock-nav"><button class="dock-button" id="previousSlide" type="button" aria-label="上一页">← 上一页</button><button class="dock-button primary" id="nextSlide" type="button" aria-label="下一页">下一页 →</button></div>
+      <div class="progress-group"><div class="progress-track" id="progressTrack" role="progressbar" aria-label="课件进度" aria-valuemin="1" aria-valuemax="15" aria-valuenow="1"><div class="progress-fill" id="progressFill"></div></div><span class="progress-count" id="progressCount" aria-live="polite">01 / 15</span></div>
+      <span class="keyboard-hint">← → 翻页 · Home / End 跳转</span>
+    </div>
+  </main>
+
+  <dialog class="notes-dialog" id="notesDialog" aria-labelledby="notesTitle">
+    <div class="dialog-head"><h2 id="notesTitle">讲者备注</h2><button class="tool" type="button" data-close-dialog="notesDialog">关闭</button></div>
+    <div class="dialog-content"><p id="speakerNote"></p><span class="note-time" id="speakerTime"></span></div>
+  </dialog>
+
+  <dialog class="sources-dialog" id="sourcesDialog" aria-labelledby="sourcesTitle">
+    <div class="dialog-head"><h2 id="sourcesTitle">课程依据、素材来源与版权边界</h2><button class="tool" type="button" data-close-dialog="sourcesDialog">关闭</button></div>
+    <div class="dialog-content">
+      <ul class="source-list">
+        <li><strong>教材与课节</strong><p>参考教育部教材目录、人教社新版教材介绍及教育部部级精品课目录核对教材范围和课节名称。未复制教材页面或插图；学校具体使用版本请按实际教材核实。</p><a href="https://www.moe.gov.cn/srcsite/a26/s8001/202408/W020240805496325238752.pdf" target="_blank" rel="noopener">教育部：义务教育教学用书目录</a><br><a href="https://www.pep.com.cn/xw/zt/hd/12/xjcjs/cz/202409/t20240925_1995627.html" target="_blank" rel="noopener">人民教育出版社：新版初中教材介绍</a><br><a href="https://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A06/202506/W020250625697282575780.pdf" target="_blank" rel="noopener">教育部：部级精品课名单，含本课节</a></li>
+        <li><strong>贵州考试情境：2025 年中考理科综合物理部分第 3 题</strong><p>课件仅改写题意，用于讨论“高、低”所指的物理量。公开转录资料的题干与扫描预览互证；正式教学前请教师对照原卷，页面不冒称贵州省统一课件。</p><a href="http://www.czwlzx.cn/Item/154369.aspx" target="_blank" rel="noopener">初中物理在线：2025 贵州中考物理试题及答案</a><br><a href="https://max.book118.com/html/2025/0605/8021052103007074.shtm" target="_blank" rel="noopener">独立流通的题目条目</a></li>
+        <li><strong>侗族大歌文化资料</strong><p>仅用于核对项目名称与资料，不使用真实歌声、传承人影像、未授权音乐或项目标识，不暗示合作关系。</p><a href="https://www.ihchina.cn/project_details/12465.html" target="_blank" rel="noopener">中国非物质文化遗产网：侗族大歌项目页</a></li>
+        <li><strong>PhysicsOS 引导角色</strong><p>使用项目现有 `silver-greeting.png` 与 `explaining.png`。服饰灵感来自贵州苗绣与苗族银饰锻制技艺，为当代组合设计；角色不代表侗族人物、特定村寨/支系，也不是仪式复原或官方非遗联名。素材沿用项目既有权利档案。</p><a href="../../design-refs/guizhou-ip-2026-11-14/CULTURE-AND-USAGE.md" target="_blank" rel="noopener">项目文化与使用说明</a><br><a href="https://www.ihchina.cn/art/detail/id/13989.html" target="_blank" rel="noopener">中国非物质文化遗产网：雷山苗绣</a><br><a href="https://www.ihchina.cn/art/detail/id/14331.html" target="_blank" rel="noopener">中国非物质文化遗产网：贵州雷山苗族银饰锻制技艺</a></li>
+        <li><strong>本课原创图像与演示数据</strong><p>`sound-properties-cover.png`、`pitch-ruler.png`、`loudness-distance.png`、`timbre-sources.png` 由 GPT Image 2.6 Sunburst 为本课生成的原创通用课堂插图，不是实拍、历史资料或非遗影像。波形由本 HTML 的 SVG 按演示参数绘制；Web Audio 合成音仅在用户点击后播放，不是实际演奏、录音或测量数据。</p></li>
+      </ul>
+      <p class="rights">不应把课程引用、题目情境、项目 IP 或非遗名称解释为可任意复制、改编或商业使用的许可。课件演示不访问外部站点；只有教师主动点击来源链接时才会联网。</p>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll('.slide')];
+      const previousButton = document.getElementById('previousSlide');
+      const nextButton = document.getElementById('nextSlide');
+      const progressTrack = document.getElementById('progressTrack');
+      const progressFill = document.getElementById('progressFill');
+      const progressCount = document.getElementById('progressCount');
+      const speakerNote = document.getElementById('speakerNote');
+      const speakerTime = document.getElementById('speakerTime');
+      const frequency = document.getElementById('frequency');
+      const amplitude = document.getElementById('amplitude');
+      const notesDialog = document.getElementById('notesDialog');
+      const sourcesDialog = document.getElementById('sourcesDialog');
+      let currentSlide = 0;
+      let waveType = 'sine';
+      let audioContext;
+
+      const notes = [
+        ['1 分钟', '说明这是人教版八年级上册课节参考；本地课件使用贵州真题情境，但不是贵州省统一课件。'],
+        ['2 分钟', '用音叉、乒乓球实物演示；先让学生独立描述看到和听到的现象。若无器材，使用封面插图讨论，但不要把插画当作实验结果。'],
+        ['2 分钟', '说明本课参考人教版八年级上册对应课节；提醒学校教材版本以实际使用为准。按三个可观察目标交代课堂路线。'],
+        ['2 分钟', '让学生先按自己的语言描述“高、低”“强、弱”“辨别来源”，不要急着纠正术语。'],
+        ['3 分钟', '让学生选择“音调/响度/音色”，再揭示贵州 2025 年真题的物理考点。说明这里是题意摘要，不播放或模拟侗族大歌。'],
+        ['2 分钟', '共同建立三组对应关系，特别区分口语里的“低声”可能有歧义，答题要看题干。'],
+        ['2 分钟', '建议直接用桌边直尺实物演示，插图只是通用情境提示。提醒学生保持材料与拨动方式等条件尽量一致。'],
+        ['5 分钟', '流程：预测、拖动观察、学生描述、归纳规律。强调频率参数是合成演示值，不是实测的人声数据。'],
+        ['2 分钟', '回到尺长变化演示，先让学生报告实际观察。不要把生成插图当作定量结论；控制变量后，用振动快慢解释音调。'],
+        ['5 分钟', '保持频率不变，只调振幅。让学生观察波形高度后描述响度；试听音量保持低且由教师控制。'],
+        ['3 分钟', '用图片场景提问近处、远处听者的差异。说明距离影响听到的响度，本课不推出未经实验验证的距离公式。'],
+        ['4 分钟', '用金属铃和木质块等通用教具实际演示；若只用页面示意波形，要说清这是合成信号，不代表真实物体音色。'],
+        ['2 分钟', '让学生遮住表格右栏，口头补充三个特性分别对应的物理因素与题干问法。'],
+        ['2 分钟', '回到贵州真题：关键词是“高、低”，所以对应音调。排除响度和音色时须说出定义区别。正式使用前按原卷核验。'],
+        ['3 分钟', '点击选项后显示即时反馈，可让学生先在纸上作答，再由教师操作页面。互动不会保存或上传答题信息。'],
+        ['2 分钟', '检查出口条的术语和理由两部分；布置课后观察，不收集学生录音。'],
+        ['2 分钟', '总结三句话并布置课后观察任务。']
+      ];
+      const visibleSlides = slides;
+
+      function showSlide(index) {
+        currentSlide = Math.max(0, Math.min(visibleSlides.length - 1, index));
+        visibleSlides.forEach((slide, i) => {
+          const active = i === currentSlide;
+          slide.classList.toggle('is-active', active);
+          slide.setAttribute('aria-hidden', String(!active));
+          if (active) slide.scrollTop = 0;
+        });
+        const value = currentSlide + 1;
+        progressTrack.setAttribute('aria-valuemax', String(visibleSlides.length));
+        progressTrack.setAttribute('aria-valuenow', String(value));
+        progressFill.style.width = `${value / visibleSlides.length * 100}%`;
+        progressCount.textContent = `${String(value).padStart(2, '0')} / ${String(visibleSlides.length).padStart(2, '0')}`;
+        previousButton.disabled = currentSlide === 0;
+        nextButton.textContent = currentSlide === visibleSlides.length - 1 ? '回到开头 ↺' : '下一页 →';
+        speakerNote.textContent = notes[currentSlide][1];
+        speakerTime.textContent = `本页建议：${notes[currentSlide][0]} · 全课约 44 分钟`;
+      }
+
+      function drawWave(svg, { hz = 220, amplitudeLevel = .62, type = 'sine', secondary = false, compact = false } = {}) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const width = 700;
+        const height = compact ? 190 : 260;
+        const left = 55;
+        const right = 18;
+        const top = 15;
+        const bottom = compact ? 31 : 38;
+        const plotWidth = width - left - right;
+        const plotHeight = height - top - bottom;
+        const middle = top + plotHeight / 2;
+        const seconds = .025;
+        const peak = plotHeight * .36 * amplitudeLevel;
+        const samples = 640;
+        svg.replaceChildren();
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('aria-label', `${hz} 赫兹、${type}形状的振动示意图；不是实测数据`);
+        const add = (tag, attrs, text) => {
+          const node = document.createElementNS(ns, tag);
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+          if (text !== undefined) node.textContent = text;
+          svg.append(node);
+        };
+        for (const f of [0, .25, .5, .75, 1]) {
+          const x = left + plotWidth * f;
+          add('line', { x1: x, x2: x, y1: top, y2: top + plotHeight, class: 'grid' });
+        }
+        for (const f of [0, .5, 1]) {
+          const y = top + plotHeight * f;
+          add('line', { x1: left, x2: width - right, y1: y, y2: y, class: f === .5 ? 'axis' : 'grid' });
+        }
+        const shape = phase => {
+          const sine = Math.sin(phase);
+          if (type === 'triangle') return 2 * Math.asin(sine) / Math.PI;
+          if (type === 'square') return sine >= 0 ? 1 : -1;
+          if (type === 'sawtooth') return 2 * (phase / (2 * Math.PI) - Math.floor(.5 + phase / (2 * Math.PI)));
+          return sine;
+        };
+        const cycles = hz * seconds;
+        const makePath = (scale, phaseOffset = 0) => {
+          let path = '';
+          for (let i = 0; i <= samples; i += 1) {
+            const x = left + plotWidth * i / samples;
+            const phase = 2 * Math.PI * cycles * i / samples + phaseOffset;
+            const y = middle - shape(phase) * peak * scale;
+            path += `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)} `;
+          }
+          return path;
+        };
+        add('path', { d: makePath(1), class: `wave${secondary ? ' secondary' : ''}` });
+        if (secondary) add('path', { d: makePath(.72, Math.PI / 2), class: 'wave', opacity: '.65' });
+        if (!compact) {
+          add('text', { x: 10, y: middle + 4, class: 'axis-label' }, '位移');
+          add('text', { x: width - right, y: height - 5, class: 'axis-label', 'text-anchor': 'end' }, '时间 / ms');
+          for (const [fraction, label] of [[0, '0'], [.5, '12.5'], [1, '25']]) {
+            add('text', { x: left + plotWidth * fraction, y: height - 17, class: 'axis-label', 'text-anchor': fraction === 0 ? 'start' : fraction === 1 ? 'end' : 'middle' }, label);
+          }
+          for (const [fraction, label] of [[0, '+A'], [.5, '0'], [1, '−A']]) {
+            add('text', { x: left - 8, y: top + plotHeight * fraction + 4, class: 'axis-label', 'text-anchor': 'end' }, label);
+          }
+        }
+      }
+
+      function refreshPitch() {
+        const hz = Number(frequency.value);
+        const cycles = (hz * .025).toFixed(1).replace(/\.0$/, '');
+        document.getElementById('frequencyOutput').textContent = `${hz} Hz`;
+        document.getElementById('pitchData').textContent = `${hz} Hz`;
+        document.getElementById('pitchObservation').textContent = `固定 25 ms 内约 ${cycles} 个周期。频率增大，单位时间振动次数增多。`;
+        drawWave(document.getElementById('pitchPlot'), { hz });
+      }
+
+      function refreshAmplitude() {
+        const level = Number(amplitude.value);
+        document.getElementById('amplitudeOutput').textContent = `${level}%`;
+        document.getElementById('amplitudeData').textContent = `${level}%（相对示意）`;
+        document.getElementById('amplitudeObservation').textContent = `频率保持 220 Hz；波形高度表示相对振幅 ${level}%。`;
+        drawWave(document.getElementById('amplitudePlot'), { hz: 220, amplitudeLevel: level / 100 });
+      }
+
+      function refreshTimbre() {
+        document.querySelectorAll('[data-wave-type]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.waveType === waveType)));
+        drawWave(document.getElementById('timbrePlot'), { hz: 220, amplitudeLevel: .62, type: waveType, secondary: waveType !== 'sine', compact: true });
+      }
+
+      function resetWaves() {
+        frequency.value = '220';
+        amplitude.value = '60';
+        waveType = 'sine';
+        refreshPitch();
+        refreshAmplitude();
+        refreshTimbre();
+      }
+
+      async function playTone(button) {
+        const status = button.closest('.slide').querySelector('[data-audio-status]');
+        const original = button.textContent;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          status.textContent = '当前浏览器不支持合成音；示意图和其他内容仍可使用。';
+          return;
+        }
+        try {
+          audioContext ??= new AudioContextClass();
+          if (audioContext.state === 'suspended') await audioContext.resume();
+          const now = audioContext.currentTime;
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const slideName = button.closest('.slide').dataset.title;
+          oscillator.type = slideName === '探究音色' ? waveType : 'sine';
+          oscillator.frequency.value = slideName === '探究响度与振幅' ? 220 : Number(frequency.value);
+          const level = slideName === '探究响度与振幅' ? Number(amplitude.value) / 100 : .6;
+          const peak = .012 + level * .035;
+          gain.gain.setValueAtTime(.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + .04);
+          gain.gain.setValueAtTime(peak, now + .52);
+          gain.gain.linearRampToValueAtTime(.0001, now + .7);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start(now);
+          oscillator.stop(now + .72);
+          button.disabled = true;
+          button.textContent = '正在播放…';
+          status.textContent = '短促电子合成示意音播放中。音量较低，不是民歌或真实乐器录音。';
+          oscillator.addEventListener('ended', () => {
+            button.disabled = false;
+            button.textContent = original;
+            status.textContent = '试听结束。';
+          }, { once: true });
+        } catch {
+          status.textContent = '浏览器未能启动合成音；仍可使用波形图完成课堂探究。';
+        }
+      }
+
+      document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => showSlide(Number(button.dataset.go))));
+      previousButton.addEventListener('click', () => showSlide(currentSlide - 1));
+      nextButton.addEventListener('click', () => showSlide(currentSlide === visibleSlides.length - 1 ? 0 : currentSlide + 1));
+      document.addEventListener('keydown', event => {
+        if (notesDialog.open || sourcesDialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target instanceof HTMLElement && event.target.closest('button, input, textarea, select, a')) return;
+        if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); showSlide(currentSlide + 1); }
+        if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); showSlide(currentSlide - 1); }
+        if (event.key === 'Home') { event.preventDefault(); showSlide(0); }
+        if (event.key === 'End') { event.preventDefault(); showSlide(visibleSlides.length - 1); }
+      });
+
+      document.getElementById('notesOpen').addEventListener('click', () => notesDialog.showModal());
+      document.getElementById('sourcesOpen').addEventListener('click', () => sourcesDialog.showModal());
+      document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.closeDialog).close()));
+      [notesDialog, sourcesDialog].forEach(dialog => dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); }));
+
+      const themeToggle = document.getElementById('themeToggle');
+      themeToggle.addEventListener('click', () => {
+        const dark = document.body.dataset.theme !== 'dark';
+        document.body.dataset.theme = dark ? 'dark' : 'light';
+        themeToggle.setAttribute('aria-pressed', String(dark));
+        themeToggle.textContent = dark ? '浅色投影' : '暗场投影';
+      });
+      const fullscreenToggle = document.getElementById('fullscreenToggle');
+      fullscreenToggle.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+          else await document.exitFullscreen();
+        } catch { fullscreenToggle.textContent = '全屏不可用'; }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        const active = Boolean(document.fullscreenElement);
+        document.body.classList.toggle('presentation', active);
+        fullscreenToggle.textContent = active ? '退出全屏' : '全屏演示';
+      });
+
+      frequency.addEventListener('input', refreshPitch);
+      amplitude.addEventListener('input', refreshAmplitude);
+      document.querySelectorAll('[data-wave-type]').forEach(button => button.addEventListener('click', () => { waveType = button.dataset.waveType; refreshTimbre(); }));
+      document.querySelectorAll('[data-reset-wave]').forEach(button => button.addEventListener('click', resetWaves));
+      document.querySelectorAll('[data-play-tone]').forEach(button => button.addEventListener('click', () => void playTone(button)));
+      document.querySelectorAll('[data-vote]').forEach(button => button.addEventListener('click', () => {
+        const feedback = button.closest('.slide').querySelector('.vote-feedback');
+        if (feedback) feedback.textContent = button.dataset.vote;
+      }));
+      document.querySelectorAll('[data-exam]').forEach(button => button.addEventListener('click', () => {
+        document.querySelectorAll('[data-exam]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+        const answer = document.getElementById('examAnswer');
+        answer.hidden = false;
+        answer.innerHTML = button.dataset.exam === '音调'
+          ? '<strong>判断正确：音调。</strong>“高、低”描述声音的高低。响度表示强弱；音色表示声音特色。'
+          : '<strong>再比较题干用词。</strong>响度表示声音强弱，音色表示声音特色；“高、低”对应声音的音调。';
+      }));
+
+      let quizAnswered = new Set();
+      document.querySelectorAll('.quiz').forEach(question => {
+        const feedback = question.querySelector('.feedback');
+        question.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+          question.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+          const correct = button.dataset.correct === 'true';
+          feedback.dataset.result = correct ? 'correct' : 'wrong';
+          if (correct) {
+            quizAnswered.add(question.dataset.question);
+            feedback.textContent = '正确。请补充说出判断依据。';
+          } else {
+            quizAnswered.delete(question.dataset.question);
+            feedback.textContent = '再看题干描述：高低、强弱，还是声音特色？';
+          }
+          const total = document.querySelectorAll('.quiz').length;
+          document.getElementById('quizScore').textContent = `已答 ${quizAnswered.size} / ${total}`;
+        }));
+      });
+
+      showSlide(0);
+      refreshPitch();
+      refreshAmplitude();
+      refreshTimbre();
+    })();
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@ import { evaluateObservation, type Observation } from '../src/verdict.ts'
 import { opticsGeometry, opticsSemanticState } from '../src/optics-verdict.ts'
 import { staticOpticsFacts } from '../src/static-optics.ts'
 import { planScene } from '../src/planner.ts'
-import { createOpticsWorkspaceRuntime } from '../../../overlays/harness/files/packages/client/ui-physicsos/src/client/physics/optics-workspace-runtime.ts'
+import { createOpticsWorkspaceRuntime } from '../../../packages/product-ui/src/client/physics/optics-workspace-runtime.ts'
 import { realOpticsPlan, opticsSample } from './optics-fixture.ts'
 
 const real = realOpticsPlan()

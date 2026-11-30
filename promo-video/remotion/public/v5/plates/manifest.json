@@ -1,0 +1,85 @@
+[
+  {
+    "file": "valley-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+    "size": "3840x2160",
+    "prompt": "Early morning, just after sunrise, in a mountain valley in rural southwest China, seen from a hillside: layered karst peaks in pale blue and soft green washes receding into white morning mist, terraced fields in fresh greens with patches of soft yellow rapeseed flowers, a small village with grey tiled roofs, and in the middle distance a simple two-storey white village school building with a small red flag on a flagpole in its yard. The sun has just risen above the peaks at the upper left; one broad, soft beam of golden sunlight comes down across the valley and lands exactly on the school, which glows warmly, while the rest of the valley rests in gentle pale-blue morning shade (light and misty, not dark). The sky is high and luminous: pale peach near the sun fading to very light blue, with a few soft clouds. The bottom sixth of the picture is pale dewy grass on the hillside with nothing on it. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 10734872,
+    "elapsedMs": 59349,
+    "createdAt": "2026-11-12T13:43:50.844Z"
+  },
+  {
+    "file": "newton-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+    "size": "3840x2160",
+    "prompt": "A sunny day in the year 1666, an upstairs room in an English country farmhouse with whitewashed plaster walls and pale oak beams. At the far left the wooden window shutters are closed, and in the shutter there is one small round hole. Through the hole a single thin, perfectly straight beam of brilliant white-gold sunlight enters and crosses the room from left to right, slightly descending, with tiny dust motes glowing inside it. In the middle of the picture the beam passes through a small triangular glass prism standing on a plain pale wooden table, bends, and spreads into a widening fan of vivid rainbow colours — red, orange, yellow, green, blue, violet — which lands as a tall glowing spectrum band on the white plaster wall at the right. Young Isaac Newton, about twenty-three, shoulder-length light brown hair, a loose white shirt and a soft grey-blue waistcoat, stands behind the table in three-quarter view with one hand near the prism, quietly amazed. The room is only gently shaded, not dark: the walls behind the beam are painted in a light lavender-blue wash, just deep enough for the white sunbeam and the rainbow to read clearly, and soft daylight glows around the edges of the shutters. A chair, a shelf with a few books and a small globe in pale washes. The bottom fifth of the picture is quiet pale wooden floor with nothing on it. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 9042184,
+    "elapsedMs": 157084,
+    "createdAt": "2026-11-12T13:45:28.577Z"
+  },
+  {
+    "file": "screen-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/edits",
+    "reference": "overlays/harness/files/apps/web/design-assets/splash/splash-campus-wide-master.png",
+    "size": "3840x2160",
+    "prompt": "A bright morning in a plain village-school classroom in the mountains of southwest China, with simple pale wooden desks and NO laboratory equipment; pale mint-green and white walls, soft sunlight from the windows. On a wooden desk in the left half of the picture stands an open laptop with a thin graphite-grey bezel, seen from the front-right, so that its screen is a clear, large, slightly angled rectangle facing the viewer: the screen is completely BLANK, an evenly glowing pure white surface with absolutely nothing drawn on it (no interface, no pictures, no text, no icons). The boy and the girl sit close together at the desk in the right half of the picture, seen in three-quarter view, leaning toward the laptop with delighted, curious faces softly lit by the screen; the cat sits on the desk next to the laptop, looking at the screen with wide eyes. Behind them: empty desks, a soft green chalkboard with a simple white chalk drawing of a triangular ramp, and a window showing green karst mountains and a pale blue sky. The bottom fifth of the picture is quiet pale desk surface with nothing on it. Keep EXACTLY the same characters from the reference image, same faces, hairstyles, outfits and art style: the boy has black short slightly tousled hair and a cream knit short-sleeve tee with a buttoned placket; the girl has long dark wavy hair with bangs, clear round glasses, a navy striped top and a dark knit cardigan; the cat is a silver tabby with a cream patch on its back, white muzzle and chest, amber round eyes, pink nose, dark tail tip and a pale blue collar. Same bright watercolour cartoon rendering as the reference (large expressive eyes, soft rounded faces, clean fine linework, luminous white-paper highlights). Not photographic, not 3D, not chibi. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 8809032,
+    "elapsedMs": 164758,
+    "createdAt": "2026-11-12T13:45:36.251Z"
+  },
+  {
+    "file": "galileo-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+    "size": "3840x2160",
+    "prompt": "A bright spring morning around the year 1604, a scholar's airy workshop in Padua, Italy, with whitewashed plaster walls and a pale terracotta tiled floor. A very long, perfectly straight wooden inclined plane — a narrow pale wooden beam with a smooth shallow groove running along its top — crosses the whole picture as a long gentle ramp seen exactly from the side: its high end is at the left, resting on a tall wooden trestle at about one third of the picture height from the top, and it slopes down at roughly twelve degrees to its low end near the right edge, resting on a low wooden block. The groove is completely EMPTY: there is no ball anywhere on the ramp. At the high left end stands Galileo in profile facing right: a bearded man of about forty in a warm russet-brown Renaissance robe with a white collar and a soft cap, leaning forward, his open right hand hovering just above the top of the groove as if he has just let something go, watching intently down the ramp. In the wall behind the ramp, toward the right, a large open arched window shows a pale blue sky, soft clouds and the faint domes and towers of Padua in light washes; warm morning sunlight streams in through it as one soft diagonal beam that falls across the wall, the ramp and the floor. On a small table behind the upper part of the ramp: a small brass water clock (a little bucket dripping into a cup), a quill and loose papers with faint geometric sketches. The bottom fifth of the picture is quiet, pale, sunlit floor with nothing on it. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 9190466,
+    "elapsedMs": 166954,
+    "createdAt": "2026-11-12T13:45:38.430Z"
+  },
+  {
+    "file": "classroom-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+    "size": "3840x2160",
+    "prompt": "A clear, bright morning. An ordinary small village-school classroom in the mountains of southwest China, with NO laboratory equipment at all: rows of simple worn pale wooden desks and chairs, walls painted pale mint green below and white above, and on the front wall at the right a soft green chalkboard with a plain white chalk line drawing of a triangle-shaped ramp with a small round ball at its top (a simple diagram, no writing). On the nearest desk in the foreground lies an open textbook showing a small printed diagram. Large windows along the left wall show layered green karst mountains under a pale blue sky, and soft sunlight falls in across the desks and the floor. The room is empty of people, quiet and still, waiting. The bottom fifth of the picture is quiet pale desk surface with nothing on it. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 9407636,
+    "elapsedMs": 168707,
+    "createdAt": "2026-11-12T13:45:40.200Z"
+  },
+  {
+    "file": "faraday-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+    "size": "3840x2160",
+    "prompt": "A bright morning in the year 1831, the laboratory of the Royal Institution in London: a tall sash window at the back lets in soft daylight, the walls are pale, and shelves of glass bottles and jars are painted in light blue-green washes. A sturdy pale wooden workbench runs across the whole picture. At the left on the bench lies a hollow cylindrical coil of copper wire wound on a paper tube, about as long as a hand, on its side; Michael Faraday — a man of about forty with wavy dark-brown hair parted at the side, a soft slate-blue tailcoat, a high white collar and a cream cravat — stands behind the bench at the left and pushes a straight bar magnet into the open end of the coil with his right hand, concentrating, with a hint of a smile. Two thin copper wires run from the coil along the bench to the right, to a galvanometer that stands alone at the right third of the picture: a round brass instrument on a small wooden base whose flat circular white dial stands upright and faces the viewer, clearly visible and fairly large, with a few small plain tick marks along its upper arc and one single thin dark needle pointing straight up at the centre mark. The bottom fifth of the picture is the quiet pale front of the workbench with nothing on it. Hand-painted watercolour picture-book illustration in a bright, airy, high-key palette: fine graphite and ink linework, soft transparent washes, visible cold-press paper grain, the white of the paper shining through everywhere. Colours are light, fresh and gentle — warm cream, pale ochre, sage and leaf green, soft sky blue, a little peach and terracotta. Shadows are only pale blue-grey or light lavender washes: nothing is dark, no black areas, no night, no heavy contrast, no gloomy mood. Soft natural daylight fills the whole scene. Gentle storybook figures with simple soft faces (not photorealistic, not a 3D render, not chibi). The painting fills the whole 16:9 frame edge to edge, no vignette, no white border. Calm, warm, hopeful mood. No text, no letters, no numbers, no captions, no signature, no watermark, no frame.",
+    "bytes": 10280647,
+    "elapsedMs": 171611,
+    "createdAt": "2026-11-12T13:45:43.104Z"
+  },
+  {
+    "file": "newton-off-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/edits",
+    "reference": "promo-video/remotion/public/v5/plates/newton-1.png",
+    "size": "3840x2160",
+    "prompt": "Edit this watercolour painting and change only the light. Keep the composition, the room, the young man, his pose and face, the table, the glass prism, the chair, the books, the shelf, the globe, the beams and the floor exactly as they are: same positions, same sizes, same colours, same brushwork, same paper grain. REMOVE the white-gold sunbeam completely. REMOVE the glowing hole: the wooden shutter at the left is intact, closed, plain weathered planks with no hole and no glow. REMOVE every rainbow colour: the prism is plain clear colourless glass with no light passing through it, and the back wall and the whole right wall are plain light lavender-blue plaster painted in a soft mottled wash, with nothing projected on them. No beam, no rays, no spectrum, no coloured light anywhere. No text, no signature, no watermark.",
+    "bytes": 8169574,
+    "elapsedMs": 94691,
+    "createdAt": "2026-11-12T14:51:05.871Z"
+  },
+  {
+    "file": "faraday-pre-1.png",
+    "model": "gpt-image-2.6-sunburst",
+    "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/edits",
+    "reference": "promo-video/remotion/public/v5/plates/faraday-1.png",
+    "size": "3840x2160",
+    "prompt": "Edit this watercolour painting and change only the man's right forearm, right hand and the bar magnet. The red-and-blue bar magnet is now held in his right hand clearly OUTSIDE the copper coil, about one hand's width to the left of the coil's open end, pointing at the opening but not yet inserted; the open end of the coil is empty, showing its pale paper tube inside. His right arm is drawn back accordingly. Keep everything else exactly as it is: the same face and expression, hair, coat and cravat, his left hand resting on the bench, the same copper coil, the two wires, the galvanometer with its needle pointing straight up, the window, the shelves of bottles and the bench — same positions, same sizes, same colours, same brushwork, same paper grain. No text, no signature, no watermark.",
+    "bytes": 9160869,
+    "elapsedMs": 105896,
+    "createdAt": "2026-11-12T14:51:17.093Z"
+  }
+]

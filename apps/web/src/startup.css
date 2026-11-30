@@ -1,0 +1,77 @@
+/* The campus cover paints before the app bundle or theme has loaded. */
+#startup {
+  --startup-accent: linear-gradient(90deg, #22d3ee, #2f7bff);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  color: #16202e;
+  color-scheme: light;
+  background: #fff;
+  font-family: 'Avenir Next', 'Segoe UI Variable Display', 'Segoe UI', system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: opacity 520ms cubic-bezier(.4, 0, .2, 1);
+}
+#startup[data-leaving] { opacity: 0; pointer-events: none; }
+#startup picture { position: absolute; inset: 0; }
+#startup picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  animation: startup-cover 900ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.startup-logo {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(20px + env(safe-area-inset-top, 0px));
+  inset-inline-start: calc(20px + env(safe-area-inset-left, 0px));
+  display: block;
+  object-fit: contain;
+}
+.startup-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+  height: 100%;
+  max-width: 640px;
+  padding-inline: max(7vw, 40px);
+}
+.startup-copy h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.021em;
+  animation: startup-rise 620ms cubic-bezier(.2, .8, .2, 1) 80ms both;
+}
+.startup-copy h1::after { content: ''; display: block; width: 44px; height: 2px; margin-top: 18px; border-radius: 2px; background: var(--startup-accent); }
+.startup-tagline { max-width: 26em; margin: 22px 0 0; color: #55606f; font-size: clamp(14px, 1.18vw, 16px); line-height: 1.85; letter-spacing: .01em; text-wrap: balance; animation: startup-rise 620ms cubic-bezier(.2, .8, .2, 1) 180ms both; }
+.startup-meter { position: relative; width: 132px; height: 3px; margin-top: 40px; overflow: hidden; border-radius: 999px; background: rgb(22 32 46 / 8%); }
+.startup-meter::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 42%; border-radius: inherit; background: var(--startup-accent); animation: startup-sweep 1.4s ease-in-out infinite; }
+#startup[data-ready] .startup-meter::before { width: 100%; animation: none; }
+.startup-status { margin: 14px 0 0; color: #687487; font-size: 12.5px; line-height: 18px; letter-spacing: .12em; animation: startup-rise 620ms cubic-bezier(.2, .8, .2, 1) 320ms both; }
+
+@keyframes startup-cover { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: none; } }
+@keyframes startup-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: none; } }
+@keyframes startup-sweep { from { translate: -100% 0; } to { translate: 240% 0; } }
+
+@media (max-width: 860px) {
+  #startup picture img { object-position: center; }
+  #startup::after { content: ''; position: absolute; inset: auto 0 0; height: 22dvh; pointer-events: none; background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 92%) 58%, #fff); }
+  .startup-copy { justify-content: flex-start; align-items: center; max-width: none; padding: max(12dvh, 72px) 24px 0; text-align: center; }
+  .startup-copy h1::after { margin-inline: auto; }
+  .startup-tagline { max-width: 22em; font-size: 13.5px; line-height: 1.8; }
+  .startup-meter, .startup-status { position: absolute; left: 50%; margin: 0; transform: translateX(-50%); }
+  .startup-meter { bottom: calc(max(7dvh, env(safe-area-inset-bottom)) + 30px); }
+  .startup-status { bottom: max(7dvh, env(safe-area-inset-bottom)); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #startup { transition: none; }
+  #startup picture img, .startup-copy h1, .startup-tagline, .startup-meter::before, .startup-status { animation: none; }
+}

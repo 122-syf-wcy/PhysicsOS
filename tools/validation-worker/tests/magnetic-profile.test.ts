@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Browser } from '@playwright/test'
 import { derivedScalar } from '../../../packages/physics-core/src/index.ts'
 import { MagneticEngine } from '../../../packages/engine-magnetic/src/index.ts'
-import { createMagneticWorkspaceRuntime } from '../../../overlays/harness/files/packages/client/ui-physicsos/src/client/physics/magnetic-workspace-runtime.ts'
+import { createMagneticWorkspaceRuntime } from '../../../packages/product-ui/src/client/physics/magnetic-workspace-runtime.ts'
 import { MAGNETIC_VALIDATION_PROFILE, MECHANICS_VALIDATION_PROFILE, UNSUPPORTED_VALIDATION_PROFILE,
   isQuestionCodeValidationProfile, requiredValidationChecks } from '../../../packages/shared/src/index.ts'
 import { evaluateObservation, type Observation } from '../src/verdict.ts'

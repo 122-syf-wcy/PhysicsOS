@@ -1,4 +1,5 @@
-export { JobError, TaskStore, type TaskStoreOptions } from './store.ts'
+export { EXPERIMENT_VALIDATION_CHECKS, JobError, TaskStore, type TaskStoreOptions } from './store.ts'
+export { parseTaskRecord, taskRecordSchema } from './record.ts'
 export { MemoryEventTable, MemoryJobTable } from './memory.ts'
 export type {
   AttemptRecord,
@@ -15,6 +16,7 @@ export type {
   TaskOwner,
   TaskRecord,
   TaskStatus,
+  ValidationBinding,
   ValidationCheck,
   ValidationCheckName,
   ValidationReport,

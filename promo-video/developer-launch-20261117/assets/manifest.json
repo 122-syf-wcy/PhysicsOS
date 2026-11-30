@@ -1,0 +1,31 @@
+{
+  "createdAt": "2026-11-17",
+  "purpose": "PhysicsOS developer-community launch film styleframes",
+  "assets": [
+    {
+      "file": "developer-desk-plate.png",
+      "role": "AI-generated developer workspace environment plate; empty laptop screen reserved for real UI compositing",
+      "model": "@provider-3/gpt-image-2.6-sunburst",
+      "dimensions": "1360x768",
+      "isPhotograph": false,
+      "sourceNote": "Generated on 2026-11-17; do not describe as a real developer or office photograph."
+    },
+    {
+      "file": "../../remotion/public/v5/live/chat/s_00.jpg",
+      "role": "Existing PhysicsOS conversation screenshot: question and answer opening",
+      "dimensions": "3276x2008",
+      "captureNote": "Existing local product capture from 2026-11-12; used for styleframe only until final capture is approved."
+    },
+    {
+      "file": "../../remotion/public/v5/live/chat/s_04.jpg",
+      "role": "Existing PhysicsOS conversation screenshot: verification and numerical evidence",
+      "dimensions": "3276x2008",
+      "captureNote": "Existing local product capture from 2026-11-12; the 67/67 count is shown as one historical case result, not a product-wide guarantee."
+    },
+    {
+      "file": "../../../overlays/harness/files/apps/web/public/physicsos/brand/physicsos-mark-128.png",
+      "role": "PhysicsOS brand mark",
+      "captureNote": "Existing project brand asset."
+    }
+  ]
+}

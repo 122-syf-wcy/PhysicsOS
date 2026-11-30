@@ -1,0 +1,61 @@
+.picker, .top, .actions, .sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.picker { gap: 4px 7px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.top label { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.picker select, .detail select, .detail input, .detail textarea { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 5px 7px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--physics-glass-border-soft); border-radius: 6px; font: inherit; }
+.picker select { max-width: min(28vw, 11rem); min-height: 29px; padding: 3px 5px; background: transparent; border-color: transparent; border-radius: 8px; color: var(--dsw-alias-label-secondary); text-overflow: ellipsis; cursor: pointer; }
+.picker select:hover, .picker select:focus-visible { background: var(--physics-accent-soft); color: var(--dsw-alias-label-primary); }
+.picker option { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+.reference, .picker button { font: inherit; cursor: pointer; }
+.reference, .picker button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 0; border: none; background: none; color: var(--dsw-alias-label-secondary); }
+.reference { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; text-align: start; }
+.picker button:hover, .reference:hover { text-decoration: underline; }
+
+.dialog { width: min(760px, 100%); max-height: 100%; min-height: 0; box-sizing: border-box; gap: 0; padding-bottom: 0; }
+.dialogContent { flex: 1 1 auto; min-height: 0; }
+/* Use the shared Modal header and let its body slot fill the remaining height. */
+.dialogContent > :last-child { flex: 1 1 auto; min-height: 0; margin-top: 0; padding: 0; }
+.detail, .panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; min-width: 0; }
+.detail { --problem-gutter: 24px; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+.top, .footer { flex: none; padding: 8px var(--problem-gutter); }
+.top { border-bottom: 1px solid var(--physics-glass-border-soft); }
+.top label { color: var(--dsw-alias-label-secondary); }
+.top input { width: 7em; }
+.detail select, .detail input { min-height: 32px; }
+.reader { flex: 1 1 auto; min-height: 0; padding: 16px var(--problem-gutter); overflow: auto; overscroll-behavior: contain; }
+.reader > * { margin-block: 0; }
+.reader > * + * { margin-block-start: 18px; }
+.reader :is(h3, h4) { margin: 0 0 6px; font-weight: 600; }
+.reader h3 { font-size: 14px; }
+.reader h4 { font-size: 13px; }
+.reader :is(p, ul) { margin: 0; }
+.reader ul { padding-inline-start: 18px; }
+.stem { white-space: pre-wrap; line-height: 1.65; }
+.sources { margin-top: 6px; font-size: 13px; }
+.sources a { color: var(--physics-accent-strong); }
+.reader .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 4px 16px; padding: 0; list-style: none; }
+.facts li, .pending small { color: var(--dsw-alias-label-secondary); }
+.facts strong { color: var(--dsw-alias-label-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.targets { display: flex; flex-wrap: wrap; gap: 4px 26px; }
+.pending li + li { margin-top: 4px; }
+.excerpts { padding-block-start: 8px; border-top: 1px solid var(--physics-glass-border-soft); }
+.excerpts summary { padding-block: 6px; cursor: pointer; color: var(--dsw-alias-label-secondary); }
+.excerptGroup { margin-top: 8px; padding-inline-start: 10px; border-inline-start: 1px solid var(--physics-glass-border-soft); }
+.excerptGroup p + p { margin-top: 6px; }
+.footer { border-top: 1px solid var(--physics-glass-border-soft); }
+.actions { justify-content: flex-end; gap: 6px 8px; }
+.actions > button { min-height: 36px; height: auto; padding-block: 5px; }
+.error { margin: 0; color: var(--physics-ink-warn); }
+.footer .error { margin-block-end: 6px; }
+.form { display: grid; min-width: 0; gap: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--physics-glass-border-soft); }
+.form legend { font-weight: 600; }
+.form label { display: grid; min-width: 0; gap: 3px; }
+.form textarea { width: 100%; resize: vertical; }
+.detail :focus-visible { outline: 2px solid var(--physics-accent-strong); outline-offset: 2px; }
+.reader:focus-visible { outline-offset: -2px; }
+@media (max-width: 600px) {
+  .detail { --problem-gutter: 16px; }
+  .picker select, .picker button, .reference { min-height: 34px; }
+}
+@media (pointer: coarse) {
+  .detail select, .detail input, .actions > button { min-height: 44px; }
+}

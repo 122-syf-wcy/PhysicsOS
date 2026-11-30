@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createOpticalBenchScene, parsePhysicsScene } from '../../../packages/physics-scene/src/index.ts'
-import { createOpticsWorkspaceRuntime } from '../../../overlays/harness/files/packages/client/ui-physicsos/src/client/physics/optics-workspace-runtime.ts'
+import { createOpticsWorkspaceRuntime } from '../../../packages/product-ui/src/client/physics/optics-workspace-runtime.ts'
 import { planScene } from '../src/planner.ts'
 import { staticOpticsFacts } from '../src/static-optics.ts'
 import type { BrowserFrame, DrawnSegment, DrawnTriangle } from '../src/types.ts'

@@ -1,0 +1,54 @@
+# Compose v2.23.1 or later is required for inline configs.
+name: physicsos-api-verify
+
+services:
+  postgres:
+    image: ${PHYSICSOS_VERIFY_POSTGRES_IMAGE:-pgvector/pgvector:0.8.2-pg17-bookworm}
+    environment:
+      POSTGRES_DB: physicsos_verify
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: verify-bootstrap-only
+    configs:
+      - source: postgres-init
+        target: /docker-entrypoint-initdb.d/10-verify.sql
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # The entrypoint's temporary server only accepts Unix-socket connections.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "physicsos_verify"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  verify:
+    build:
+      context: .
+      target: verify
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PHYSICSOS_BACKEND_ENVIRONMENT: test
+      PHYSICSOS_BACKEND_DATABASE_URL: &verify-db postgresql+asyncpg://physicsos_verify:verify-only@postgres:5432/physicsos_verify
+      PHYSICSOS_TEST_POSTGRES_URL: *verify-db
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        : "$${PHYSICSOS_TEST_POSTGRES_URL:?verification database URL is required}"
+        alembic upgrade head
+        python -m pytest -q -p no:cacheprovider tests/test_postgres.py
+        unset PHYSICSOS_BACKEND_DATABASE_URL PHYSICSOS_TEST_POSTGRES_URL
+        exec python -m pytest -q -p no:cacheprovider
+
+# Keep the test containers on a private network without upstream access.
+networks:
+  default:
+    internal: true
+
+configs:
+  postgres-init:
+    content: |
+      CREATE EXTENSION vector;
+      CREATE ROLE physicsos_verify LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'verify-only';
+      ALTER DATABASE physicsos_verify OWNER TO physicsos_verify;

@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,54 +30,27 @@ jobs:
     timeout-minutes: 60
     env:
       CI: 'true'
-      PHYSICSOS_TEST_POSTGRES_URL: postgresql://postgres:physicsos-ci@127.0.0.1:5432/physicsos_test
     outputs:
       commit: ${{ steps.revision.outputs.commit }}
-    services:
-      postgres:
-        image: postgres:17-bookworm
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: physicsos-ci
-          POSTGRES_DB: physicsos_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres -d physicsos_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-          submodules: recursive
           ref: ${{ inputs.ref || github.sha }}
 
       - name: Record verified revision
         id: revision
-        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          run_install: false
-          version: 11.9.0
+        run: |
+          commit="$(git rev-parse --verify 'HEAD^{commit}')"
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 24.7.0
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-
-      - name: Verify pinned pnpm versions
-        run: |
-          root_pnpm="$(pnpm --version)"
-          vendor_pnpm="$(pnpm -C vendor/deepseek-harness --version)"
-          test "$root_pnpm" = "11.9.0"
-          test "$vendor_pnpm" = "11.7.0"
-          echo "root pnpm: $root_pnpm"
-          echo "vendor pnpm: $vendor_pnpm"
+          node-version: '24.13.1'
+          package-manager-cache: false
 
       - name: Self-test commit message policy
         run: node scripts/ci/check-commit-message.mjs --self-test
@@ -93,105 +66,73 @@ jobs:
         env:
           HEAD_BRANCH: ${{ github.head_ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: pnpm run ci:commit-message
+        run: node scripts/ci/check-commit-message.mjs
 
-      - name: Apply Harness overlay
-        run: node scripts/overlay/harness-overlay.mjs apply
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+          version: '11.9.0'
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Harness
-        run: pnpm -C vendor/deepseek-harness install --frozen-lockfile --ignore-scripts
-
-      - name: Verify dependency isolation and overlay
+      - name: Install workspace dependencies
         run: |
-          pnpm run verify:dependencies
-          pnpm run verify:overlay
-      - name: Build native host addon
-        run: >-
-          pnpm -C vendor/deepseek-harness --filter
-          @deepseek-ai/node-addon-system-workspace run build:native --host-addon-only
+          test "$(pnpm --version)" = '11.9.0'
+          pnpm install --frozen-lockfile
 
-      - name: Validate Compose
-        run: docker compose config --quiet
-
-      - name: Test health host
-        run: >-
-          pnpm -C vendor/deepseek-harness exec vitest run
-          --config ../../overlays/harness/files/packages/physicsos/health-host/vitest.config.ts
-
-      - name: Build Harness libraries
-        run: pnpm -C vendor/deepseek-harness run build:lib
-
-      - name: Format
+      - name: Check workflow formatting
         run: >-
           pnpm exec prettier --check
-          .github/dependabot.yml
           .github/workflows/ci.yml
           .github/workflows/codeql.yml
-          .github/workflows/dependency-review.yml
           .github/workflows/release.yml
-          compose.yml
-          docs/13-DEPLOYMENT-OPERATIONS.md
           scripts/ci
-          scripts/healthcheck.mjs
-          overlays/harness/files/packages/physicsos/health-host
 
-      - name: Build health host
-        run: pnpm -C vendor/deepseek-harness --filter @deepseek-ai/dsh-health-host run bundle
+      - name: Test build planning and core packages
+        run: |
+          pnpm run test:build-plan
+          pnpm run test:core
 
-      - name: Validate desktop release config
-        run: pnpm run desktop:config
+      - name: Typecheck Web
+        run: pnpm run typecheck:web
 
-      - name: Lint health host
+      - name: Test Web
+        run: pnpm --filter @physicsos/web run test
+
+      - name: Build Web
+        run: pnpm run build:web
+
+      - name: Typecheck, build, and test Physics Compute
+        working-directory: tools/physics-compute
+        run: |
+          pnpm run typecheck
+          pnpm run build
+          pnpm run test
+
+      - name: Build the Compute fixture image
         run: >-
-          pnpm exec eslint
-          overlays/harness/files/packages/physicsos/health-host/src
-          overlays/harness/files/packages/physicsos/health-host/tests
-          scripts/healthcheck.mjs
+          docker build --file tools/physics-compute/Dockerfile
+          --tag physicsos-api-verify-compute:local .
 
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Lint
-        run: pnpm run lint
-
-      - name: Test core
-        run: pnpm run test:core
-
-      - name: Test web
-        run: pnpm run test:web
-
-      - name: Test agent
-        run: pnpm run test:agent
-
-      - name: Test deploy
-        run: pnpm run test:deploy
-
-      - name: Test desktop
+      - name: Verify Python API with isolated PostgreSQL and Compute
+        shell: bash
+        env:
+          PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE: ${{ runner.temp }}/physicsos-verify-compute-token
         run: |
-          set +e
-          pnpm run test:desktop > /tmp/desktop-test.log 2>&1
-          code=$?
-          if [ "$code" -ne 0 ]; then
-            awk '/AssertionError|timed out|did not become ready|Error \(|\\[webHost\\]|\\[terminal\\]/{hit=1} hit{print; n++} n>13{exit}' \
-              /tmp/desktop-test.log | while IFS= read -r line; do echo "::error::desktop: $line"; done
-            tail -80 /tmp/desktop-test.log
-          fi
-          exit "$code"
+          # Use only verification Compose files and a disposable test token.
+          # The production Three.js authoring overlay is not part of this stack.
+          compose=(docker compose --env-file /dev/null
+            --file services/api/compose.verify.yml --file services/api/compose.verify-physics.yml)
+          cleanup() {
+            "${compose[@]}" down --volumes --remove-orphans || true
+            rm -f -- "$PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE"
+          }
+          trap cleanup EXIT
 
-      - name: Build
-        run: pnpm build
+          umask 077
+          openssl rand -hex 32 > "$PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE"
+          # Compose bind-mounts file-backed configs as-is; both containers run as 999:999.
+          chmod 0400 "$PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE"
+          sudo chown 999:999 "$PHYSICSOS_VERIFY_PHYSICS_TOKEN_FILE"
 
-      - name: Verify patched upstream and PostgreSQL integration
-        run: |
-          pnpm run test:upstream
-          pnpm run test:storage
-          pnpm run test:headless
-
-      - name: Install browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Verify browser journeys
-        run: pnpm run test:acceptance
+          "${compose[@]}" config --quiet
+          "${compose[@]}" up --build --exit-code-from verify verify

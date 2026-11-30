@@ -1,0 +1,49 @@
+《谁先落地？》 Which lands first? — a PhysicsOS film (physics.dongsiwei.com), Chalkboard style
+
+IMAGES, FOOTAGE, MODELS
+- None. No screenshots, no screen recordings, no photographs, no scans, no AI-generated images, no logo file, no 3D models.
+  The classroom wall, the boards, the frame, the tray, the clock, the chalk and every moving thing are drawn in code
+  (js/stage.js, js/chalk.js, js/app.js, js/film.js). The PhysicsOS mark on the closing board is redrawn by hand as
+  chalk lines; the product's logo file is not used.
+
+PHYSICS
+- Every motion is computed (js/physics.js), none is hand-keyed: free fall and a horizontal throw from the same
+  kinematics (y = ½ g t², x = v₀ t); a block on a rough incline (a = g (sin θ − μ cos θ), forces drawn in proportion:
+  weight 1, normal force cos θ, friction μ cos θ, with θ = 30°, μ = 0.4); the field lines of two opposite point charges
+  and a test charge released at rest on their perpendicular bisector (RK4 integration of r'' = k E); a positive charge
+  in a uniform magnetic field pointing into the board (a circle run at constant speed, anticlockwise).
+- The four phenomena on the boards correspond to experiments in PhysicsOS's own catalogue (experiment-registry.json):
+  平抛运动, 斜面运动, 多点电荷电场, 磁场中的带电粒子运动. "76 个物理实验" is the number of entries in that catalogue.
+  The chalk drawings are this film's own code: they are not the product's interface and the film does not say so.
+
+CHALK WRITING
+- Every Chinese character written on the board is stroke data (js/hz.js): a centre line and a stroke type per stroke,
+  in standard stroke order, drawn by the chalk engine. The characters 的 and 不 and the signs come with the style
+  library's Chalkboard engine; 谁 先 落 地 左 边 同 时 让 看 见 物 理 被 and ！ were written for this film. Proportions were
+  checked by eye against LXGW WenKai set behind them (check page: index.html?lab=hz); no outline was copied or traced.
+
+FONTS (SIL Open Font License 1.1; licence texts in fonts/; not in git, build.sh downloads them)
+- EMS Delight (the Latin letters and digits on the board) and EMS Casual Hand, single-stroke SVG fonts: derivatives of
+  Delius (Natalia Raices) and Covered By Your Grace (Kimberly Geswein); SVG conversion by Sheldon B. Michaels and
+  Windell H. Oskay, gitlab.com/oskay/svg-fonts. fonts/OFL-EMS.txt
+- LXGW WenKai v1.530 (© LXGW, github.com/lxgw/LxgwWenKai): the subtitle face, subset by tools/subset.py to the
+  characters the subtitles use (fonts/wenkai-sub.woff2); the full font is used only on the check page.
+  fonts/OFL-LXGWWenKai.txt
+
+VOICE
+- Edge TTS (Microsoft's online speech service), zh-CN-XiaoxiaoNeural, +4 % (a few lines slower; lines.json). Made with
+  the library's core/tts/tts_zh.py and checked with core/tts/asr_check.py (faster-whisper, MIT; Whisper models, MIT).
+  Check Microsoft's terms before using the voice commercially; `sound.py novoice` makes the same mix without it.
+
+SOUND AND MUSIC
+- No recordings and no sample libraries. sound.py computes everything else: the chalk (filtered noise shaped like a
+  stick skipping over the slate's grain), the knocks and the wood block (damped modes), the felt wipe, the sliding
+  panel, the room tone, the marimba (modal synthesis), and the nylon guitar and plucked bass (physical modelling,
+  the library's core/audio/pluck.py). The score is original: 100 BPM, A dorian turning to A major.
+
+CODE
+- The chalk engine (js/chalk.js, js/hand.js, js/r2d.js, js/stage.js, js/post.js, js/props.js, js/lab.js, part of
+  js/hz.js and of js/app.js, tools/subset.py, tools/srt.py) comes from the Chalkboard style of the Lemo-Opuscar library
+  by Lemomo (LemoLab), github.com/lemomo-ai/lemo-opuscar, MIT License: see LICENSE. Changed for this film: the clock
+  time, no glow at the chalk's front, a compositor with moving chalk bodies and their rubbed trails, single-line
+  subtitles. The render, mix and mastering tools are the library's (core/), used as they are.

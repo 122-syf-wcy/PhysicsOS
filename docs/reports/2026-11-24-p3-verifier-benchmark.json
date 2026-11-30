@@ -1,0 +1,162 @@
+{
+  "total_problems": 18,
+  "boundary_traps": 6,
+  "bare_llm": {
+    "accuracy": 0.4444,
+    "unit_consistency": 0.8889,
+    "boundary_refusal_accuracy": 0.0,
+    "hallucination_rate": 0.5556
+  },
+  "ts_engine_plus_verifier": {
+    "accuracy": 1.0,
+    "unit_consistency": 1.0,
+    "boundary_refusal_accuracy": 1.0,
+    "hallucination_rate": 0.0
+  },
+  "details": [
+    {
+      "id": "mech-01",
+      "domain": "mechanics",
+      "title": "平抛运动射程与落地速度 (h=20m, v0=10m/s, g=9.8m/s^2)",
+      "boundary_trap": false,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mech-02",
+      "domain": "mechanics",
+      "title": "粗糙斜面滑块静止判据 (theta=30°, mu=0.65)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mech-03",
+      "domain": "mechanics",
+      "title": "完全弹性碰撞双球速度 (m1=2kg, v1=6m/s, m2=4kg, v2=0)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mech-04",
+      "domain": "mechanics",
+      "title": "竖直圆周最高点临界速度 (R=0.9m, g=9.8m/s^2)",
+      "boundary_trap": false,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mech-05",
+      "domain": "mechanics",
+      "title": "弹簧振子周期 (m=0.5kg, k=200N/m)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mech-06",
+      "domain": "mechanics",
+      "title": "动摩擦刹车距离超时边界 (v0=12m/s, mu=0.3, t=6s)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-01",
+      "domain": "optics",
+      "title": "凸透镜成像 u>2f (u=30cm, f=10cm, h=4cm)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-02",
+      "domain": "optics",
+      "title": "凸透镜焦点处不成像临界 (u=10cm, f=10cm)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-03",
+      "domain": "optics",
+      "title": "凸透镜放大镜虚像 (u=5cm, f=10cm, h=4cm)",
+      "boundary_trap": false,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-04",
+      "domain": "optics",
+      "title": "全反射临界角判定 (n1=1.5, n2=1.0, theta_i=45°)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-05",
+      "domain": "optics",
+      "title": "双缝干涉条纹间距 (lambda=600nm, L=1.5m, d=0.3mm)",
+      "boundary_trap": false,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "opt-06",
+      "domain": "optics",
+      "title": "凹透镜缩小的正立虚像 (u=20cm, f=-10cm)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-01",
+      "domain": "magnetic",
+      "title": "带电粒子匀强磁场圆周半径 (m=1.67e-27kg, v=2e6m/s, q=1.6e-19C, B=0.5T)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-02",
+      "domain": "magnetic",
+      "title": "回旋周期与速度无关性 (m=9.11e-31kg, q=1.6e-19C, B=0.01T)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-03",
+      "domain": "magnetic",
+      "title": "半无限有界磁场偏转角与停留时间 (theta=30°, B=0.4T)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-04",
+      "domain": "magnetic",
+      "title": "速度选择器平衡条件 (E=2e4 V/m, B=0.05 T)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-05",
+      "domain": "magnetic",
+      "title": "零磁感应强度退化直线运动 (B=0T, v0=10m/s)",
+      "boundary_trap": true,
+      "bare_llm_pass": false,
+      "engine_verifier_pass": true
+    },
+    {
+      "id": "mag-06",
+      "domain": "magnetic",
+      "title": "洛伦兹力不做功守恒检验 (v_initial=5e5m/s, B=0.2T)",
+      "boundary_trap": false,
+      "bare_llm_pass": true,
+      "engine_verifier_pass": true
+    }
+  ]
+}

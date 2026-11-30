@@ -1,0 +1,2985 @@
+/* Physics Lab workspace shell.
+
+   Geometry: the cover fills the conversation column (100% of the Harness
+   surface, no page scroll of its own). Inside, Scene / Canvas / Inspector are
+   fixed-flex tracks and every panel scrolls internally. */
+
+.cover {
+  --lab-panel-border: color-mix(in srgb, var(--dsw-alias-border-l2) 84%, var(--dsw-alias-bg-base));
+  --lab-panel-shadow: 0 2px 8px -4px color-mix(in srgb, var(--dsw-alias-label-primary) 14%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-module-platform);
+  container-type: inline-size;
+  container-name: physics-lab;
+}
+@media screen {
+  .cover[data-physicsos-domain='unsupported'] { background-color: var(--workspace-water-wash, var(--dsw-alias-bg-module-platform)); }
+}
+
+/* ---------- Toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex: none;
+  min-height: 58px;
+  max-height: 45%;
+  padding: 10px 14px;
+  overflow: auto;
+  border: 1px solid var(--lab-panel-border);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--lab-panel-shadow);
+}
+
+.sceneIdentity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 6px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+/* Scene name doubles as the experiment-switch affordance. */
+.titleClickable {
+  cursor: pointer;
+}
+
+.titleClickable:hover {
+  color: var(--dsw-alias-button-info-fill);
+}
+
+/* Keyboard/AT path for the switch: a real button beside the heading. */
+.titleSwitch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: pointer;
+}
+
+.titleSwitch:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.saveState {
+  grid-column: 1 / -1;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The way out to the chooser: the first thing a reader looks for. */
+.crumb {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: -2px 0 0 -6px;
+  padding: 3px 8px 3px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--physics-ink-muted, var(--dsw-alias-label-secondary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 18px;
+  cursor: pointer;
+  transition:
+    color var(--physics-motion-fast) var(--physics-ease),
+    background-color var(--physics-motion-fast) var(--physics-ease);
+}
+
+.crumb:hover {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.crumbTrail {
+  margin-left: 3px;
+  font-weight: 400;
+  opacity: 0.72;
+}
+
+.toolGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.playbackTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.tool,
+.primary,
+.secondary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tool {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.tool:disabled {
+  color: var(--physics-ink-muted);
+  cursor: not-allowed;
+}
+
+.toolIcon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.inspectorToggle,
+.inspectorClose,
+.inspectorBackdrop,
+.sceneToggle,
+.sceneClose,
+.sceneBackdrop {
+  display: none;
+}
+
+.primary {
+  border: 1px solid transparent;
+  background: var(--dsw-alias-button-info-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--dsw-alias-button-info-hover);
+}
+
+.secondary {
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-button-elevated-fill);
+  color: var(--dsw-alias-label-primary);
+}
+
+.secondary:hover {
+  background: var(--dsw-alias-button-floating-hover);
+}
+
+.ghost {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.ghost:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.toolActive {
+  border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 25%, transparent);
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tool:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.ghost:focus-visible,
+.treeRow:focus-visible,
+.eye:focus-visible,
+.tab:focus-visible,
+.transport:focus-visible,
+.rate:focus-visible,
+.track:focus-visible,
+.titleSwitch:focus-visible,
+.inspectorTab:focus-visible,
+.select:focus-visible,
+.agentDock:focus-visible {
+  outline: 2px solid var(--physicsos-focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Body ---------- */
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 264px;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+.scenePanel,
+.inspectorPanel {
+  min-width: 0;
+}
+
+/* Focus mode: the side tracks unmount, so the grid collapses to the stage
+   column — the canvas, timeline and data strip keep the whole width. */
+.body.bodyFocused {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--lab-panel-border);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--lab-panel-shadow);
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  min-height: 44px;
+  padding: 4px 10px 4px 14px;
+  border-bottom: 1px solid var(--lab-panel-border);
+  background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 48%, var(--dsw-alias-bg-base));
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.canvas {
+  flex: 1 0 260px;
+  min-height: 260px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px 14px 0 0;
+  border-bottom: 0;
+  background: var(--dsw-alias-bg-base);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--dsw-alias-bg-base);
+  /* The section remounts per experiment (keyed on the scene), so this fade
+     only runs on an experiment switch, not on parameter edits. */
+  animation: canvasIn 0.24s ease-out;
+}
+
+/* Static benches have no transport row to finish the canvas frame. */
+.stage:not(:has(.timeline)) .canvas {
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+}
+
+@keyframes canvasIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    animation: none;
+  }
+}
+
+/* ---------- Scene tree ---------- */
+
+.tree,
+.treeChildren,
+.fields {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treeChildren {
+  margin-left: 12px;
+  padding-left: 8px;
+  border-left: 1px solid var(--dsw-alias-border-l1);
+}
+
+.treeRowWrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.treeRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.treeSelected,
+.treeSelected:hover {
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.treeGroup {
+  margin-top: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 600;
+}
+
+/* A folded group turns its chevron sideways — the glyph reads open vs
+   collapsed at a glance. */
+.treeCollapsed .treeIcon svg {
+  transform: rotate(-90deg);
+}
+
+.treeIcon {
+  flex: none;
+  display: inline-flex;
+  color: var(--dsw-alias-label-caption);
+}
+
+.treeSelected .treeIcon {
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.treeLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.treeValue {
+  flex: 0 1 auto;
+  max-width: 50%;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.eye {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-caption);
+  cursor: pointer;
+}
+
+.eye:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.eyeOn {
+  color: var(--physics-accent);
+}
+
+.checkbox {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 4px;
+  background: var(--dsw-alias-bg-base);
+  color: transparent;
+}
+
+.checkboxOn {
+  border-color: var(--dsw-alias-button-info-fill);
+  background: var(--dsw-alias-button-info-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+/* ---------- Inspector ---------- */
+
+/* Segmented 属性/读数/校验 tabs keep the selected inspector view distinct. */
+.inspectorTabBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  margin: 0 0 8px;
+  padding: 3px;
+  border: 1px solid var(--lab-panel-border);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.inspectorTab {
+  position: relative;
+  flex: 1;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.inspectorTab:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.inspectorTabActive {
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-button-info-fill);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+}
+
+.inspectorTabActive::after {
+  content: none;
+}
+
+.sectionLabel {
+  margin: 16px 4px 7px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sectionLabel:first-child {
+  margin-top: 2px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 6px 4px;
+}
+
+.fieldLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.fieldSymbol {
+  color: var(--dsw-alias-label-caption);
+  font-style: italic;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 36px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 35%, var(--dsw-alias-bg-base));
+  overflow: hidden;
+}
+
+.quantity:focus-within {
+  border-color: var(--physicsos-focus);
+  outline: 2px solid color-mix(in srgb, var(--physicsos-focus) 16%, transparent);
+}
+
+.quantityInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quantityInput:focus {
+  outline: none;
+}
+
+.quantityUnit {
+  flex: none;
+  padding: 0 8px;
+  border-left: 1px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 34px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.select {
+  /* Layout only — the GlassSelect button draws its own glass material. */
+  width: 100%;
+  height: 34px;
+}
+
+/* Derived rows are read-only by construction: no input chrome, muted ink. */
+.derived {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.derivedName {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.derivedValue {
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.derivedUnit {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+/* A magnitude with its vector folded beneath it: one fact, two readings. */
+.derivedReading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.derivedComponents {
+  color: var(--dsw-alias-label-caption);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.readonlyNote {
+  margin: 6px 4px 0;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* ---------- Timeline ---------- */
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 0 0 14px 14px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.transport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 7px;
+  background: var(--dsw-alias-button-elevated-fill);
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+
+.transport:hover {
+  background: var(--dsw-alias-button-floating-hover);
+}
+
+.transportPrimary {
+  border-color: transparent;
+  background: var(--dsw-alias-button-info-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.transportPrimary:hover {
+  background: var(--dsw-alias-button-info-hover);
+}
+
+.clock {
+  flex: none;
+  min-width: 46px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clockEnd {
+  text-align: right;
+}
+
+.trackWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.track {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.track::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--physics-accent) 0 var(--timeline-progress),
+    var(--physics-accent-soft) var(--timeline-progress) 100%
+  );
+}
+
+.track::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--physics-accent-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--physics-accent-strong) 36%, transparent);
+}
+
+.track::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--physics-accent-soft);
+}
+
+.track::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--physics-accent);
+}
+
+.track::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--physics-accent-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--physics-accent-strong) 36%, transparent);
+}
+
+.track:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.rate {
+  /* Layout only — GlassSelect owns the material; the compact width keeps the
+     playback row from reflowing. */
+  flex: none;
+  min-width: 62px;
+  height: 30px;
+}
+
+/* ---------- Bottom data panel ---------- */
+
+.dataPanel {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  margin-top: 12px;
+  border: 1px solid var(--lab-panel-border);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--lab-panel-shadow);
+  overflow: hidden;
+}
+
+.dataPanelOpen {
+  height: clamp(260px, 30svh, 280px);
+}
+
+.dataHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--dsw-alias-bg-module-platform) 35%, var(--dsw-alias-bg-base));
+}
+
+.dataPanelOpen .dataHead {
+  border-bottom-color: var(--dsw-alias-border-l2);
+}
+
+.tab {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.tabActive {
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-button-info-fill);
+  font-weight: 600;
+}
+
+.dataSpacer {
+  flex: 1;
+}
+
+.dataBody {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.dataStub {
+  margin: 0;
+  color: var(--dsw-alias-label-caption);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.chartRow {
+  display: grid;
+  /* Auto-fit rather than a fixed 3: a projectile publishes four series, and a
+     fixed column count wrapped the fourth chart out of the panel's height. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.chartCard {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.chartTitle {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.chartCard svg { display: block; max-width: 100%; height: auto; }
+@container workbench-panel (max-width: 480px) {
+  .chartRow { grid-template-columns: minmax(0, 1fr); }
+  .chartCard { max-width: 100%; }
+}
+
+/* Experiment summary cards (要点 tab): the structured per-template metadata —
+   core model, parameters, feedback and errors — rendered like the reference
+   lab's summary grid, four cards in a responsive row. */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+
+.summaryCard {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.summaryHeading {
+  margin: 0 0 6px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.summaryCore {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.summaryList {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.summaryList li + li {
+  margin-top: 2px;
+}
+
+.summaryTextbook {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 实验指南 overlay lists. */
+.guideSteps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.guideSteps li + li {
+  margin-top: 6px;
+}
+
+.guideList {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.guideList li + li {
+  margin-top: 4px;
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.dataTable th {
+  position: sticky;
+  top: 0;
+  padding: 7px 10px;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 500;
+}
+
+.dataTable td {
+  padding: 7px 10px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-primary);
+}
+
+/* The highlighted row tracks the playhead the same way the chart cursor does —
+   same highlight token, lighter wash so the numbers stay readable. */
+.dataRowCurrent td {
+  background: color-mix(in srgb, var(--physics-highlight) 12%, transparent);
+}
+
+.verifiedState {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--physics-verification-ok) 20%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--physics-verification-ok) 6%, transparent);
+  color: color-mix(in srgb, var(--physics-verification-ok) 72%, var(--dsw-alias-label-primary));
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.readOnlyField {
+  display: grid;
+  gap: 4px;
+  padding: 5px 4px;
+}
+
+.readOnlyValue {
+  min-height: 28px;
+  padding: 5px 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 7px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.verificationLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 4px 0;
+  color: var(--physics-ink-ok);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.formulaList,
+.eventList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formulaList li,
+.eventList li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.formulaList code {
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  overflow-wrap: anywhere;
+}
+
+.formulaList output,
+.eventList span {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Free-build diagnostics ---------- */
+
+/* A circuit that does not solve yet is a step in building one, not a dead end:
+   the reason sits above the schematic, which keeps drawing the wiring. */
+.buildDiagnostic {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.emptyRuntime {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  color: var(--dsw-alias-label-primary);
+  text-align: center;
+}
+
+.emptyRuntime span {
+  max-width: 42em;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* ---------- Agent drawer ---------- */
+
+.agentDock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 9px;
+  background: var(--dsw-alias-button-elevated-fill);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.agentDock:hover {
+  background: var(--dsw-alias-button-floating-hover);
+}
+
+.agentDrawer {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  width: 356px;
+  max-width: calc(100% - 24px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--physics-glass-shadow);
+  overflow: hidden;
+}
+
+.agentBody {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.agentComposer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base);
+}
+
+.agentInput {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-surface, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 30px;
+}
+
+.agentInput::placeholder {
+  color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));
+}
+
+.agentInput:focus {
+  outline: none;
+  border-color: var(--dsw-alias-button-info-fill);
+}
+
+.agentComposer .tool:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- Question stub ---------- */
+
+.stub {
+  margin: auto;
+  max-width: 28em;
+  text-align: center;
+}
+
+.stubTitle {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.stubBody {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1560px) {
+  .body {
+    grid-template-columns: 184px minmax(0, 1fr) 248px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .body {
+    position: relative;
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .inspectorPanel {
+    display: none;
+  }
+
+  .inspectorToggle {
+    display: inline-flex;
+  }
+
+  .inspectorPanelOpen {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 9;
+    display: flex;
+    width: min(320px, calc(100% - 44px));
+    box-shadow: var(--physics-glass-shadow);
+    animation: inspector-enter var(--physics-motion-base) var(--physics-ease);
+  }
+
+  .inspectorBackdropOpen {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--dsw-alias-bg-base) 54%, transparent);
+    cursor: default;
+  }
+
+  .inspectorClose {
+    display: inline-flex;
+  }
+}
+
+@container physics-lab (max-width: 1080px) {
+  .body {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* At conversation-embed widths the canvas is the lesson: both side tracks
+     become on-demand drawers instead of fixed columns that starve the stage. */
+  .scenePanel,
+  .inspectorPanel {
+    display: none;
+  }
+
+  .inspectorToggle,
+  .inspectorClose,
+  .sceneToggle,
+  .sceneClose {
+    display: inline-flex;
+  }
+
+  /* Drawer widths own dismissal through the close button; the track chevron
+     would fold nothing because there is no track to give back. */
+  .panelCollapse {
+    display: none;
+  }
+
+  .inspectorPanelOpen {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 9;
+    display: flex;
+    width: min(320px, calc(100% - 44px));
+    box-shadow: var(--physics-glass-shadow);
+    animation: inspector-enter var(--physics-motion-base) var(--physics-ease);
+  }
+
+  .scenePanelOpen {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 9;
+    display: flex;
+    width: min(300px, calc(100% - 36px));
+    box-shadow: var(--physics-glass-shadow);
+    animation: none;
+  }
+
+  .inspectorBackdropOpen,
+  .sceneBackdropOpen {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--dsw-alias-bg-base) 54%, transparent);
+    cursor: default;
+  }
+
+  /* One compact toolbar row: every control keeps its icon and drops the
+     label; the glyphs alone carry the affordance at this width. */
+  .toolbar {
+    min-height: 0;
+    padding: 8px 10px;
+    gap: 6px 10px;
+  }
+
+  .title {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  /* Subtitle line folds away so the identity block stays a single row. */
+  .saveState {
+    display: none;
+  }
+
+  .toolbar .primary,
+  .toolbar .secondary,
+  .toolbar .ghost,
+  .toolbar .tool {
+    min-height: 30px;
+    padding: 4px 6px;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .toolbar .toolIcon {
+    width: 30px;
+    padding: 4px 0;
+  }
+
+  .playbackTools {
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .agentDock {
+    height: 30px;
+    padding: 0 8px 0 6px;
+    gap: 3px;
+    font-size: 0;
+  }
+
+  .agentDockMascot {
+    margin-left: -2px;
+  }
+
+  /* Drawer widths dock the agent under the stage instead of over it: the
+     canvas and chart keep separate rows while the thread scrolls below. */
+  .cover[data-agent-open='true'] .body {
+    grid-template-rows: minmax(0, 1fr) min(320px, 42%);
+  }
+
+  .cover[data-agent-open='true'] .agentDrawer {
+    position: static;
+    z-index: auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    box-shadow: none;
+  }
+
+  .dataPanelOpen {
+    height: clamp(260px, 30svh, 280px);
+  }
+
+  .dataBody {
+    padding: 8px;
+  }
+
+  .chartRow {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  }
+
+  .chartCard {
+    padding: 8px;
+  }
+}
+
+@container physics-lab (max-width: 760px) {
+  .sceneIdentity {
+    flex-basis: 100%;
+  }
+
+  .toolGroup {
+    justify-content: flex-start;
+  }
+}
+
+/* Track widths only: a collapsed panel returns its grid column to the stage
+   and its toolbar toggle resurfaces as the restore affordance. Inside drawer
+   widths these flags stay inert — the drawer state owns visibility there. */
+@container physics-lab (min-width: 1081px) {
+  .cover[data-scene-collapsed='true'] .scenePanel,
+  .cover[data-inspector-collapsed='true'] .inspectorPanel {
+    display: none;
+  }
+
+  .cover[data-scene-collapsed='true'] .body {
+    grid-template-columns: minmax(0, 1fr) 264px;
+  }
+
+  .cover[data-inspector-collapsed='true'] .body {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .cover[data-scene-collapsed='true'][data-inspector-collapsed='true'] .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover[data-scene-collapsed='true'] .sceneToggle,
+  .cover[data-scene-drawer-open='true'] .sceneToggle,
+  .cover[data-inspector-collapsed='true'] .inspectorToggle,
+  .cover[data-inspector-drawer-open='true'] .inspectorToggle {
+    display: inline-flex;
+  }
+
+  /* Docked agent: the drawer trades its overlay for the inspector's grid
+     track, so the canvas keeps its full width minus a fixed rail. */
+  .cover[data-agent-open='true'] .agentDrawer {
+    position: static;
+    z-index: auto;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    box-shadow: none;
+  }
+
+  .cover[data-agent-open='true'] .body {
+    grid-template-columns: 200px minmax(0, 1fr) 356px;
+  }
+
+  .cover[data-agent-open='true'][data-scene-collapsed='true'] .body,
+  .cover[data-agent-open='true'] .body.bodyFocused {
+    grid-template-columns: minmax(0, 1fr) 356px;
+  }
+}
+
+@container physics-lab (max-width: 520px) {
+  .toolbar {
+    gap: 8px 6px;
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .title {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .toolGroup {
+    gap: 5px;
+    width: 100%;
+  }
+
+  .timeline {
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .canvas {
+    flex-basis: 220px;
+    min-height: 220px;
+  }
+
+  .clock {
+    font-size: 11px;
+  }
+
+  .clockEnd {
+    margin-left: auto;
+  }
+
+  .trackWrap {
+    order: 2;
+    flex-basis: 100%;
+    min-height: 28px;
+  }
+
+  /* Preserve the canvas, wrapped transport and scrollable graph as separate
+     rows even when the phone needs to scroll the stage. */
+  .dataPanel,
+  .cover[data-agent-open='true'] .dataPanel {
+    position: static;
+    margin-top: 0;
+  }
+
+  .chartRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+}
+
+@media (max-width: 520px) {
+  .cover {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .body {
+    gap: 8px;
+  }
+
+  .dataPanel {
+    margin-top: 8px;
+  }
+}
+
+@keyframes inspector-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inspectorPanelOpen {
+    animation: none;
+  }
+}
+
+
+/* ==========================================================================
+   Workspace motion
+   ==========================================================================
+
+   Entrance: the shell assembles around the canvas — toolbar settles from
+   above, the scene tree slides in from the left, the inspector from the right,
+   the canvas breathes in at the centre, transport and data rise from below.
+   One choreography, ~500ms, then still. Physics time is never animated by CSS;
+   only chrome moves. */
+
+@keyframes lab-settle-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lab-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lab-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lab-breathe-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lab-rise-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lab-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.02);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toolbar {
+  animation: lab-settle-down 360ms var(--physics-ease-emphasized) both;
+}
+
+.scenePanel {
+  animation: lab-slide-left 440ms var(--physics-ease-emphasized) both;
+  animation-delay: 60ms;
+}
+
+.canvas {
+  animation: lab-breathe-in 520ms var(--physics-ease-emphasized) both;
+  animation-delay: 90ms;
+}
+
+.inspectorPanel {
+  animation: lab-slide-right 440ms var(--physics-ease-emphasized) both;
+  animation-delay: 120ms;
+}
+
+.timeline {
+  animation: lab-rise-up 420ms var(--physics-ease-emphasized) both;
+  animation-delay: 170ms;
+}
+
+.dataPanel {
+  animation: lab-rise-up 420ms var(--physics-ease-emphasized) both;
+  animation-delay: 220ms;
+}
+
+.agentDock {
+  animation: lab-pop-in 520ms var(--physics-ease-emphasized) both;
+  animation-delay: 420ms;
+}
+
+/* Running state uses the same semantic action colour in the transport,
+   clock and canvas border. */
+
+.primaryRunning {
+  background: var(--dsw-alias-button-info-fill);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-button-info-fill) 18%, transparent);
+}
+
+.primaryRunning svg {
+  animation: lab-run-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes lab-run-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.cover[data-physicsos-running='true'] .canvas {
+  border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 45%, var(--dsw-alias-border-l2));
+  transition: border-color 220ms var(--physics-ease), box-shadow 220ms var(--physics-ease);
+}
+
+.cover[data-physicsos-running='true'] .clock:first-of-type {
+  color: var(--dsw-alias-button-info-fill);
+  font-weight: 600;
+}
+
+.cover[data-physicsos-running='true'] .transportPrimary {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-button-info-fill) 14%, transparent);
+}
+
+.cover[data-physicsos-running='true'] .track::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--physics-accent-strong) 36%, transparent),
+    0 0 0 5px rgba(66, 121, 200, 0.16);
+}
+
+.clock,
+.transportPrimary,
+.track::-webkit-slider-thumb {
+  transition: color 200ms var(--physics-ease), box-shadow 220ms var(--physics-ease);
+}
+
+/* Buttons and rows answer the hand: a quick press-down, a quick lift. */
+.tool,
+.primary,
+.secondary,
+.ghost,
+.transport,
+.tab {
+  transition:
+    background-color var(--physics-motion-fast) var(--physics-ease),
+    color var(--physics-motion-fast) var(--physics-ease),
+    box-shadow var(--physics-motion-base) var(--physics-ease),
+    transform var(--physics-motion-fast) var(--physics-ease);
+}
+
+.tool:active:not(:disabled),
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled),
+.ghost:active:not(:disabled),
+.transport:active {
+  transform: scale(0.96);
+}
+
+/* Verification rows tick in one after another when the list (re)appears. */
+.verificationItem {
+  animation: lab-rise-up 320ms var(--physics-ease-emphasized) both;
+  animation-delay: calc(var(--physics-row-index, 0) * 45ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar,
+  .scenePanel,
+  .canvas,
+  .inspectorPanel,
+  .timeline,
+  .dataPanel,
+  .agentDock,
+  .verificationItem,
+  .primaryRunning svg {
+    animation: none;
+  }
+
+  .tool:active:not(:disabled),
+  .primary:active:not(:disabled),
+  .secondary:active:not(:disabled),
+  .ghost:active:not(:disabled),
+  .transport:active {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Unified PhysicsWorkspace parts
+   ========================================================================== */
+
+/* ---------- editable quantity ---------- */
+
+/* An invalid draft is shown, never dispatched: a half-typed number must not
+   become a scene command. */
+.quantityInvalid {
+  border-color: var(--physics-verification-error);
+  background: rgba(194, 65, 58, 0.06);
+}
+
+/* ---------- verification ---------- */
+
+.verificationList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verificationItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 4px;
+  border-bottom: 1px dashed rgba(148, 173, 199, 0.26);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.verificationMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.verification_passed {
+  background: var(--physics-verification-ok);
+}
+
+.verification_warning {
+  background: var(--physics-verification-warning);
+}
+
+.verification_failed {
+  background: var(--physics-verification-error);
+}
+
+.verificationLabel {
+  flex: 1;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+}
+
+.verificationStatus {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* The folded structural-precondition row sits under the physical laws in a
+   quieter tone: it is bookkeeping the student can trust, not a law to learn. */
+.verificationStructure {
+  margin-top: 4px;
+  border-top: 1px solid rgba(148, 173, 199, 0.32);
+  border-bottom: none;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.verificationStructure .verificationLabel {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.verificationCount {
+  margin-left: 6px;
+  color: var(--dsw-alias-label-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.verificationStructureDetail {
+  padding-left: 22px;
+  border-bottom: none;
+}
+
+.verifiedStateFailed {
+  color: var(--physics-verification-error);
+  border-color: color-mix(in srgb, var(--physics-verification-error) 24%, transparent);
+  background: color-mix(in srgb, var(--physics-verification-error) 6%, transparent);
+}
+
+.verifiedState[data-status='warning'] {
+  color: var(--dsw-alias-state-warn-label);
+  border-color: color-mix(in srgb, var(--physics-verification-warning) 24%, transparent);
+  background: color-mix(in srgb, var(--physics-verification-warning) 7%, transparent);
+}
+
+.recognizedList {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.recognizedList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 3px;
+  border-bottom: 1px dashed rgba(148, 173, 199, 0.26);
+}
+
+.recognizedList dt {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.recognizedList dd {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- charts ---------- */
+
+/* A chart is a measurement, not decoration: named axes, a zero line when the
+   data crosses it, and a cursor locked to the scene clock. */
+.chartLine,
+.chartZero,
+.chartCursor {
+  stroke: color-mix(in srgb, var(--physics-chart-color) 65%, var(--dsw-alias-label-primary));
+}
+
+.chartAxis {
+  stroke: var(--dsw-alias-label-tertiary);
+  stroke-width: 1;
+}
+
+.chartZero {
+  --physics-chart-color: var(--physics-measurement-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chartTick,
+.chartAxisLabel {
+  fill: var(--dsw-alias-label-secondary);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartAxisLabel {
+  font-style: italic;
+}
+
+.chartLine {
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chartRole_velocity {
+  --physics-chart-color: var(--physics-vector-velocity);
+}
+
+.chartRole_velocity-component {
+  --physics-chart-color: var(--physics-vector-velocity-soft);
+}
+
+.chartRole_force,
+.chartRole_normal,
+.chartRole_net-force {
+  --physics-chart-color: var(--physics-vector-force);
+}
+
+.chartRole_acceleration {
+  --physics-chart-color: var(--physics-vector-acceleration);
+}
+
+.chartRole_gravity {
+  --physics-chart-color: var(--physics-vector-gravity);
+}
+
+.chartRole_friction {
+  --physics-chart-color: var(--physics-vector-friction);
+}
+
+.chartRole_trajectory {
+  --physics-chart-color: var(--physics-trajectory);
+}
+
+.chartRole_field {
+  --physics-chart-color: var(--physics-field);
+}
+
+.chartRole_measurement,
+.chartRole_neutral {
+  --physics-chart-color: var(--physics-measurement);
+}
+
+.chartCursor {
+  --physics-chart-color: var(--physics-highlight);
+  stroke-width: 1.2;
+}
+
+/* The plot viewBox is 232x96; aspect-ratio keeps the box at that proportion so
+   the curve fills the card instead of letterboxing with empty side bands. */
+.chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 232 / 96;
+}
+
+/* ---------- derivation ---------- */
+
+.derivationList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.derivationStep {
+  display: flex;
+  gap: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(148, 173, 199, 0.24);
+}
+
+.derivationStep:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.derivationIndex {
+  flex: none;
+  width: 22px;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+.derivationBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.derivationTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.derivationFormula {
+  color: var(--physics-vector-force);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.derivationDetail {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 17px;
+}
+
+.derivationResult {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+/* ---------- events ---------- */
+
+.eventRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eventRow:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.eventRow .eventMark {
+  background: color-mix(in srgb, var(--physics-event-color) 65%, var(--dsw-alias-label-primary));
+}
+
+.eventRow .eventLabel {
+  color: var(--dsw-alias-label-primary);
+}
+
+.eventMark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  --physics-event-color: var(--physics-measurement);
+  background: var(--physics-event-color);
+}
+
+.eventMark_launch {
+  --physics-event-color: var(--physics-keypoint-launch);
+  background: var(--physics-event-color);
+}
+
+.eventMark_apex {
+  --physics-event-color: var(--physics-keypoint-apex);
+  background: var(--physics-event-color);
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.eventMark_impact {
+  --physics-event-color: var(--physics-keypoint-impact);
+  background: var(--physics-event-color);
+  border-radius: 1px;
+}
+
+.eventMark_enter {
+  --physics-event-color: var(--physics-field);
+  background: var(--physics-event-color);
+}
+
+.eventMark_exit {
+  --physics-event-color: var(--physics-trajectory);
+  background: var(--physics-event-color);
+}
+
+.eventMark_plate-impact {
+  --physics-event-color: var(--physics-keypoint-impact);
+  background: var(--physics-event-color);
+  border-radius: 1px;
+}
+
+.eventMark_generic {
+  --physics-event-color: var(--physics-measurement);
+  background: var(--physics-event-color);
+}
+
+.eventLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.eventRow .eventTime {
+  flex: none;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- timeline markers ---------- */
+
+/* The scrubber keeps its own hit area; markers sit above it and are the only
+   pointer targets inside the layer, so dragging the range still works. */
+.markerLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.22);
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateX(-50%);
+  transition: transform var(--physics-motion-fast) var(--physics-ease);
+}
+
+.marker:hover {
+  transform: translateX(-50%) scale(1.22);
+}
+
+.marker:focus-visible {
+  outline: 2px solid var(--physicsos-focus);
+  outline-offset: 1px;
+}
+
+/* ---------- experimental branch ---------- */
+
+/* Provenance, not a git UI: the student needs to know they left the question's
+   conditions and how to get back, nothing more. */
+.branchBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  min-height: 24px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--physics-verification-warning) 24%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--physics-verification-warning) 7%, transparent);
+  color: var(--physics-vector-acceleration);
+  font-size: 11px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.branchOrigin {
+  min-width: 0;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.branchRestore {
+  height: 18px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.16);
+  color: var(--physics-vector-acceleration);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background var(--physics-motion-fast) var(--physics-ease);
+}
+
+.branchRestore:hover {
+  background: rgba(217, 119, 6, 0.26);
+}
+
+/* ---------- agent drawer: structured analysis card ---------- */
+
+.agentEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 10px;
+  text-align: center;
+}
+
+.agentEmptyIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(225, 239, 255, 0.72);
+  color: var(--physics-ink-link);
+}
+
+/* The tutor has a face: the mascot in its thinking pose fronts every empty
+   state of the drawer, so "ask me something" reads as an invitation. */
+.agentMascot {
+  margin: 4px 0 -2px;
+}
+
+/* Dock button: mascot head as the avatar, spark as the AI cue. */
+.agentDockMascot {
+  margin: 0 -2px 0 -6px;
+  transform: translateY(1px);
+}
+
+.agentDockSpark {
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.agentDock {
+  height: 36px;
+  padding: 0 14px 0 8px;
+  gap: 5px;
+  transition:
+    box-shadow 220ms var(--physics-ease-emphasized),
+    transform 220ms var(--physics-ease-emphasized),
+    background-color var(--physics-motion-fast) var(--physics-ease);
+}
+
+.agentDock:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 35%, var(--dsw-alias-border-l2));
+}
+
+/* Drawer slides in from the right, its cards rise one after another. */
+.agentDrawer {
+  animation: lab-slide-right 360ms var(--physics-ease-emphasized) both;
+}
+
+.agentCard {
+  animation: lab-rise-up 360ms var(--physics-ease-emphasized) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agentDrawer,
+  .agentCard {
+    animation: none;
+  }
+
+  .agentDock:hover {
+    transform: none;
+  }
+}
+
+.agentIntro {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.agentUnknown {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* Each turn is a structured analysis card: 问题 → 分析 → 依据 → 操作. */
+.agentCard {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.agentCardLabel {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.agentCardQuestion {
+  margin-bottom: 10px;
+}
+
+.agentCardQuestion p {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.agentCardAnalysis {
+  margin-bottom: 10px;
+}
+
+.agentCardAnalysis p + p {
+  margin-top: 4px;
+}
+
+.agentParagraph {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+/* Citation chips: kind-specific colours make the provenance visible. */
+.agentCardSources {
+  margin-bottom: 10px;
+}
+
+.agentChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.agentChip {
+  padding: 1px 7px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.agentChip[data-kind='scene'] {
+  border-color: rgba(148, 173, 199, 0.36);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.agentChip[data-kind='simulation'] {
+  border-color: rgba(66, 121, 200, 0.28);
+  color: var(--dsw-alias-label-primary-bluish);
+}
+
+.agentChip[data-kind='verification'] {
+  border-color: rgba(47, 158, 90, 0.32);
+  color: color-mix(in srgb, var(--physics-verification-ok) 50%, var(--dsw-alias-label-primary));
+}
+
+.agentChip[data-kind='question'] {
+  border-color: rgba(217, 119, 6, 0.28);
+  color: color-mix(in srgb, var(--physics-vector-acceleration) 50%, var(--dsw-alias-label-primary));
+}
+
+/* Action buttons: re-triggerable tool calls. */
+.agentCardActions {
+  margin-bottom: 4px;
+}
+
+.agentActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agentAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--physics-motion-fast) var(--physics-ease),
+    border-color var(--physics-motion-fast) var(--physics-ease);
+}
+
+.agentAction:hover {
+  border-color: rgba(66, 121, 200, 0.36);
+  background: var(--dsw-alias-state-business-tertiary);
+}
+
+.agentAction:focus-visible {
+  outline: 2px solid var(--physicsos-focus);
+  outline-offset: 2px;
+}
+
+.agentAction_physics_ui_highlight {
+  border-color: rgba(217, 119, 6, 0.22);
+  color: color-mix(in srgb, var(--physics-vector-acceleration) 50%, var(--dsw-alias-label-primary));
+}
+
+.agentAction_physics_ui_highlight:hover {
+  border-color: rgba(217, 119, 6, 0.4);
+  background: rgba(217, 119, 6, 0.08);
+}
+
+.agentAction_physics_scene_setParameter {
+  border-color: rgba(66, 121, 200, 0.22);
+  color: var(--dsw-alias-label-primary-bluish);
+}
+
+.agentAction_physics_scene_setParameter:hover {
+  border-color: rgba(66, 121, 200, 0.4);
+  background: var(--dsw-alias-state-business-tertiary);
+}
+
+.agentEffects {
+  margin: 8px 0 0;
+  padding-left: 16px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.agentEffects li[data-ok='false'] {
+  color: color-mix(in srgb, var(--physics-verification-warning) 50%, var(--dsw-alias-label-primary));
+}
+
+.agentSuggestions {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.agentSuggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--physics-motion-fast) var(--physics-ease);
+}
+
+.agentSuggestion:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* ----------------------------------------------------------- tutor mode -- */
+
+.agentModeTabs {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  margin-right: 6px;
+  padding: 2px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+}
+
+.agentModeTab {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.agentModeTabActive {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.tutorTopic {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--physics-accent-strong) 50%, var(--dsw-alias-label-primary));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.tutorObserveList {
+  margin: 0;
+  padding: 0 0 0 2px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorHint {
+  padding: 8px 10px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.tutorAnswer {
+  padding: 8px 10px;
+  border: 1px solid rgba(5, 150, 105, 0.3);
+  border-radius: 9px;
+  background: rgba(5, 150, 105, 0.06);
+}
+
+.tutorAnswer .agentChip[data-status='failed'] {
+  border-color: rgba(217, 119, 6, 0.4);
+  color: color-mix(in srgb, #b45309 50%, var(--dsw-alias-label-primary));
+}
+
+.tutorControls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* -------------------------------------------------- lab self-checks (自测) -- */
+
+.quizKnowledgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.quizItem {
+  margin-bottom: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.quizPrompt {
+  margin: 0 0 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.quizOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quizOption {
+  padding: 6px 10px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quizOption:hover:enabled {
+  border-color: rgba(66, 121, 200, 0.36);
+  color: var(--dsw-alias-label-primary);
+}
+
+.quizOption:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.quizOptionCorrect {
+  border-color: currentColor;
+  background: rgba(5, 150, 105, 0.08);
+  color: color-mix(in srgb, #047857 50%, var(--dsw-alias-label-primary));
+}
+
+.quizOptionWrong {
+  border-color: currentColor;
+  background: rgba(217, 119, 6, 0.08);
+  color: color-mix(in srgb, #b45309 50%, var(--dsw-alias-label-primary));
+}
+
+.quizOptionReveal {
+  border-color: currentColor;
+  color: color-mix(in srgb, #047857 50%, var(--dsw-alias-label-primary));
+}
+
+.quizTakeaway {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 8px;
+  color: color-mix(in srgb, #047857 50%, var(--dsw-alias-label-primary));
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.quizDiagnosis {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.06);
+}
+
+.quizBadge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 600;
+  background: rgba(217, 119, 6, 0.16);
+  color: color-mix(in srgb, #b45309 50%, var(--dsw-alias-label-primary));
+}
+
+.quizBadge[data-mistake='concept'] {
+  background: rgba(219, 39, 119, 0.12);
+  color: color-mix(in srgb, #be185d 50%, var(--dsw-alias-label-primary));
+}
+
+.quizBadge[data-mistake='direction'] {
+  background: rgba(37, 99, 235, 0.12);
+  color: color-mix(in srgb, #1d4ed8 50%, var(--dsw-alias-label-primary));
+}
+
+.quizBadge[data-mistake='modeling'] {
+  background: rgba(5, 150, 105, 0.12);
+  color: color-mix(in srgb, #047857 50%, var(--dsw-alias-label-primary));
+}
+
+.quizExplanation {
+  margin: 6px 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.quizEvidence {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.quizEvidence[data-passed='true'] {
+  color: color-mix(in srgb, #047857 50%, var(--dsw-alias-label-primary));
+}
+
+.quizReview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.quizReviewChip {
+  padding: 1px 7px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform);
+  color: var(--dsw-alias-label-secondary);
+}
+
+/* ------------------------------------------------------- experiment report -- */
+
+.reportOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+}
+
+.reportPanel {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: 100%;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 16px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--physics-glass-shadow);
+  overflow: hidden;
+}
+
+.reportPanel .panelHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--physics-glass-border-soft);
+}
+
+.reportHeadActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reportBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px 18px;
+}
+
+.reportName {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.reportGoal {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.reportRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--physics-glass-border-soft);
+}
+
+.reportRow dt {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.reportRow dd {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.reportChecks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reportChecks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.reportCheckStatus {
+  font-variant-numeric: tabular-nums;
+  color: var(--physics-ink-ok);
+}
+
+.reportChecks li[data-status='FAIL'] .reportCheckStatus {
+  color: var(--physics-ink-warn);
+}
+
+.reportConclusion {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool,
+  .primary,
+  .secondary,
+  .ghost,
+  .transport,
+  .clock,
+  .tab,
+  .agentDock,
+  .cover[data-physicsos-running='true'] .canvas,
+  .track::-webkit-slider-thumb {
+    transition: none;
+  }
+}
+
+/* While a PhysicsOS surface covers the conversation column, the session
+   chrome it sits under — title crumbs, view tabs, the covered transcript,
+   and the composer — belongs to a conversation the lab scene is not part
+   of. The cover carries its own chrome and tutor dock, so the session
+   slots' content and the seat hide; the slot anchors carry inline
+   `display: contents`, so their children — not the anchors — are what a
+   sheet can hide. */
+:global(
+  [data-phase]:has(> [data-conversation-scroll] > [data-slot='conversation.surface'] > [data-physicsos-surface])
+    > [data-slot='conversation.session.header']
+    > *
+) {
+  display: none;
+}
+
+:global(
+  [data-phase]
+    > [data-conversation-scroll]:has(> [data-slot='conversation.surface'] > [data-physicsos-surface])
+    > [data-slot='conversation.session']
+    > *
+) {
+  display: none;
+}
+
+:global(
+  [data-phase]
+    > [data-conversation-scroll]:has(> [data-slot='conversation.surface'] > [data-physicsos-surface])
+    > [data-composer-seat]
+) {
+  display: none;
+}
+
+
+/* Keep the phone header to one identity row and one reachable tool rail. */
+@container physics-lab (max-width: 520px) {
+  .toolbar { gap: 5px; padding: 8px; }
+  .sceneIdentity { column-gap: 5px; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .crumb { grid-column: auto; margin: 0; padding: 5px 2px; font-size: 11px; }
+  .crumbTrail { display: none; }
+  .title { font-size: 14px; line-height: 22px; }
+  .toolGroup { flex-wrap: nowrap; gap: 3px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+  .toolGroup > * { flex-shrink: 0; }
+  .verifiedState { gap: 3px; padding: 4px 5px; font-size: 10px; }
+  .toolbar .tool { min-width: 32px; min-height: 34px; padding: 5px 7px; }
+  .agentDock { padding: 3px 5px; min-width: 34px; height: 34px; }
+  .agentDockMascot { width: 22px; height: 22px; }
+  .agentDockSpark { display: none; }
+  .canvas:has([data-community-presentation='embedded']) {
+    flex-basis: clamp(240px, 40svh, 340px);
+    min-height: clamp(240px, 40svh, 340px);
+  }
+}
+
+.chartHoverPoint { fill: var(--physics-trajectory); stroke: var(--dsw-alias-bg-base); stroke-width: 2; }
+.chartTooltip { fill: var(--physics-glass-fill-strong); stroke: var(--physics-glass-border-soft); stroke-width: .5; }
+.chartTooltipText { fill: var(--physics-ink-strong); font-size: 9px; font-variant-numeric: tabular-nums; }
+
+/* Embedded assistants fill the float body; only the teaching content scrolls. */
+.agentEmbedded {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.agentEmbeddedHead {
+  flex: none;
+  display: flex;
+  padding: 2px 0 8px;
+}
+
+.agentEmbeddedHead .agentModeTabs {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.agentEmbeddedHead .agentModeTab { flex: 1; padding-inline: 6px; }
+.agentEmbeddedHead .agentModeTabActive { font-weight: 500; }
+.agentEmbedded .agentBody { padding: 8px 2px; overscroll-behavior: contain; }
+.agentEmbedded .agentComposer { flex: none; padding: 8px 0 0; background: transparent; }
+.agentEmbedded .agentEmpty { padding: 10px 0; }

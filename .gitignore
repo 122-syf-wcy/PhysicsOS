@@ -1,16 +1,22 @@
-# Dependencies
-node_modules/
-# Workspace package links are symlinks, which the `node_modules/` directory
-# pattern above does not match; ignore them by path so generated links into
-# another checkout are never committed.
-packages/*/node_modules
+# Dependencies (including symlinks to another checkout)
+node_modules
 .pnpm-store/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Build
 dist/
 build/
 .turbo/
 *.tsbuildinfo
+/packages/web-research/src/*.js
+/packages/web-research/src/*.js.map
+/packages/web-research/src/*.d.ts
+/packages/web-research/src/*.d.ts.map
 
 # Environment / secrets
 .env
@@ -52,6 +58,21 @@ DRELOCA*
 .anna-manifest.json
 .agent-teams/
 .dsh-vision-router/
+.mimosa/
+.video_agent/
+.zcodeignore
+
+# Generated review/capture output, not project source.
+/out/
+/demos/official-site/preview-*.png
+/demos/official-site/preview-*.mp4
+/demos/**/screenshots/*.png
+/demos/**/screenshots/*.jpg
+/demos/**/screenshots/*.webp
+/docs/reports/screenshots/**/*.png
+/docs/reports/screenshots/**/*.jpg
+/docs/reports/screenshots/**/*.webp
+/docs/reports/*.pdf
 
 # Raw AI-generated artwork sources (134MB+); compressed copies live under
 # overlays/harness/files/apps/web/public/physicsos/
@@ -86,3 +107,8 @@ vendor/deepseek-harness/dist/
 .physicsos-operation-lock/
 .physicsos-backup-lock/
 .physicsos-backup-work-*/
+
+# Candidate local/server generated secrets & runtime reports (never commit)
+deploy/candidate/secrets/*
+!deploy/candidate/secrets/README.md
+deploy/candidate/reports/

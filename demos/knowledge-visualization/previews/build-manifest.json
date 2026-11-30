@@ -1,0 +1,25 @@
+{
+  "builtAt": "2026-11-16T03:11:19.131Z",
+  "designSize": [
+    1920,
+    1080
+  ],
+  "slideCountPerVariant": 3,
+  "files": [
+    {
+      "filename": "style-a.html",
+      "bytes": 811972,
+      "sha256": "458eb13fc3d704cee7d510bfe217a5feb21e6faa127589924606dd966e0a2798"
+    },
+    {
+      "filename": "style-b.html",
+      "bytes": 698466,
+      "sha256": "66c4958334bad74a0ae2318560a23653cdcf8d310c3245e5e1d91b195eae9000"
+    },
+    {
+      "filename": "style-c.html",
+      "bytes": 1381549,
+      "sha256": "a0be161d4e8f7baa6707e832f7414ff3b83986f9a72d13860eab4417056e0d60"
+    }
+  ]
+}

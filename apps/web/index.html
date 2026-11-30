@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN" data-physicsos-ui>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f4ed" />
+    <meta name="description" content="PhysicsOS 物理学习、虚拟实验与智能辅导" />
+    <title>PhysicsOS</title>
+    <link rel="stylesheet" href="/src/startup.css" />
+  </head>
+  <body>
+    <section id="startup" aria-label="启动 PhysicsOS">
+      <picture>
+        <source media="(max-width: 860px)" srcset="/physicsos/splash/splash-portrait-720.webp 720w, /physicsos/splash/splash-portrait-1080.webp 1080w" sizes="100vw" />
+        <img src="/physicsos/splash/splash-1920.webp" srcset="/physicsos/splash/splash-1280.webp 1280w, /physicsos/splash/splash-1920.webp 1920w, /physicsos/splash/splash-2560.webp 2560w" sizes="100vw" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+      <img class="startup-logo" src="/physicsos/brand/physicsos-mark-128.png" width="40" height="40" alt="" decoding="async" />
+      <div class="startup-copy">
+        <h1>PhysicsOS</h1>
+        <p class="startup-tagline">如果物理是一束光，我想让它照到没有实验室的地方</p>
+        <div class="startup-meter" aria-hidden="true"></div>
+        <p class="startup-status" role="status">正在准备物理世界…</p>
+        <noscript><p>请启用 JavaScript 后重新加载 PhysicsOS。</p></noscript>
+      </div>
+    </section>
+    <div id="root" inert></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

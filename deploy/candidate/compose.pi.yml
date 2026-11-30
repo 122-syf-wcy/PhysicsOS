@@ -1,0 +1,60 @@
+services:
+  pi-agent:
+    build:
+      context: ../../services/pi-agent
+      args:
+        NODE_BASE_IMAGE: ${PHYSICSOS_CANDIDATE_NODE_IMAGE:-physicsos:development-node-base-0104d9447ea3ddf7373643be}
+    image: physicsos-candidate-pi-agent:local
+    pull_policy: never
+    environment:
+      PHYSICSOS_PI_SERVICE_TOKEN_FILE: /run/secrets/pi_service_token
+      PHYSICSOS_PI_CALLBACK_URL: http://api:8000
+    secrets: [pi_service_token]
+    networks: [pi_internal]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8100/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    depends_on:
+      pi-agent:
+        condition: service_healthy
+    environment: &pi_settings
+      PHYSICSOS_BACKEND_PI_COLLISION_ENABLED: ${PHYSICSOS_CANDIDATE_PI_COLLISION_ENABLED:-true}
+      PHYSICSOS_BACKEND_PI_DIALOGUE_ENABLED: ${PHYSICSOS_CANDIDATE_PI_DIALOGUE_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_AUTHOR_ENABLED: ${PHYSICSOS_CANDIDATE_PI_AUTHOR_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_GOALS_ENABLED: ${PHYSICSOS_CANDIDATE_PI_GOALS_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_ENABLED: ${PHYSICSOS_CANDIDATE_PI_TUTOR_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_MEMORY_ENABLED: ${PHYSICSOS_CANDIDATE_PI_TUTOR_MEMORY_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_RESEARCH_ENABLED: ${PHYSICSOS_CANDIDATE_PI_TUTOR_RESEARCH_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_PROBLEM_ENABLED: ${PHYSICSOS_CANDIDATE_PI_TUTOR_PROBLEM_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_WORK_ENABLED: ${PHYSICSOS_CANDIDATE_PI_TUTOR_WORK_ENABLED:-false}
+      PHYSICSOS_BACKEND_CONTEXT_HISTORY_ENABLED: ${PHYSICSOS_CANDIDATE_CONTEXT_HISTORY_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_AGENT_URL: http://pi-agent:8100
+      PHYSICSOS_BACKEND_PI_AGENT_TOKEN_FILE: /run/secrets/pi_service_token
+      PHYSICSOS_BACKEND_PI_TICKET_KEY_FILE: /run/secrets/pi_ticket_key
+    secrets: [pi_service_token, pi_ticket_key]
+    networks: [default, pi_internal]
+
+  api-worker:
+    depends_on:
+      pi-agent:
+        condition: service_healthy
+    environment: *pi_settings
+    secrets: [pi_service_token, pi_ticket_key]
+    networks: [default, pi_internal]
+
+networks:
+  pi_internal:
+    internal: true
+
+secrets:
+  pi_service_token:
+    file: ./secrets/pi_service_token
+  pi_ticket_key:
+    file: ./secrets/pi_ticket_key

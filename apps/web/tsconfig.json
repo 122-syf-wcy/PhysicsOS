@@ -1,0 +1,132 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowImportingTsExtensions": true,
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
+    "types": [
+      "node",
+      "react",
+      "react-dom"
+    ],
+    "baseUrl": ".",
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "react": ["node_modules/@types/react/index.d.ts"],
+      "react/*": ["node_modules/@types/react/*"],
+      "react-dom": ["node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/*": ["node_modules/@types/react-dom/*"],
+      "three": ["node_modules/@types/three/index.d.ts"],
+      "three/addons/controls/OrbitControls.js": ["node_modules/@types/three/examples/jsm/controls/OrbitControls.d.ts"],
+      "three/addons/environments/RoomEnvironment.js": ["node_modules/@types/three/examples/jsm/environments/RoomEnvironment.d.ts"],
+      "shiki/core": ["node_modules/shiki/dist/core.d.mts"],
+      "shiki/engine/javascript": ["node_modules/shiki/dist/engine-javascript.d.mts"],
+      "@shikijs/langs/*": ["node_modules/@shikijs/langs/dist/*.d.mts"],
+      "micromark-util-symbol": ["node_modules/micromark-util-symbol/lib/default.d.ts"],
+      "@product/*": [
+        "../../packages/product-ui/src/client/*"
+      ],
+      "@physicsos/*": [
+        "../../packages/*/src/index.ts"
+      ],
+      "@physicsos/ui-kit/*": [
+        "../../packages/ui-kit/src/*.ts"
+      ],
+      "@physicsos/product-contracts/*": [
+        "../../packages/product-contracts/src/*.ts"
+      ],
+      "@physicsos/physics-workbench/*": [
+        "../../packages/physics-workbench/src/*.ts"
+      ],
+      "@physicsos/question-paper/*": [
+        "../../packages/question-paper/src/*.ts"
+      ],
+      "@physicsos/question-core/*": [
+        "../../packages/question-core/src/*.ts"
+      ],
+      "@physicsos/product-ui/experiments": [
+        "../../packages/product-ui/src/experiments.ts"
+      ],
+      "@physicsos/ui/tokens.css": [
+        "../../packages/ui/src/tokens/tokens.css"
+      ],
+      "@physicsos/ui/styles.css": [
+        "../../packages/ui/src/styles.css"
+      ],
+      "@physicsos/question-paper/difficulty": [
+        "../../packages/question-paper/src/difficulty.ts"
+      ],
+      "@physicsos/physics-workbench/types": [
+        "../../packages/physics-workbench/src/types.ts"
+      ],
+      "@physicsos/physics-workbench/protocol": [
+        "../../packages/physics-workbench/src/protocol.ts"
+      ],
+      "@physicsos/physics-workbench/codec": [
+        "../../packages/physics-workbench/src/codec.ts"
+      ],
+      "@physicsos/physics-workbench/json": [
+        "../../packages/physics-workbench/src/json.ts"
+      ],
+      "@physicsos/physics-workbench/data": [
+        "../../packages/physics-workbench/src/data.ts"
+      ],
+      "@physicsos/physics-workbench/graph": [
+        "../../packages/physics-workbench/src/graph.ts"
+      ],
+      "@physicsos/physics-workbench/comparison": [
+        "../../packages/physics-workbench/src/comparison.ts"
+      ],
+      "@physicsos/physics-workbench/csv": [
+        "../../packages/physics-workbench/src/csv.ts"
+      ],
+      "@physicsos/physics-workbench/merge": [
+        "../../packages/physics-workbench/src/merge.ts"
+      ],
+      "@physicsos/physics-whiteboard/types": [
+        "../../packages/physics-whiteboard/src/types.ts"
+      ],
+      "@physicsos/experiment-validation/driver": [
+        "../../packages/experiment-validation/src/driver.ts"
+      ],
+      "@physicsos/experiment-validation/server": [
+        "../../packages/experiment-validation/src/server.ts"
+      ],
+      "@physicsos/experiment-validation/page": [
+        "../../packages/experiment-validation/src/page.ts"
+      ],
+      "@physicsos/experiment-validation/wrapper": [
+        "../../packages/experiment-validation/src/wrapper.ts"
+      ],
+      "*": [
+        "node_modules/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
+}

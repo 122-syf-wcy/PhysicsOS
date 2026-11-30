@@ -33,6 +33,21 @@ describe('PhysicsToolRuntime.sceneSnapshot', () => {
     ).toBe(1)
   })
 
+  it('restores an independently validated scene with its original identity and revision', () => {
+    const source = new PhysicsToolRuntime()
+    const original = source.createExperiment('magnetic-circular')
+    source.applyCommand(original.sceneId, 'SetMagneticFieldStrength', {
+      fieldId: original.objects.find(object => object.kind === 'uniform_magnetic')!.id,
+      strength: { value: 1, unit: 'T' },
+    })
+    const persisted = source.sceneSnapshot(original.sceneId)
+    const resumed = new PhysicsToolRuntime()
+    expect(resumed.restoreScene(persisted)).toMatchObject({ sceneId: original.sceneId, revision: 1 })
+    expect(resumed.sceneSnapshot(original.sceneId)).toEqual(persisted)
+    expect(() => resumed.restoreScene({ ...persisted, revision: 0 })).toThrowError(ToolRuntimeError)
+    expect(resumed.sceneSnapshot(original.sceneId)).toEqual(persisted)
+  })
+
   it('rejects an unknown scene with the coded error', () => {
     const runtime = new PhysicsToolRuntime()
     expect(() => runtime.sceneSnapshot('ghost')).toThrowError(ToolRuntimeError)

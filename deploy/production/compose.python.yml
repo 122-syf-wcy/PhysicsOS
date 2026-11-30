@@ -1,0 +1,150 @@
+name: physicsos-python
+
+services:
+  physics-compute:
+    build:
+      context: ../..
+      dockerfile: tools/physics-compute/Dockerfile
+      args:
+        NODE_BASE_IMAGE: ${PHYSICSOS_NODE_BASE_IMAGE:-physicsos:development-node-base-0104d9447ea3ddf7373643be}
+    image: physicsos-python-physics-compute:local
+    pull_policy: never
+    restart: unless-stopped
+    networks:
+      - physicsos_default
+    environment:
+      PHYSICSOS_PHYSICS_HOST: 0.0.0.0
+      PHYSICSOS_PHYSICS_PORT: "8098"
+      PHYSICSOS_PHYSICS_TOKEN_FILE: /run/secrets/physics_runtime_token
+    secrets:
+      - physics_runtime_token
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const fs=require('node:fs');fetch('http://127.0.0.1:8098/physics/v1/capabilities',{headers:{Authorization:'Bearer '+fs.readFileSync('/run/secrets/physics_runtime_token','utf8').trim()}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  python-api:
+    build:
+      context: ../../services/api
+      dockerfile: Dockerfile
+      target: runtime
+    image: physicsos-python-api:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      physics-compute:
+        condition: service_healthy
+    networks:
+      - physicsos_default
+    ports:
+      - "127.0.0.1:${PHYSICSOS_PYTHON_API_PORT:-8000}:8000"
+    environment:
+      PHYSICSOS_BACKEND_ENVIRONMENT: production
+      PHYSICSOS_BACKEND_DATABASE_URL_FILE: /run/secrets/python_database_url
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_URL: http://physics-compute:8098
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_TOKEN_FILE: /run/secrets/physics_runtime_token
+      PHYSICSOS_BACKEND_REQUIRE_PHYSICS_RUNTIME: "true"
+      PHYSICSOS_BACKEND_VALIDATION_WORKER_URL: http://validation-worker:8099
+      PHYSICSOS_BACKEND_SEARXNG_URL: http://searxng:8080/search
+      PHYSICSOS_BACKEND_MODEL_BASE_URL: ${PHYSICSOS_PYTHON_MODEL_BASE_URL:-https://ultrarouter.org/v1}
+      PHYSICSOS_BACKEND_MODEL_API_KEY_FILE: /run/secrets/deepseek_api_key
+      PHYSICSOS_BACKEND_MODEL_POOL_SECRET_FILE: /run/secrets/model_pool_secret
+      PHYSICSOS_BACKEND_MODEL_NAME: ${PHYSICSOS_PYTHON_MODEL_NAME:-deepseek-v4.1-flash}
+      PHYSICSOS_BACKEND_MODEL_CATALOG_JSON: ${PHYSICSOS_PYTHON_MODEL_CATALOG_JSON:-[{"id":"deepseek-v4.1-flash","name":"DeepSeek V4.1 Flash","provider":"physicsos","supportsVision":true,"supportsTools":true}]}
+      PHYSICSOS_BACKEND_BLOB_STORAGE_DIR: /var/lib/physicsos-data/python-blobs
+      PHYSICSOS_BACKEND_TRUSTED_HOSTS: '["physics.dongsiwei.com","physicsos.dongsiwei.com","localhost","127.0.0.1","python-api"]'
+      PHYSICSOS_BACKEND_IN_PROCESS_CHAT_STREAMING: "true"
+      PHYSICSOS_BACKEND_SMTP_HOST: ${PHYSICSOS_SMTP_HOST:-smtp.qq.com}
+      PHYSICSOS_BACKEND_SMTP_PORT: ${PHYSICSOS_SMTP_PORT:-465}
+      PHYSICSOS_BACKEND_SMTP_FROM_NAME: ${PHYSICSOS_SMTP_FROM_NAME:-PhysicsOS}
+      PHYSICSOS_BACKEND_SMTP_USER_FILE: /run/secrets/smtp_user
+      PHYSICSOS_BACKEND_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      PHYSICSOS_BACKEND_PUBLIC_URL: ${PHYSICSOS_PUBLIC_URL:-https://physics.dongsiwei.com}
+    volumes:
+      - physicsos_app_data:/var/lib/physicsos-data
+    secrets:
+      - python_database_url
+      - physics_runtime_token
+      - deepseek_api_key
+      - model_pool_secret
+      - smtp_user
+      - smtp_password
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-S",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1',8000),2); s.sendall(b'GET /healthz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n'); assert b'200' in s.recv(64)",
+        ]
+      start_period: 20s
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  python-api-worker:
+    image: physicsos-python-api:local
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      python-api:
+        condition: service_healthy
+      physics-compute:
+        condition: service_healthy
+    networks:
+      - physicsos_default
+    command: ["python", "-m", "physicsos_api.agent.worker"]
+    environment:
+      PHYSICSOS_BACKEND_ENVIRONMENT: production
+      PHYSICSOS_BACKEND_DATABASE_URL_FILE: /run/secrets/python_database_url
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_URL: http://physics-compute:8098
+      PHYSICSOS_BACKEND_PHYSICS_RUNTIME_TOKEN_FILE: /run/secrets/physics_runtime_token
+      PHYSICSOS_BACKEND_REQUIRE_PHYSICS_RUNTIME: "true"
+      PHYSICSOS_BACKEND_VALIDATION_WORKER_URL: http://validation-worker:8099
+      PHYSICSOS_BACKEND_SEARXNG_URL: http://searxng:8080/search
+      PHYSICSOS_BACKEND_MODEL_BASE_URL: ${PHYSICSOS_PYTHON_MODEL_BASE_URL:-https://ultrarouter.org/v1}
+      PHYSICSOS_BACKEND_MODEL_API_KEY_FILE: /run/secrets/deepseek_api_key
+      PHYSICSOS_BACKEND_MODEL_POOL_SECRET_FILE: /run/secrets/model_pool_secret
+      PHYSICSOS_BACKEND_MODEL_NAME: ${PHYSICSOS_PYTHON_MODEL_NAME:-deepseek-v4.1-flash}
+      PHYSICSOS_BACKEND_BLOB_STORAGE_DIR: /var/lib/physicsos-data/python-blobs
+    volumes:
+      - physicsos_app_data:/var/lib/physicsos-data
+    secrets:
+      - python_database_url
+      - physics_runtime_token
+      - deepseek_api_key
+      - model_pool_secret
+
+secrets:
+  python_database_url:
+    file: ${PHYSICSOS_PYTHON_DATABASE_URL_FILE:-/opt/physicsos/.env.python_database_url}
+  physics_runtime_token:
+    file: ${PHYSICSOS_PHYSICS_RUNTIME_TOKEN_FILE:-/opt/physicsos/.env.physics_runtime_token}
+  deepseek_api_key:
+    file: ${PHYSICSOS_DEEPSEEK_API_KEY_FILE:-/opt/physicsos/.env.deepseek_api_key}
+  model_pool_secret:
+    file: ${PHYSICSOS_MODEL_POOL_SECRET_FILE:-/opt/physicsos/.env.model_pool_secret}
+  smtp_user:
+    file: ${PHYSICSOS_SMTP_USER_FILE:-/opt/physicsos/.env.smtp_user}
+  smtp_password:
+    file: ${PHYSICSOS_SMTP_PASSWORD_FILE:-/opt/physicsos/.env.smtp_password}
+
+networks:
+  physicsos_default:
+    external: true
+
+volumes:
+  physicsos_app_data:
+    external: true

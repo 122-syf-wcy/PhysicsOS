@@ -1,0 +1,25 @@
+{
+  "fontRevision": "cc39c4c2c304bc368c9b7c311ea2bcc6013299fe",
+  "fonts": [
+    {
+      "family": "Inquiry Sans",
+      "original": "Noto Sans SC",
+      "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "file": "inquiry-sans.woff2",
+      "sha256": "6861a130882ae78add3fb94c104c55083a8e8551eb84e79b841746e126d120a5",
+      "glyphCount": 814,
+      "bytes": 233972,
+      "license": "OFL-NotoSansSC.txt"
+    },
+    {
+      "family": "Inquiry Serif",
+      "original": "Noto Serif SC",
+      "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+      "file": "inquiry-serif.woff2",
+      "sha256": "3255f9f5008e1e52fced7abebc5c69172d29278bc4264ccc1b93c450dedda44c",
+      "glyphCount": 814,
+      "bytes": 309784,
+      "license": "OFL-NotoSerifSC.txt"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@physicsos/physics-compute",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.7.0" },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node dist/server.mjs",
+    "typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.mjs",
+    "test:source": "node --import ./tests/source-loader.mjs --test tests/*.test.mjs"
+  }
+}

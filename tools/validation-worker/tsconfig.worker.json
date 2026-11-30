@@ -216,12 +216,9 @@
     "tools/validation-worker/src/frame-plan.ts",
     "tools/validation-worker/src/planner.ts",
     "tools/validation-worker/src/server.ts",
-    "viewport/physics/mechanics-workspace-runtime.ts",
-    "viewport/physics/optics-workspace-runtime.ts",
-    "viewport/physics/magnetic-workspace-runtime.ts",
-    "viewport/physics/magnetic-clock.ts",
-    "viewport/physics-runtime-bridge.ts",
-    "viewport/lab-view-model.ts",
-    "viewport/prototype/magnetic-scene.ts"
+    "packages/product-ui/src/client/physics/mechanics-workspace-runtime.ts",
+    "packages/product-ui/src/client/physics/optics-workspace-runtime.ts",
+    "packages/product-ui/src/client/physics/magnetic-workspace-runtime.ts",
+    "packages/product-ui/src/client/physics/magnetic-clock.ts"
   ]
 }

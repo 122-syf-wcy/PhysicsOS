@@ -2,108 +2,53 @@
 
 感谢你愿意参与 PhysicsOS。这是一个面向初高中物理教学的公益项目，欢迎外部开发者、教师与研究者一起维护。
 
-参与本项目即表示你同意遵守 [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)，并按 [`LICENSE`](./LICENSE)（Apache License 2.0）的条款提交贡献。
+参与本项目即表示你同意遵守 [行为准则](CODE_OF_CONDUCT.md)，并按 [Apache License 2.0](LICENSE) 的条款提交贡献。
 
 ## 实验贡献
 
-三维实验开发者请先阅读 [实验开发者文档](docs/EXPERIMENT-DEVELOPERS.md)。实验贡献采用独立文件包：开发者下载模板，独立制作并上传到对应实验，审核通过后自动同步。无需修改主仓库或提交 PR。文档提供 AGENTS.md、协议与预览/打包模板；生产上传审核服务尚待接通。以下 PR 流程仅适用于平台源码维护。
+三维实验开发者请先阅读[实验开发者文档](docs/EXPERIMENT-DEVELOPERS.md)。实验贡献使用[开发者套件](developer-kit)提供的独立模板，制作、预览并打包后通过实验页投稿，由维护者审核发布，不需要修改主仓库或提交 PR。以下 PR 流程适用于平台源码维护。
 
 ## 开始之前
 
-- Node.js 需要 `>= 24`；大图资源走 Git LFS，clone 前请先安装 `git-lfs`。
-- 不要提交任何真实密钥、IP、密码或证书；部署涉及的 7 个 secret 文件见 [`docs/13-DEPLOYMENT-OPERATIONS.md`](./docs/13-DEPLOYMENT-OPERATIONS.md)。
-- 动手前先搜索已有 issue 与 PR，避免重复工作；较大的改动请先开 issue 对齐范围。
+- 先查已有 issue 和 PR，避免重复工作；较大的改动请先开 issue 对齐范围。
+- 默认使用 Node.js `>=24.7.0`、仓库锁定的 pnpm `11.9.0`；Python 服务使用 `3.12` 和 `uv.lock`。查看大图可安装 Git LFS。首次安装、私有开发库与启动命令见[开发手册](docs/DEVELOPMENT.md)。
+- 安卓在 Windows 使用 Android Studio、JDK 17 与 Gradle Wrapper 做本机开发；Mac 负责 Web/服务端源码，正式集成和验收在服务器 Docker 完成。见 [Android 开发说明](apps/android/README.md)与[跨平台开发规范](docs/CROSS-PLATFORM-DEVELOPMENT.md)。开发中交接需注明未完成及未验证部分。
+- 不提交真实凭据、Cookie、私钥、生产数据或个人配置。安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
 
-## 开发环境
+## 源码位置
 
-仓库根与 `vendor/deepseek-harness` 是两个独立的 pnpm 工作区，pnpm 版本由各自的 `packageManager` 字段固定，不要用全局版本覆盖它：
+| 路径 | 角色 |
+| --- | --- |
+| `apps/web` | 原生 React/Vite 入口。 |
+| `packages` | 共享引擎、实验渲染、契约和产品组件。 |
+| `services/api`、`services/pi-agent` | Python API/Worker 与独立 Pi 教学编排。 |
+| `tools/physics-compute`、`tools/validation-worker` | 可信计算与隔离浏览器验证。 |
+| `apps/android`、`apps/mobile-lab` | Android 学生端和两端共用的实验包。 |
 
-| 位置                      | pnpm 版本     | 来源                                   |
-| ------------------------- | ------------- | -------------------------------------- |
-| 仓库根                    | `pnpm@11.9.0` | 根 `package.json` 的 `packageManager`  |
-| `vendor/deepseek-harness` | `pnpm@11.7.0` | 上游 submodule 自己的 `packageManager` |
-
-首次克隆：
-
-```sh
-git clone <your-fork>
-cd PhysicsOS
-git submodule update --init --recursive
-node scripts/overlay/harness-overlay.mjs apply
-pnpm install
-```
-
-`vendor/deepseek-harness` 是 pin 住的上游 submodule（上游为 MIT 项目，见 [`NOTICE.md`](./NOTICE.md)），本仓库不修改它的历史。
-
-正式 Web 入口 = 上游 Harness 工作区 + PhysicsOS overlay，因此 `apply` 是必须步骤：
-
-- `overlays/harness/files/**` 会被叠加复制进 `vendor/deepseek-harness/**`；
-- `overlays/harness/upstream-changes.patch` 会被打到上游已跟踪文件上。
-
-更细的本地开发说明（含脚本表、单包测试、桌面包重建、Compose 与故障排查）见 [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md)。
-
-## 仓库结构与源真值
-
-| 路径                                      | 角色                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `overlays/harness/files/**`               | Harness 侧 PhysicsOS 自有代码的**源真值**，所有 Harness 插件与 UI 改动先改这里                                      |
-| `overlays/harness/upstream-changes.patch` | 对上游已跟踪文件的改动；由 `capture` 生成，不要手改                                                                 |
-| `packages/**`                             | 领域包源真值（引擎、场景、题库、适配器等），可直接编辑与测试                                                        |
-| `apps/desktop/**`                         | 桌面壳与打包脚本源真值                                                                                              |
-| `vendor/deepseek-harness/**`              | 上游 submodule + overlay 应用结果；`lib/`、`dist/`、`node_modules/` 是生成物，**不要手改**，会被下一次 `apply` 覆盖 |
-
-正确的工作流是：改 `overlays/harness/files/**` → `node scripts/overlay/harness-overlay.mjs apply` → 在 `vendor/deepseek-harness` 里构建与测试。只有在确实需要改动上游已跟踪文件时，才在 vendor 内修改后由维护者执行 `capture` 回写补丁。
+直接修改对应源码，不改 `lib/`、`dist/` 或 `node_modules/`。原生平台不依赖旧宿主或 overlay。涉及 HTTP/OpenAPI、教学数据或共享实验时，保持生产者、消费者和回归测试一致。
 
 ## 分支与提交规范
 
-- 分支命名使用 `codex/` 前缀，例如 `codex/wave-doppler-model`、`codex/fix-class-csrf`。
+- 分支名使用 `codex/` 前缀，例如 `codex/wave-doppler-model`。
 - 提交信息使用 [Conventional Commits](https://www.conventionalcommits.org/)：
 
 ```text
 feat(engine-wave): add doppler frequency model
-fix(auth-host): reject non-admin settings namespaces
+fix(api): reject cross-account workspace writes
 docs: clarify deployment secret rotation
-chore(deps): bump vitest to 4.1.10
 ```
 
-- 一个 PR 尽量聚焦一件事；避免把无关重构、格式化与功能改动混在同一提交里。
-- 不要提交构建产物（`lib/`、`dist/`、`*.tsbuildinfo`）或本地临时文件。
+- 一个 PR 聚焦一件事。不要提交 `lib/`、`dist/`、`*.tsbuildinfo`、依赖缓存或本地临时文件。
 
-## 提交前必须通过的门禁
+## 验证与评审
 
-```sh
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
-```
-
-按改动范围追加：
-
-```sh
-pnpm run test:desktop      # 改动 apps/desktop/** 或桌面适配器时
-pnpm run test:acceptance   # 改动界面、登录、出卷、实验等用户流程时
-```
-
-只跑单个包或单个 spec 的方式见 [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md)。如果某项门禁因环境原因无法运行，请在 PR 里写明具体命令、报错与原因，不要默认跳过。
-
-## Pull Request 流程
+Web/服务端改动先跑 `pnpm build:plan` 检查范围。依据范围执行[开发手册](docs/DEVELOPMENT.md)的 Web、领域包、API 或 PostgreSQL 回归，并按[增量构建](docs/FAST-DEPLOY.md)在服务器隔离环境核实相关产物。改用户流程需要实际浏览器或手机验收；物理计算、题目解析与核验器改动应给出具体数值断言，不能只断言“能跑”。未执行或失败的检查要注明命令和原因。未完成的能力如实标注，不用占位成功状态冒充实现。
 
 1. Fork 仓库并从 `main` 切出 `codex/<short-topic>` 分支。
-2. 提交前跑完上面的门禁，`git diff --check` 不应有输出。
-3. 按 [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md) 填写变更说明、测试证据与截图。
-4. 等待 CI 变绿并由维护者评审；评审意见请以代码或注释形式回复，而不是只回复“已改”。
-5. 由维护者合并；合并方式（squash / rebase）由维护者决定。
+2. 检查工作范围并运行 `git diff --check`。
+3. 按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md)填变更、测试证据和需要的截图。
+4. 由维护者检查行为、权限、边界条件和测试，CI 通过后合并。代码合并不等于已部署。
 
-## 评审期望
+## 许可证
 
-- 评审关注行为正确性、边界条件、安全默认值与测试覆盖，先于风格问题。
-- 涉及 `vendor/deepseek-harness/**` 的改动必须同时给出 overlay 源文件与 `apply` 后的验证结果。
-- 涉及物理计算、题目解析或验证器的改动应附带具体数值断言，而不是只断言“能跑”。
-- 未完成的能力请如实标注为“规划中”，不要用占位成功状态冒充已实现。
-
-## 许可证相关
-
-- 本仓库自有代码与文档按 Apache License 2.0 授权；提交 PR 即表示你同意你的贡献以同一许可证发布（inbound = outbound），并且你有权提交这些内容。
-- 第三方数据与组件有各自的许可证，例如 C-Eval 题库数据为 CC BY-NC-SA 4.0、DeepSeek Harness 为 MIT，详见 [`NOTICE.md`](./NOTICE.md)。新增第三方内容时请在 PR 中说明来源与许可证。
-- **许可证变更需要维护者同意**（目前为版权所有者与仓库维护者共同确认），贡献者不能通过普通 PR 单方面更改仓库许可证文本。
+本仓库自有代码与文档按 [Apache License 2.0](LICENSE) 授权；提交表示你有权贡献，并同意按同一许可证发布。第三方数据与组件保留各自许可证，新增内容时请在 PR 说明来源和许可证，详见 [NOTICE.md](NOTICE.md)。许可证变化需要维护者同意。

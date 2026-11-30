@@ -1,0 +1,458 @@
+[
+{
+"id": "uniform-linear",
+"subject": "mechanics",
+"name": "匀速直线运动",
+"h": 252
+},
+{
+"id": "average-speed",
+"subject": "mechanics",
+"name": "测量平均速度",
+"h": 252
+},
+{
+"id": "uniform-acceleration",
+"subject": "mechanics",
+"name": "匀变速直线运动",
+"h": 252
+},
+{
+"id": "projectile-horizontal",
+"subject": "mechanics",
+"name": "平抛运动",
+"h": 252
+},
+{
+"id": "projectile-oblique",
+"subject": "mechanics",
+"name": "斜抛运动",
+"h": 252
+},
+{
+"id": "newton-second-law",
+"subject": "mechanics",
+"name": "牛顿第二定律",
+"h": 271
+},
+{
+"id": "incline",
+"subject": "mechanics",
+"name": "斜面运动",
+"h": 271
+},
+{
+"id": "mechanical-energy",
+"subject": "mechanics",
+"name": "动能与势能的转化",
+"h": 271
+},
+{
+"id": "ramp-friction",
+"subject": "mechanics",
+"name": "机械能的损失去哪儿了",
+"h": 271
+},
+{
+"id": "lever-balance",
+"subject": "mechanics",
+"name": "探究杠杆的平衡条件",
+"h": 271
+},
+{
+"id": "collision-elastic",
+"subject": "mechanics",
+"name": "弹性碰撞",
+"h": 271
+},
+{
+"id": "collision-inelastic",
+"subject": "mechanics",
+"name": "非弹性碰撞",
+"h": 271
+},
+{
+"id": "collision-perfectly-inelastic",
+"subject": "mechanics",
+"name": "完全非弹性碰撞",
+"h": 271
+},
+{
+"id": "vt-area",
+"subject": "mechanics",
+"name": "v–t 图像与位移",
+"h": 271
+},
+{
+"id": "force-composition",
+"subject": "mechanics",
+"name": "力的合成",
+"h": 271
+},
+{
+"id": "concurrent-equilibrium",
+"subject": "mechanics",
+"name": "共点力平衡",
+"h": 271
+},
+{
+"id": "apparent-weight",
+"subject": "mechanics",
+"name": "超重与失重",
+"h": 271
+},
+{
+"id": "chase-meeting",
+"subject": "mechanics",
+"name": "追及与相遇",
+"h": 271
+},
+{
+"id": "hooke-law",
+"subject": "mechanics",
+"name": "探究弹簧弹力与形变量",
+"h": 271
+},
+{
+"id": "spring-oscillator",
+"subject": "mechanics",
+"name": "弹簧振子",
+"h": 271
+},
+{
+"id": "circular-orbit",
+"subject": "mechanics",
+"name": "万有引力与向心力",
+"h": 271
+},
+{
+"id": "simple-pendulum",
+"subject": "mechanics",
+"name": "单摆",
+"h": 271
+},
+{
+"id": "friction-static",
+"subject": "mechanics",
+"name": "静摩擦与滑动摩擦",
+"h": 271
+},
+{
+"id": "friction-mu",
+"subject": "mechanics",
+"name": "测动摩擦因数",
+"h": 271
+},
+{
+"id": "pinhole",
+"subject": "optics",
+"name": "小孔成像",
+"h": 271
+},
+{
+"id": "total-reflection",
+"subject": "optics",
+"name": "全反射",
+"h": 271
+},
+{
+"id": "plane-mirror",
+"subject": "optics",
+"name": "平面镜成像",
+"h": 271
+},
+{
+"id": "convex-lens",
+"subject": "optics",
+"name": "凸透镜成像规律",
+"h": 271
+},
+{
+"id": "concave-mirror",
+"subject": "optics",
+"name": "凹面镜成像",
+"h": 271
+},
+{
+"id": "convex-mirror",
+"subject": "optics",
+"name": "凸面镜后视镜",
+"h": 271
+},
+{
+"id": "echo-ranging",
+"subject": "acoustics",
+"name": "回声测距",
+"h": 252
+},
+{
+"id": "wave-travelling",
+"subject": "wave",
+"name": "绳上的简谐横波",
+"h": 271
+},
+{
+"id": "wave-interference",
+"subject": "wave",
+"name": "双源干涉与波的叠加",
+"h": 271
+},
+{
+"id": "wave-standing",
+"subject": "wave",
+"name": "两端固定的弦驻波",
+"h": 271
+},
+{
+"id": "wave-longitudinal",
+"subject": "wave",
+"name": "纵波(疏密波)",
+"h": 271
+},
+{
+"id": "wave-reflection-refraction",
+"subject": "wave",
+"name": "波的反射与折射",
+"h": 271
+},
+{
+"id": "wave-diffraction",
+"subject": "wave",
+"name": "单缝衍射",
+"h": 252
+},
+{
+"id": "wave-doppler",
+"subject": "wave",
+"name": "多普勒效应",
+"h": 252
+},
+{
+"id": "buoyancy",
+"subject": "fluid",
+"name": "探究浮力的大小",
+"h": 271
+},
+{
+"id": "solid-pressure",
+"subject": "fluid",
+"name": "探究压力的作用效果",
+"h": 271
+},
+{
+"id": "liquid-pressure",
+"subject": "fluid",
+"name": "探究液体内部的压强",
+"h": 271
+},
+{
+"id": "atmospheric-pressure",
+"subject": "fluid",
+"name": "大气压的测量",
+"h": 271
+},
+{
+"id": "thermometer",
+"subject": "thermal",
+"name": "温度计的刻度",
+"h": 271
+},
+{
+"id": "noise",
+"subject": "acoustics",
+"name": "噪声的减弱",
+"h": 271
+},
+{
+"id": "crystal-melting",
+"subject": "thermal",
+"name": "探究晶体的熔化过程",
+"h": 271
+},
+{
+"id": "boiling-water",
+"subject": "thermal",
+"name": "水的沸腾",
+"h": 271
+},
+{
+"id": "heat-capacity-comparison",
+"subject": "thermal",
+"name": "比较不同物质的吸热能力",
+"h": 271
+},
+{
+"id": "point-charge",
+"subject": "electric",
+"name": "单点电荷电场",
+"h": 271
+},
+{
+"id": "multi-point-charge",
+"subject": "electric",
+"name": "多点电荷电场",
+"h": 271
+},
+{
+"id": "uniform-electric",
+"subject": "electric",
+"name": "匀强电场中的带电粒子",
+"h": 271
+},
+{
+"id": "parallel-plate",
+"subject": "electric",
+"name": "平行板电场偏转",
+"h": 271
+},
+{
+"id": "straight-wire-field",
+"subject": "magnetic",
+"name": "通电直导线周围的磁场",
+"h": 271
+},
+{
+"id": "solenoid-field",
+"subject": "magnetic",
+"name": "通电螺线管内部的磁场",
+"h": 271
+},
+{
+"id": "electromagnet",
+"subject": "magnetic",
+"name": "电磁铁：铁芯与吸力",
+"h": 271
+},
+{
+"id": "motor",
+"subject": "magnetic",
+"name": "电动机：安培力与力矩",
+"h": 271
+},
+{
+"id": "magnetic-circular",
+"subject": "magnetic",
+"name": "磁场中的带电粒子运动",
+"h": 271
+},
+{
+"id": "series-circuit",
+"subject": "circuit",
+"name": "串联电路",
+"h": 271
+},
+{
+"id": "parallel-circuit",
+"subject": "circuit",
+"name": "并联电路",
+"h": 271
+},
+{
+"id": "mixed-circuit",
+"subject": "circuit",
+"name": "混联电路",
+"h": 271
+},
+{
+"id": "short-circuit",
+"subject": "circuit",
+"name": "短路",
+"h": 271
+},
+{
+"id": "rheostat-circuit",
+"subject": "circuit",
+"name": "滑动变阻器调节电流",
+"h": 271
+},
+{
+"id": "va-resistance",
+"subject": "circuit",
+"name": "伏安法测电阻",
+"h": 252
+},
+{
+"id": "bulb-power",
+"subject": "circuit",
+"name": "测量小灯泡的电功率",
+"h": 252
+},
+{
+"id": "emf-measurement",
+"subject": "circuit",
+"name": "测电源电动势与内阻",
+"h": 252
+},
+{
+"id": "velocity-selector",
+"subject": "composite",
+"name": "速度选择器",
+"h": 271
+},
+{
+"id": "mass-spectrometer",
+"subject": "composite",
+"name": "质谱仪基础模型",
+"h": 271
+},
+{
+"id": "composite-eb",
+"subject": "composite",
+"name": "电场 + 磁场复合运动",
+"h": 271
+},
+{
+"id": "composite-ebg",
+"subject": "composite",
+"name": "电场 + 磁场 + 重力",
+"h": 271
+},
+{
+"id": "multi-region-field",
+"subject": "composite",
+"name": "多场区带电粒子运动",
+"h": 271
+},
+{
+"id": "cyclotron",
+"subject": "composite",
+"name": "回旋加速器",
+"h": 252
+},
+{
+"id": "induction-bar-motion",
+"subject": "induction",
+"name": "导体棒切割磁感线",
+"h": 271
+},
+{
+"id": "transformer",
+"subject": "induction",
+"name": "变压器",
+"h": 271
+},
+{
+"id": "induction-double-bar-momentum",
+"subject": "induction",
+"name": "导轨双棒 · 冲量型",
+"h": 271
+},
+{
+"id": "induction-double-bar-force",
+"subject": "induction",
+"name": "导轨双棒 · 恒力型",
+"h": 271
+},
+{
+"id": "induction-flux-change",
+"subject": "induction",
+"name": "磁通量变化产生感应电动势",
+"h": 271
+},
+{
+"id": "photoelectric-effect",
+"subject": "",
+"name": "hν",
+"h": 252
+}
+]

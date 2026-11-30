@@ -8,23 +8,113 @@
  * remains the only writer of job state and re-checks identity, revision,
  * digest and lease before publishing anything.
  *
- * Authentication is a shared bearer token from the environment, compared in
- * constant time. An unset token refuses to start rather than running open.
+ * Authentication is a shared bearer token from a private secret file or the
+ * environment, compared in constant time. Invalid configuration refuses startup.
  */
 import { timingSafeEqual, randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { constants, type BigIntStats } from 'node:fs'
+import fsPromises, { lstat, mkdtemp, readFile, rm, type FileHandle } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { chromium, type Browser } from '@playwright/test'
+import { isAbsolute, join, resolve } from 'node:path'
+import { chromium, type Browser } from 'playwright-core'
 import { validateCandidate, type CandidateAssets } from './driver.ts'
 import { evaluateObservation } from './verdict.ts'
 import type { HostFrame } from './page.ts'
 import type { BrowserResult } from './types.ts'
 import { MECHANICS_VALIDATION_PROFILE, UNSUPPORTED_VALIDATION_PROFILE, isQuestionCodeValidationProfile, requiredValidationChecks, validationProfileKey, type QuestionCodeValidationProfile } from '../../../packages/shared/src/validation-profile.ts'
 import { PlannerError } from './planner.ts'
+import { evaluateDeclarativeValidation, launchDeclarativeBrowser, loadTrustedThreeAssets, parseDeclarativePayload } from './declarative-webgl.ts'
+import { evaluateVisualLesson } from './visual-lesson-browser.ts'
 
 const MAX_BODY = 512 * 1024
+const MAX_VISUAL_CODE_BODY = 4 * 1024 * 1024
+const MAX_TOKEN_FILE_BYTES = 4096
+const VISUAL_CODE_COUNTS = ['motionPixels', 'parameterPixels', 'wideInkPixels', 'compactInkPixels']
+const VISUAL_CODE_INCLINE_COUNTS = ['inclineAnchorsExpected', 'inclineAnchorsMatched', 'inclineAnchorInkPixels']
+const VISUAL_CODE_CONTENT_REJECTIONS = new Set([
+  'VISUAL_CODE_START_FAILED',
+  'VISUAL_CODE_RENDER_FAILED',
+  'VISUAL_CODE_PAINT_REJECTED',
+])
+
+const sameTokenFile = (left: BigIntStats, right: BigIntStats): boolean =>
+  (['dev', 'ino', 'mode', 'uid', 'gid', 'nlink', 'size', 'mtimeNs', 'ctimeNs'] as const)
+    .every(key => left[key] === right[key])
+
+/** Load exactly one authentication source before launching Chromium or listening. */
+export async function readValidationToken(env: NodeJS.ProcessEnv = process.env): Promise<string> {
+  const token = env.PHYSICSOS_VALIDATION_TOKEN
+  const filename = env.PHYSICSOS_VALIDATION_TOKEN_FILE
+  if (token !== undefined && filename !== undefined) {
+    throw new Error('configure only one of PHYSICSOS_VALIDATION_TOKEN and PHYSICSOS_VALIDATION_TOKEN_FILE')
+  }
+  if (filename === undefined) {
+    if (token === undefined || token === '') throw new Error('PHYSICSOS_VALIDATION_TOKEN or PHYSICSOS_VALIDATION_TOKEN_FILE is required')
+    if (token.length < 24) throw new Error('validation worker token must be at least 24 characters')
+    return token
+  }
+
+  const handles: FileHandle[] = []
+  try {
+    if (!isAbsolute(filename) || resolve(filename) !== filename || /[\0\r\n]/.test(filename)
+      || filename.length > 4096 || filename === '/' || process.geteuid === undefined || process.getegid === undefined
+      || constants.O_NOFOLLOW === undefined || constants.O_DIRECTORY === undefined) throw new Error()
+    const components = filename.slice(1).split('/')
+    const directories: { path: string; stat: BigIntStats; handle: FileHandle }[] = []
+    let parent: FileHandle | undefined
+    let prefix = ''
+    // Linux anchors each component to its open parent: renames cannot redirect
+    // traversal through a symlink between lstat and open. Development hosts also
+    // check every named component before opening and recheck its identity below.
+    for (const component of ['/', ...components]) {
+      const last = component !== '/' && directories.length === components.length
+      const path = parent !== undefined && process.platform === 'linux'
+        ? `/proc/self/fd/${parent.fd}/${component}`
+        : component === '/' ? '/' : `${prefix}/${component}`
+      const named = await lstat(path, { bigint: true })
+      if (last ? !named.isFile() : !named.isDirectory()) throw new Error()
+      const handle = await fsPromises.open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK | (last ? 0 : constants.O_DIRECTORY))
+      handles.push(handle)
+      const info = await handle.stat({ bigint: true })
+      if (!sameTokenFile(named, info)) throw new Error()
+      if (last) {
+        if (!info.isFile() || info.uid !== BigInt(process.geteuid()) || info.gid !== BigInt(process.getegid())
+          || (info.mode & 0o7777n) !== 0o400n || info.nlink !== 1n || info.size < 1n || info.size > BigInt(MAX_TOKEN_FILE_BYTES)) throw new Error()
+        // Read only this descriptor, including one extra byte to detect growth.
+        const bytes = Buffer.alloc(Number(info.size) + 1)
+        let length = 0
+        while (length < bytes.length) {
+          const { bytesRead } = await handle.read(bytes, length, bytes.length - length, length)
+          if (bytesRead === 0) break
+          length += bytesRead
+        }
+        if (length !== Number(info.size) || !sameTokenFile(info, await handle.stat({ bigint: true }))
+          || !sameTokenFile(info, await lstat(path, { bigint: true }))) throw new Error()
+        for (const directory of directories) {
+          const current = await lstat(directory.path, { bigint: true })
+          if (!current.isDirectory() || (['dev', 'ino', 'mode', 'uid', 'gid'] as const)
+            .some(key => current[key] !== directory.stat[key])) throw new Error()
+        }
+        if (!sameTokenFile(info, await handle.stat({ bigint: true }))) throw new Error()
+        // A secret provisioned by a CLI may end with a single LF or CRLF.
+        const value = bytes.subarray(0, length).toString('utf8').replace(/\r?\n$/, '')
+        if (!/^[\x21-\x7e]{24,4096}$/.test(value)) throw new Error()
+        return value
+      }
+      directories.push({ path, stat: info, handle })
+      parent = handle
+      if (component !== '/') prefix += `/${component}`
+    }
+    throw new Error()
+  } catch {
+    // Filesystem errors can contain operator-supplied paths. Never log them or
+    // attach a cause that could disclose the secret or its contents.
+    throw new Error('PHYSICSOS_VALIDATION_TOKEN_FILE requires a stable worker-owned 0400 regular file, 24–4096 bytes, without symlinks or hard links')
+  } finally {
+    await Promise.all(handles.map(handle => handle.close()))
+  }
+}
 
 export interface ValidationRequest {
   /**
@@ -49,6 +139,8 @@ export interface ValidationRequest {
   readonly experimentId?: string
   /** Expected server policy only; the runtime planner independently binds it. */
   readonly validationProfile?: QuestionCodeValidationProfile
+  /** Opaque digest of app-owned identity/lease facts; no account or session data. */
+  readonly identitySha256?: string
   readonly expected: {
     readonly candidateSha256: string
     readonly sceneSha256: string
@@ -67,6 +159,7 @@ export type FramePlanner = (scene: Record<string, unknown>, experimentId: string
 
 export interface ValidationResponse {
   readonly validationProfile: QuestionCodeValidationProfile
+  readonly identitySha256?: string
   readonly result: BrowserResult
   readonly checks: readonly { readonly name: string; readonly passed: boolean; readonly detail?: string }[]
   readonly passed: boolean
@@ -79,12 +172,16 @@ const constantTimeEqual = (a: string, b: string): boolean => {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-const readBody = async (req: IncomingMessage): Promise<unknown> => {
+const readBody = async (req: IncomingMessage, limit = MAX_BODY): Promise<unknown> => {
+  const tooLarge = () => Object.assign(new Error('too large'), { status: 413 })
+  if (Number(req.headers['content-length']) > limit) throw tooLarge()
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of req) {
+  // Leave the socket open to send 413 when iteration of an oversized chunked
+  // request ends early.
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += (chunk as Buffer).length
-    if (size > MAX_BODY) throw Object.assign(new Error('too large'), { status: 413 })
+    if (size > limit) throw tooLarge()
     chunks.push(chunk as Buffer)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
@@ -98,7 +195,8 @@ const isRequest = (value: unknown): value is ValidationRequest => {
     && typeof body.changedFrame === 'object' && body.changedFrame !== null
   const sceneOk = typeof body.scene === 'object' && body.scene !== null && !Array.isArray(body.scene)
     && typeof body.experimentId === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(body.experimentId)
-  return text('wrapperUrl') && text('entryUrl') && text('token')
+  const identity = body.identitySha256 === undefined || typeof body.identitySha256 === 'string' && /^[a-f0-9]{64}$/.test(body.identitySha256)
+  return identity && text('wrapperUrl') && text('entryUrl') && text('token')
     && (body.validationProfile === undefined || isQuestionCodeValidationProfile(body.validationProfile))
     && (framesOk || sceneOk)
     && typeof body.expected === 'object' && body.expected !== null
@@ -115,6 +213,7 @@ export async function evaluateCandidate(
   const requestedProfile = request.validationProfile ?? MECHANICS_VALIDATION_PROFILE
   const rejectedProfile = (profile: QuestionCodeValidationProfile): ValidationResponse => ({
     validationProfile: profile,
+    ...(request.identitySha256 === undefined ? {} : { identitySha256: request.identitySha256 }),
     result: { ready: false, firstFrameAcknowledged: false, nativeSurface: false, frames: [] },
     checks: requiredValidationChecks(profile).map(name => ({ name, passed: false,
       ...(name === 'profile-binding' ? { detail: validationProfileKey(profile) } : { detail: '该冻结场景/运行时无法绑定到所要求的原生验收策略。' }) })),
@@ -182,7 +281,8 @@ export async function evaluateCandidate(
     if (screenshotPath !== undefined) {
       try { screenshot = (await readFile(screenshotPath)).toString('base64') } catch { screenshot = null }
     }
-    return { validationProfile: verdict.validationProfile, result, checks: verdict.checks, passed: verdict.passed, screenshot, durationMs: Date.now() - started }
+    return { validationProfile: verdict.validationProfile, ...(request.identitySha256 === undefined ? {} : { identitySha256: request.identitySha256 }),
+      result, checks: verdict.checks, passed: verdict.passed, screenshot, durationMs: Date.now() - started }
   } finally {
     await host.close()
   }
@@ -233,6 +333,16 @@ export interface WorkerOptions {
 /** Start the worker. Returns the bound port so the caller can log/health-check it. */
 export async function startValidationWorker(options: WorkerOptions): Promise<{ server: Server; port: number; browser: Browser; close(): Promise<void> }> {
   if (options.token.length < 24) throw new Error('validation worker token must be at least 24 characters')
+  let declarativeBrowserPromise: Promise<Browser> | undefined
+  const declarativeBrowser = (): Promise<Browser> => {
+    declarativeBrowserPromise ??= (async () => {
+      return await launchDeclarativeBrowser()
+    })().catch(error => {
+      declarativeBrowserPromise = undefined
+      throw error
+    })
+    return declarativeBrowserPromise
+  }
   const browser = await chromium.launch({
     headless: true,
     chromiumSandbox: true,
@@ -241,8 +351,12 @@ export async function startValidationWorker(options: WorkerOptions): Promise<{ s
     args: ['--disable-dev-shm-usage', '--disable-gpu', '--disable-http2'],
   })
   const screenshotDir = options.screenshots === false ? undefined : await mkdtemp(join(tmpdir(), 'physicsos-validation-'))
+  let visualBusy = false
+  let visualCodeBusy = false
   const server = createServer(async (req, res) => {
     const send = (status: number, body: unknown): void => {
+      // Discard unread bytes without buffering so uploads receive a 413, not a reset.
+      if (status === 413) req.resume()
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
       res.end(JSON.stringify(body))
     }
@@ -250,6 +364,101 @@ export async function startValidationWorker(options: WorkerOptions): Promise<{ s
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : ''
     if (!constantTimeEqual(token, options.token)) { send(401, { error: 'unauthorized' }); return }
     if (req.method === 'GET' && req.url === '/healthz') { send(200, { ok: true }); return }
+    if (req.method === 'POST' && req.url === '/validate/visual-code') {
+      if (visualCodeBusy) {
+        req.resume()
+        send(503, { error: 'validator busy' })
+        return
+      }
+      visualCodeBusy = true
+      let stage = 'runtime-load'
+      let classifyFailure: ((error: unknown) => { status: number; code: string; stage: string; reason?: string } | undefined) | undefined
+      try {
+        let body: unknown
+        try {
+          body = await readBody(req, MAX_VISUAL_CODE_BODY)
+        } catch (error) {
+          const tooLarge = typeof error === 'object' && error !== null && 'status' in error && error.status === 413
+          send(tooLarge ? 413 : 400, { error: tooLarge ? 'request too large' : 'invalid request' })
+          return
+        }
+        // This ESM runtime is copied beside src in the native worker image,
+        // independently of the TypeScript compilation.
+        const modulePath = '../visual-studio/validate.mjs'
+        const { validateVisualCode, visualCodeFailure } = await import(modulePath) as {
+          validateVisualCode(browser: Browser, body: unknown): Promise<{
+            binding: Record<string, string | number>; passed: boolean; checks: Record<string, unknown>
+          }>
+          visualCodeFailure: NonNullable<typeof classifyFailure>
+        }
+        classifyFailure = visualCodeFailure
+        stage = 'browser-launch'
+        const visualBrowser = await declarativeBrowser()
+        stage = 'validate'
+        const { binding, passed, checks } = await validateVisualCode(visualBrowser, body)
+        stage = 'proof'
+        // Incline evidence, when present, must carry the complete set of bounded counts.
+        const keys = VISUAL_CODE_INCLINE_COUNTS.some(key => Object.hasOwn(checks, key))
+          ? [...VISUAL_CODE_COUNTS, ...VISUAL_CODE_INCLINE_COUNTS] : VISUAL_CODE_COUNTS
+        const counts = Object.fromEntries(keys.map(key => [key, checks[key]]))
+        if (passed !== true || Object.values(counts).some(n => typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0 || n > 5_000_000)) {
+          throw new Error('invalid visual code proof')
+        }
+        send(200, { binding, passed: true, checks: counts })
+      } catch (error) {
+        // Only verifier-created, fixed identifiers go to operators. The API
+        // gets the existing generic response, with no browser error details.
+        const failure = classifyFailure?.(error)
+        console.warn(JSON.stringify({ level: 'warn', phase: 'visual-code', stage: failure?.stage ?? stage,
+          code: failure?.code ?? 'VISUAL_CODE_VALIDATOR_UNAVAILABLE', reason: failure?.reason }))
+        const code = failure?.status === 422 ? failure.code : undefined
+        if (code === 'VISUAL_CODE_INVALID_FRAME_PLAN') {
+          res.setHeader('x-validation-result', 'frame-plan')
+          send(422, { error: 'visual code frame plan unsupported' })
+        } else if (typeof code === 'string' && VISUAL_CODE_CONTENT_REJECTIONS.has(code)) {
+          send(422, { error: 'visual code rejected' })
+        } else {
+          send(503, { error: 'visual code validation unavailable' })
+        }
+      } finally {
+        visualCodeBusy = false
+      }
+      return
+    }
+    if (req.method === 'POST' && req.url === '/validate/visual-lesson') {
+      if (visualBusy) {send(503, {error: 'validator busy'}); return}
+      visualBusy = true
+      try {
+        const payload = await readBody(req, 3_100_000)
+        send(200, await evaluateVisualLesson(await declarativeBrowser(), payload))
+      } catch (error) {
+        if (typeof error === 'object' && error !== null && 'unresolvedPaint' in error && error.unresolvedPaint === true) {
+          res.setHeader('x-validation-result', 'unresolved-paint')
+        }
+        const status = typeof error === 'object' && error !== null && 'status' in error ? Number(error.status)
+          : error instanceof SyntaxError ? 400 : 503
+        send(status, {error:'visual validation unavailable or rejected'})
+      } finally {visualBusy = false}
+      return
+    }
+    if (req.method === 'POST' && req.url === '/validate/declarative') {
+      try {
+        const body = await readBody(req)
+        parseDeclarativePayload(body)
+        if (options.planner === undefined && options.runtimeFor === undefined) {
+          send(503, { error: 'request rejected' }); return
+        }
+        await loadTrustedThreeAssets()
+        const validationBrowser = await declarativeBrowser()
+        send(200, await evaluateDeclarativeValidation(validationBrowser, body, options.runtimeFor, options.planner))
+      } catch (error) {
+        const status = typeof error === 'object' && error !== null && 'status' in error ? Number((error as { status: number }).status)
+          : error instanceof SyntaxError ? 400 : 500
+        if (status === 500) console.error(JSON.stringify({ level: 'error', phase: 'declarative-validate', error: error instanceof Error ? error.message.slice(0, 400) : 'unknown' }))
+        send(status, { error: status === 500 ? 'validation failed' : 'request rejected' })
+      }
+      return
+    }
     if (req.method !== 'POST' || req.url !== '/validate') { send(404, { error: 'not found' }); return }
     try {
       const body = await readBody(req)
@@ -283,13 +492,17 @@ export async function startValidationWorker(options: WorkerOptions): Promise<{ s
     close: async () => {
       await new Promise<void>(resolve => { server.close(() => { resolve() }) })
       await browser.close()
+      if (declarativeBrowserPromise !== undefined) {
+        const extraBrowser = await declarativeBrowserPromise.catch(() => undefined)
+        await extraBrowser?.close()
+      }
       if (screenshotDir !== undefined) await rm(screenshotDir, { recursive: true, force: true })
     },
   }
 }
 
 /* `npm start` runs the standalone emitted entry; Docker uses its preserved
-   workspace path. The environment token is never logged. */
+   workspace path. Authentication secrets are never logged. */
 /**
  * Loader over the compiled viewport modules the image ships.
  *
@@ -302,9 +515,9 @@ export function workspaceRuntimeLoader(root: string): (scene: Record<string, unk
      the engine that accepts the scene decides which runtime to use — the same
      decision the Lab makes (physics-runtime `pickEngine`/`domainOfEngine`). */
   const modules: Record<string, { readonly path: string; readonly factory: string }> = {
-    mechanics: { path: 'viewport/physics/mechanics-workspace-runtime.js', factory: 'createMechanicsWorkspaceRuntime' },
-    optics: { path: 'viewport/physics/optics-workspace-runtime.js', factory: 'createOpticsWorkspaceRuntime' },
-    magnetic: { path: 'viewport/physics/magnetic-workspace-runtime.js', factory: 'createMagneticWorkspaceRuntime' },
+    mechanics: { path: 'packages/product-ui/src/client/physics/mechanics-workspace-runtime.js', factory: 'createMechanicsWorkspaceRuntime' },
+    optics: { path: 'packages/product-ui/src/client/physics/optics-workspace-runtime.js', factory: 'createOpticsWorkspaceRuntime' },
+    magnetic: { path: 'packages/product-ui/src/client/physics/magnetic-workspace-runtime.js', factory: 'createMagneticWorkspaceRuntime' },
   }
   const cache = new Map<string, ((scene: Record<string, unknown>) => import('./frame-plan.ts').FrameSource | null) | null>()
   const base = `file://${root.endsWith('/') ? root : root + '/'}`
@@ -347,12 +560,8 @@ export function workspaceRuntimeLoader(root: string): (scene: Record<string, unk
 }
 
 async function main(): Promise<void> {
-  const token = process.env.PHYSICSOS_VALIDATION_TOKEN ?? ''
+  const token = await readValidationToken()
   const port = Number(process.env.PHYSICSOS_VALIDATION_PORT ?? 8099)
-  if (token === '') {
-    console.error('PHYSICSOS_VALIDATION_TOKEN is required')
-    process.exit(1)
-  }
   const workspace = process.env.PHYSICSOS_FRAME_WORKSPACE
   const worker = await startValidationWorker({
     token, port,

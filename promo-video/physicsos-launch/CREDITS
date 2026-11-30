@@ -1,0 +1,39 @@
+《别背了，做一遍》 — PhysicsOS promo film, third cut (2026-11)
+58.8 seconds · 1920×1080 · 30 fps · 100 BPM
+Made with the existing Lemo-Opuscar pipeline (window.render(t), headless Chrome, ffmpeg).
+
+On screen
+  PhysicsOS experiment engines, workspace runtimes, React components and product stylesheets,
+  compiled in the preceding production session and reused here without rebuilding the web app.
+  The experiment apparatus, optical rays, images and validation results are drawn by the product.
+  The film-only renderer adapter locks the optical camera and decorative hardware scale while
+  the candle crosses the focal plane; it does not change the physics results or ray coordinates.
+  Harness shell pieces (deepseek-harness, MIT), three.js (MIT), React (MIT), KaTeX (MIT) and clsx (MIT).
+
+Scene plates
+  Desk, desk-after and classroom: existing AI-generated photographic-style plates, made in the
+  original Cursor session with the requested gpt-image-2.6-sunburst model. Not photographs of
+  real students, teachers or a real school. No new images were generated for this finishing pass.
+  Product screens are rendered from local product components and experiments, then mapped to
+  the glass with perspective, reflection, foreground masks and deterministic camera movement.
+  This is a staged product film, not a recording of a live user session.
+
+Type
+  Film captions: Noto Sans SC (SIL OFL 1.1; fonts/OFL-NotoSansSC.txt).
+  Textbook slip: Songti SC. Product pages use the original system font stack (SF / PingFang SC
+  on the macOS rendering machine). KaTeX fonts are licensed under SIL OFL 1.1.
+
+Voice
+  Xiaomi MiMo mimo-v2.5-tts, voice 苏打. Existing selected paragraphs a-4, b-4, c-2, d-1, e-2,
+  split into twelve readings in the original session. Finishing changes their level only;
+  it does not regenerate, time-stretch or overwrite the original WAV files.
+
+Music and sound
+  Original F-major arrangement in sound.py, sequenced at 100 BPM with local sampled instruments.
+  The arrangement changes the notes, timing, dynamics, processing and mix of these samples:
+  Piano: "Salamander Grand Piano V3" by Alexander Holm, licensed under CC BY 3.0
+    https://creativecommons.org/licenses/by/3.0/
+  Samples (CC0): Karoryfer Samples / sfzinstruments; Versilian Community Sample Library
+    (Versilian Studios).
+  Effects are synthesized with Lemo-Opuscar core/audio/sfx.py or played on the same samples.
+  Retain this attribution with redistributed deliverables or in the publication description.

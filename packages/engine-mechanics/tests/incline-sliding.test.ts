@@ -17,6 +17,19 @@ function simulate(angle: number, speed: number, friction: number, times: number[
 }
 
 describe('sliding friction on a plane', () => {
+  it.each([30, 45, 60])('keeps the true zero-friction branch exact at %i degrees', angle => {
+    const result = simulate(angle, 0.5, 0, [0, 0.5, 1])
+    for (const state of result.states) {
+      expect(derivedScalar(state.derived, 'friction_force').value).toBe(0)
+      expect(derivedVector(state.derived, 'friction_vector').vector).toEqual({ x: 0, y: 0, z: 0 })
+    }
+  })
+
+  it('does not erase an explicitly non-zero small friction coefficient', () => {
+    const result = simulate(45, 1, 1e-12, [0, 0.5])
+    expect(derivedScalar(result.states[0]!.derived, 'friction_force').value).toBeGreaterThan(0)
+  })
+
   it('decelerates a moving horizontal block, stops at 1.125 m and stays there', () => {
     const result = simulate(0, 3, 0.4, [0, 0.5, 1, 1.5, 2])
     const first = result.states[0]!, middle = result.states[1]!, last = result.states.at(-1)!

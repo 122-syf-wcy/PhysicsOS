@@ -10,6 +10,7 @@
  * calling it — that binding lives one package up.
  */
 
+import { COLLISION_ENGINE_ID } from '@physicsos/engine-collision'
 import type {
   DerivedQuantity,
   PhysicsEventLike,
@@ -28,11 +29,14 @@ import {
 import {
   SceneRuntime,
   createSceneCommand,
+  parsePhysicsScene,
+  validateScene,
   type PhysicsScene,
   type SceneCommand,
   type SceneCommandType,
 } from '@physicsos/physics-scene'
-import { asQuestionId, asSceneId } from '@physicsos/shared'
+import { canonicalValue } from '@physicsos/physics-units'
+import { asQuestionId, asSceneId, PhysicsOSError } from '@physicsos/shared'
 import {
   PHYSICS_VERIFIER_ID,
   engineVerifierId,
@@ -53,9 +57,11 @@ import {
   pickEngine,
   simulateScene,
   type EngineEntry,
+  type SimulatedScene,
 } from './engines.ts'
 import { EXPERIMENT_CATALOG, findExperiment } from './experiment-catalog.ts'
 import { COMMAND_SPECS, CommandPayloadError, normalizeCommandPayload } from './scene-commands.ts'
+import { canonicalJson } from './code-visualization.ts'
 
 /* --------------------------------------------------------------- results -- */
 
@@ -226,6 +232,23 @@ export interface SimulateResult {
   readonly endTime: number | null
 }
 
+export interface CollisionBodyEvidence {
+  readonly id: string
+  readonly massKg: number
+  readonly initialVxMps: number
+  readonly finalVxMps: number
+}
+
+export interface CollisionEvidence {
+  readonly sceneId: string
+  readonly revision: number
+  readonly engineId: string
+  readonly engineVersion: string
+  readonly verificationStatus: VerificationResult['status']
+  readonly impact: { readonly bodyA: string; readonly bodyB: string; readonly timeSeconds: number } | null
+  readonly bodies: readonly [CollisionBodyEvidence, CollisionBodyEvidence]
+}
+
 export interface ObservedObject {
   readonly id: string
   /** Non-finite components become null; `-0` canonicalizes to `0` for the lossless-JSON boundary. */
@@ -274,6 +297,22 @@ export class ToolRuntimeError extends Error {
  * only accepts lossless JSON (JSON cannot distinguish `-0` from `0`).
  */
 const finiteOrNull = (value: number): number | null => (Number.isFinite(value) ? value + 0 : null)
+
+function collisionImpactOf(scene: PhysicsScene, simulation: SimulationResult): CollisionEvidence['impact'] {
+  const [a, b] = scene.bodies
+  if (scene.bodies.length !== 2 || a === undefined || b === undefined) return null
+  for (const event of simulation.events) {
+    if (
+      event.type === 'CollisionOccurred' && event.sceneId === scene.id && event.revision === scene.revision &&
+      typeof event.time === 'number' && Number.isFinite(event.time) && event.time >= 0 &&
+      'bodyA' in event && 'bodyB' in event &&
+      ((event.bodyA === a.id && event.bodyB === b.id) || (event.bodyA === b.id && event.bodyB === a.id))
+    ) {
+      return { bodyA: event.bodyA, bodyB: event.bodyB, timeSeconds: event.time }
+    }
+  }
+  return null
+}
 
 const scalarsOf = (
   derived: readonly DerivedQuantity[],
@@ -557,6 +596,27 @@ export class PhysicsToolRuntime {
     return [...this.scenes.keys()].map((sceneId) => this.describeScene(sceneId))
   }
 
+  /** Restore a persisted scene only after current structural validation succeeds.
+   * @param scene - authenticated session-owned scene snapshot to resume.
+   * @returns the restored engine-bound scene description.
+   */
+  restoreScene(scene: PhysicsScene): SceneDescription {
+    const parsed = parsePhysicsScene(scene)
+    if (!parsed.ok || validateScene(parsed.value).status !== 'passed') {
+      throw new ToolRuntimeError('INVALID_SCENE', '无法恢复结构校验未通过的物理场景。')
+    }
+    const restored = parsed.value
+    if (this.scenes.has(String(restored.id))) {
+      const current = this.sceneSnapshot(String(restored.id))
+      if (current.revision !== restored.revision || canonicalJson(current) !== canonicalJson(restored)) {
+        throw new ToolRuntimeError('SCENE_REVISION_CONFLICT', '该场景标识已绑定到不同版本或内容。')
+      }
+      return this.describeScene(String(restored.id))
+    }
+    this.register(restored)
+    return this.describeScene(String(restored.id))
+  }
+
   listExperiments(): readonly ExperimentListing[] {
     return EXPERIMENT_CATALOG.map((entry) => ({
       id: entry.id,
@@ -628,7 +688,20 @@ export class PhysicsToolRuntime {
           } as unknown as QuestionDocument)
     const attempt = this.solveAttempts.get(dedupeKey) ?? 0
     this.solveAttempts.set(dedupeKey, attempt + 1)
-    const result = processQuestion(document)
+    let result: QuestionRuntimeResult
+    try {
+      result = processQuestion(document)
+    } catch (error: unknown) {
+      if (!(error instanceof PhysicsOSError) || error.code !== 'COLLISION_CONDITIONS_UNCONFIRMED') throw error
+      result = {
+        document, ir: null, scene: null, simulation: null, observations: null, solution: null,
+        validation: {
+          status: 'INVALID_SEMANTICS', ambiguities: [],
+          issues: [{ code: error.code, message: error.message, severity: 'error' }],
+        },
+        workflowState: 'INVALID_SEMANTICS',
+      }
+    }
     const solved = this.solveResultOf(result, String(document.id), golden?.id, attempt + 1)
     if (solved.status === 'solved') this.solvedQuestions.set(dedupeKey, solved)
     return solved
@@ -661,19 +734,30 @@ export class PhysicsToolRuntime {
         severity: 'ambiguity',
       })),
     ]
+    const missingImpact =
+      result.workflowState === 'READY' && ir?.model === 'one_dimensional_collision' &&
+      result.scene !== null && result.simulation !== null && collisionImpactOf(result.scene, result.simulation) === null
+    const workflowState = missingImpact ? 'VERIFICATION_FAILED' : result.workflowState
+    if (missingImpact) {
+      issues.push({
+        code: 'COLLISION_IMPACT_NOT_OBSERVED',
+        message: '仿真中没有观察到 A、B 相撞，不能给出碰后结论。',
+        severity: 'error',
+      })
+    }
     if (
-      result.workflowState !== 'READY' ||
+      workflowState !== 'READY' ||
       result.scene === null ||
       result.simulation === null ||
       result.solution === null
     ) {
       const fallback =
         issues.length === 0 && result.error !== undefined
-          ? [{ code: result.workflowState, message: result.error, severity: 'error' }]
+          ? [{ code: workflowState, message: result.error, severity: 'error' }]
           : issues
       return {
         status: 'rejected',
-        workflowState: result.workflowState,
+        workflowState,
         ...(ir === null ? {} : { domain: ir.domain, model: ir.model }),
         knowns,
         targets: ir?.targets ?? [],
@@ -682,7 +766,7 @@ export class PhysicsToolRuntime {
         issues: fallback,
         ...(goldenQuestionId === undefined ? {} : { goldenQuestionId }),
         ...(attempt === undefined ? {} : { attempt }),
-        retryGuidance: retryGuidanceFor(result.workflowState, fallback, attempt ?? 1),
+        retryGuidance: retryGuidanceFor(workflowState, fallback, attempt ?? 1),
       }
     }
 
@@ -890,26 +974,56 @@ export class PhysicsToolRuntime {
   simulate(sceneId: string): SimulateResult {
     const live = this.live(sceneId)
     const scene = live.runtime.getScene()
-    const support = live.engine.engine.canHandle(scene)
+    const { engineId, domain, simulation } = this.runSimulation(scene, live.engine)
+    return this.simulateResultOf(sceneId, scene.revision, engineId, domain, simulation)
+  }
+
+  /** Private Compute evidence, separate from model-facing summaries. */
+  collisionEvidence(sceneId: string): CollisionEvidence {
+    const live = this.live(sceneId)
+    const scene = live.runtime.getScene()
+    const [a, b] = scene.bodies
+    if (live.engine.engine.engineId !== COLLISION_ENGINE_ID || scene.bodies.length !== 2 || a === undefined || b === undefined) {
+      throw new ToolRuntimeError('ENGINE_REJECTED_SCENE', 'Collision evidence requires a two-body collision scene.')
+    }
+    const { simulation } = this.runSimulation(scene, live.engine)
+    const initial = simulation.states[0]
+    const final = simulation.states.at(-1)
+    const bodyEvidence = (body: PhysicsScene['bodies'][number]): CollisionBodyEvidence => {
+      const massKg = canonicalValue(body.mass)
+      // CollisionEngine emits both frames' velocities directly in m/s.
+      const initialVxMps = initial?.objects.find(object => object.id === body.id)?.velocity?.vector.x
+      const finalVxMps = final?.objects.find(object => object.id === body.id)?.velocity?.vector.x
+      if (initialVxMps === undefined || finalVxMps === undefined || ![massKg, initialVxMps, finalVxMps].every(Number.isFinite)) {
+        throw new ToolRuntimeError('ENGINE_EVIDENCE_INCOMPLETE', 'The collision simulation did not produce finite evidence for both bodies.')
+      }
+      return { id: body.id, massKg, initialVxMps, finalVxMps }
+    }
+    return {
+      sceneId: String(simulation.sceneId),
+      revision: simulation.sceneRevision,
+      engineId: simulation.metadata.engineId,
+      engineVersion: simulation.metadata.engineVersion,
+      verificationStatus: simulation.verification.status,
+      impact: collisionImpactOf(scene, simulation),
+      bodies: [bodyEvidence(a), bodyEvidence(b)],
+    }
+  }
+
+  private runSimulation(scene: PhysicsScene, entry: EngineEntry): SimulatedScene {
+    const support = entry.engine.canHandle(scene)
     if (!support.supported) {
       throw new ToolRuntimeError(
         'ENGINE_REJECTED_SCENE',
-        `引擎 ${live.engine.engine.engineId} 拒绝当前场景：${support.failedConditions.map((failure) => failure.message).join(' ')}`,
+        `引擎 ${entry.engine.engineId} 拒绝当前场景：${support.failedConditions.map((failure) => failure.message).join(' ')}`,
       )
     }
     this.serial += 1
-    const simulated = simulateScene(
+    return simulateScene(
       scene,
-      live.engine,
+      entry,
       `agent-sim-${this.serial}`,
       `agent-sim-trace-${this.serial}`,
-    )
-    return this.simulateResultOf(
-      sceneId,
-      scene.revision,
-      simulated.engineId,
-      simulated.domain,
-      simulated.simulation,
     )
   }
 

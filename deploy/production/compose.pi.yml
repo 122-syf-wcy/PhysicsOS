@@ -1,0 +1,61 @@
+# Opt-in overlay for compose.python.yml. Use a verified image and enable routes after migration and smoke tests.
+services:
+  pi-agent:
+    image: ${PHYSICSOS_PI_AGENT_IMAGE:?provide the verified Pi image}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [pi-internal]
+    environment:
+      PHYSICSOS_PI_CALLBACK_URL: http://python-api:8000
+      PHYSICSOS_PI_SERVICE_TOKEN_FILE: /run/secrets/pi_service_token
+    secrets: [pi_service_token]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8100/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  python-api:
+    depends_on:
+      pi-agent:
+        condition: service_healthy
+    networks: [physicsos_default, pi-internal]
+    environment: &pi-settings
+      PHYSICSOS_BACKEND_PI_COLLISION_ENABLED: ${PHYSICSOS_PI_COLLISION_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_DIALOGUE_ENABLED: ${PHYSICSOS_PI_DIALOGUE_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_AUTHOR_ENABLED: ${PHYSICSOS_PI_AUTHOR_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_GOALS_ENABLED: ${PHYSICSOS_PI_GOALS_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_ENABLED: ${PHYSICSOS_PI_TUTOR_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_MEMORY_ENABLED: ${PHYSICSOS_PI_TUTOR_MEMORY_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_RESEARCH_ENABLED: ${PHYSICSOS_PI_TUTOR_RESEARCH_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_PROBLEM_ENABLED: ${PHYSICSOS_PI_TUTOR_PROBLEM_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_TUTOR_WORK_ENABLED: ${PHYSICSOS_PI_TUTOR_WORK_ENABLED:-false}
+      PHYSICSOS_BACKEND_CONTEXT_HISTORY_ENABLED: ${PHYSICSOS_CONTEXT_HISTORY_ENABLED:-false}
+      PHYSICSOS_BACKEND_PI_AGENT_URL: http://pi-agent:8100
+      PHYSICSOS_BACKEND_PI_AGENT_TOKEN_FILE: /run/secrets/pi_service_token
+      PHYSICSOS_BACKEND_PI_TICKET_KEY_FILE: /run/secrets/pi_ticket_key
+    secrets: [pi_service_token, pi_ticket_key]
+
+  python-api-worker:
+    depends_on:
+      pi-agent:
+        condition: service_healthy
+    networks: [physicsos_default, pi-internal]
+    environment:
+      <<: *pi-settings
+      PHYSICSOS_BACKEND_MODEL_CATALOG_JSON: ${PHYSICSOS_PYTHON_MODEL_CATALOG_JSON:-[{"id":"deepseek-v4.1-flash","name":"DeepSeek V4.1 Flash","provider":"physicsos","supportsVision":true,"supportsTools":true}]}
+    secrets: [pi_service_token, pi_ticket_key]
+
+networks:
+  pi-internal:
+    internal: true
+
+secrets:
+  pi_service_token:
+    file: ${PHYSICSOS_PI_SERVICE_TOKEN_FILE:-/opt/physicsos/.env.pi_service_token}
+  pi_ticket_key:
+    file: ${PHYSICSOS_PI_TICKET_KEY_FILE:-/opt/physicsos/.env.pi_ticket_key}

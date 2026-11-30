@@ -1,0 +1,13 @@
+{
+  "version": "teacher-blind/1",
+  "head": "a7bb8c2e27ff7ca4528ff67eee48decdd9d2a1e8",
+  "beforeSourceSHA256": "253436e07d7af5e2121ccba8ba1d532772ac414b47a7f606ef38598486e18170",
+  "sha256": {
+    "inputs.json": "7805b63307e6119f53884499a803df4bc0ff5edde817df1d9411b1646f9e494c",
+    "judge.json": "10c0a9ff6ef1c8bddc947915286f4bed0bcbf5adde6122a3d3d09763ccc95e99",
+    "protocol.md": "8150a3569fd862f27e84854e03cde5b0b120b33791ea4c9df2edd6c828513f23",
+    "incline.png": "1fa671c85591ff313901ada8a73c91ec2684d1354a3d27481cf90a6efb10f1ee",
+    "two-pages.pdf": "eb833e46a04bd0009258a7c34cd84362b74e610b2dac682132e97fa63e969470",
+    "make-assets.py": "efc6b834d85710e1ddb75a003f98d763b04359f3c34886c8afe60ccf91dd0263"
+  }
+}

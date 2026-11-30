@@ -1,0 +1,43 @@
+[
+ {
+  "file": "desk-blank-1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+  "size": "3840x2160",
+  "prompt": "A teenager's wooden study desk at home in China, late in the evening, photographed from the student's own seat: the camera is a little above the desk, looking forward and slightly down. A warm desk lamp at the upper left lights the desk in a pool of warm light; the bedroom behind the desk is dim and softly out of focus (a bookshelf, a window with a few blurred city lights). LEFT THIRD of the frame: an open ruled exercise notebook lying flat on the desk, its pages still empty; a student's right hand, in the sleeve of a light grey hoodie, rests on the page holding a black gel pen, about to write. Beside the notebook: a closed textbook with a plain pale-blue cover, an eraser, a glass of water. CENTRE AND RIGHT of the frame: an open thin aluminium laptop stands on the desk with its lid upright, facing the camera almost head-on (turned only a few degrees). The laptop is large in the frame: its display is about 45% of the frame width, and the whole laptop, keyboard included, is inside the frame. IMPORTANT, for compositing: the display is switched OFF. The display panel is one flat glossy pure-black rectangle (#000000), completely and evenly black from edge to edge inside its thin dark bezel, with at most a very faint soft reflection of the room on the glass. Nothing is shown on it: no interface, no picture, no text, no icons, no logo, no glow. All four corners of the display are inside the frame, the display is sharp and in focus, and nothing overlaps or covers any part of it. Photorealistic documentary photograph, natural colours and natural skin, shot on a full-frame camera with a 35mm lens at f/2.8, gentle depth of field, a little real film grain. Not an illustration, not a 3D render, no HDR look, no lens flare. The picture fills the whole 16:9 frame. No brand logos, no watermark, no captions, no user-interface elements anywhere in the picture.",
+  "bytes": 4638654,
+  "elapsedMs": 54031,
+  "createdAt": "2026-11-12T18:30:21.953Z"
+ },
+ {
+  "file": "desk-copy-1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+  "size": "3840x2160",
+  "prompt": "A teenager's wooden study desk at home in China, late in the evening, photographed from the student's own seat: the camera is a little above the desk, looking forward and slightly down. A warm desk lamp at the upper left lights the desk in a pool of warm light; the bedroom behind the desk is dim and softly out of focus (a bookshelf, a window with a few blurred city lights). LEFT THIRD of the frame: an open ruled exercise notebook lying flat on the desk. Its page is filled from top to bottom with one sentence of neat Chinese handwriting in blue-black gel ink, copied out again and again, one copy per line, about nine lines, exactly these characters: 「一倍焦距分虚实，二倍焦距分大小」. A student's right hand, in the sleeve of a light grey hoodie, holds a black gel pen and is writing the last line. Beside the notebook: a closed textbook with a plain pale-blue cover, an eraser, a glass of water. CENTRE AND RIGHT of the frame: an open thin aluminium laptop stands on the desk with its lid upright, facing the camera almost head-on (turned only a few degrees). The laptop is large in the frame: its display is about 45% of the frame width, and the whole laptop, keyboard included, is inside the frame. IMPORTANT, for compositing: the display is switched OFF. The display panel is one flat glossy pure-black rectangle (#000000), completely and evenly black from edge to edge inside its thin dark bezel, with at most a very faint soft reflection of the room on the glass. Nothing is shown on it: no interface, no picture, no text, no icons, no logo, no glow. All four corners of the display are inside the frame, the display is sharp and in focus, and nothing overlaps or covers any part of it. Photorealistic documentary photograph, natural colours and natural skin, shot on a full-frame camera with a 35mm lens at f/2.8, gentle depth of field, a little real film grain. Not an illustration, not a 3D render, no HDR look, no lens flare. The picture fills the whole 16:9 frame.",
+  "bytes": 4800432,
+  "elapsedMs": 56707,
+  "createdAt": "2026-11-12T18:30:25.266Z"
+ },
+ {
+  "file": "classroom-1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/generations",
+  "size": "3840x2160",
+  "prompt": "A bright, ordinary Chinese middle-school classroom during a physics lesson in the morning, photographed from the back row at seated eye height, looking straight at the front wall. FOREGROUND, softly out of focus: the backs of the heads and shoulders of a few students in blue-and-white school tracksuit uniforms sitting at wooden desks, at the bottom and the sides of the frame. FRONT WALL, in focus: a large wall-mounted interactive flat-panel display (about 86 inches, 16:9, thin dark bezel) in the middle of the wall, with dark green chalkboards to its left and right. The display is seen exactly head-on and is about 42% of the frame width, in the centre of the picture, above the students' heads. A woman teacher in her thirties, in a cream cardigan, stands just left of the display, half turned to the class, her right arm raised with an open hand gesturing toward the display; her hand and body stay outside the display. Soft daylight comes from tall windows on the left wall; pale walls, a clock above the chalkboard without readable numbers. IMPORTANT, for compositing: the display is switched OFF. The display panel is one flat glossy pure-black rectangle (#000000), completely and evenly black from edge to edge inside its thin dark bezel, with at most a very faint soft reflection of the room on the glass. Nothing is shown on it: no interface, no picture, no text, no icons, no logo, no glow. All four corners of the display are inside the frame, the display is sharp and in focus, and nothing overlaps or covers any part of it. Photorealistic documentary photograph, natural colours and natural skin, shot on a full-frame camera with a 35mm lens at f/2.8, gentle depth of field, a little real film grain. Not an illustration, not a 3D render, no HDR look, no lens flare. The picture fills the whole 16:9 frame. No brand logos, no watermark, no captions, no user-interface elements anywhere in the picture.",
+  "bytes": 4873655,
+  "elapsedMs": 56766,
+  "createdAt": "2026-11-12T18:30:25.326Z"
+ },
+ {
+  "file": "desk-after-1.png",
+  "model": "gpt-image-2.6-sunburst",
+  "endpoint": "https://image.haqiuhaqiu.xyz/v1/images/edits",
+  "reference": "plates/raw/desk-copy-1.png",
+  "size": "3840x2160",
+  "prompt": "Edit this photograph. Same desk, same room, same camera position, same lens, same lighting and colours. Change only what the student is doing: the black gel pen now lies on the open notebook, and the student's right hand has moved to the laptop: the hand rests on the laptop's trackpad with the index finger touching it, the light grey hoodie sleeve reaching in from the bottom edge of the frame. No other hand is visible. Keep everything else exactly as it is, in exactly the same positions and sizes: the notebook with its handwritten lines, the pale-blue textbook, the eraser, the glass of water, the lamp, the pen holder, the bookshelf, the window with city lights, the bed, and the laptop. The laptop display stays switched OFF: one flat, evenly pure-black rectangle (#000000) with nothing shown on it, all four corners visible, nothing overlapping it. Photorealistic photograph. No watermark, no logo, no signature, no added text.",
+  "bytes": 4896103,
+  "elapsedMs": 59756,
+  "createdAt": "2026-11-12T19:10:36.927Z"
+ }
+]

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PhysicsOS · 别背了，做一遍</title>
+<link rel="stylesheet" href="css/product-theme.css">
+<link rel="stylesheet" href="css/product-ui.css">
+<link rel="stylesheet" href="css/lab-stage.css">
+<link rel="stylesheet" href="css/film.css">
+</head>
+<body>
+<div id="frame">
+  <!-- a plate: the photographed place (js/plate.js). The page below is put into its black screen. -->
+  <div id="scene"><img id="scene-img" alt=""></div>
+  <div id="scene-bloom"></div>
+  <div id="scene-black"></div>
+  <div id="world">
+    <div id="browser"></div>
+    <div id="pages"></div>
+    <div id="world-over"></div>
+  </div>
+  <!-- the product's 3D stage markup (experiment-packages/lab-collection/public/index.html, embedded presentation) -->
+  <div id="stagebox"><main><section class="stage" aria-label="实验视图"><div class="view-tools" role="group" aria-label="视角控制"><button id="reset-view" type="button">复位</button><button id="front-view" type="button">正视</button><button id="full-view" type="button">查看全程</button><button id="move-view" type="button" aria-pressed="false">移动</button><div class="zoom-tools" role="group" aria-label="画面缩放"><button id="zoom-out" type="button" aria-label="缩小">−</button><output id="zoom-level" aria-label="缩放比例">100%</output><button id="zoom-in" type="button" aria-label="放大">＋</button></div><span>拖动旋转 · 滚轮缩放 · Shift 拖动移动 · 双指缩放移动</span></div><div id="canvas"><div id="labels" aria-hidden="true"></div></div><div id="readouts" aria-label="实验读数"></div></section></main></div>
+  <div id="scene-fg"></div>
+  <canvas id="wall" width="1920" height="1080"></canvas>
+  <canvas id="grain" width="960" height="540"></canvas>
+  <div id="overlay"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

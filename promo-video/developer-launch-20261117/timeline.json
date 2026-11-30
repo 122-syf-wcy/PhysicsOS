@@ -1,0 +1,21 @@
+{
+  "duration": 17.85,
+  "fps": 60,
+  "voice": { "id": "A-soda", "start": 0.18, "duration": 13.92, "playbackRate": 1 },
+  "music": { "title": "Motivating Mornings", "artist": "Ahjay Stelino", "sourceStart": 1.9728, "bpm": 120.999, "bars": 9, "gridSpreadMs": 2.61, "firstBeat": 0.4852, "firstDownbeat": 1.9728, "clipBars": [1, 10], "introBarsSkipped": 1 },
+  "scenes": [
+    { "id": "desk", "fromBar": 1, "toBar": 3, "description": "完整电脑与真实回答已经出现在开发者工作台" },
+    { "id": "explanation", "fromBar": 3, "toBar": 6, "description": "从同一屏幕连续推近回答中的结论与公式" },
+    { "id": "verification", "fromBar": 6, "toBar": 10, "description": "明确标注后续物理验证，展示同一问题的历史模拟结果" }
+  ],
+  "captions": [
+    { "from": 0.18, "to": 3.45, "text": "AI 讲的物理，依据在哪里？" },
+    { "from": 3.72, "to": 6.4, "text": "比如，洛伦兹力为什么不做功？" },
+    { "from": 6.56, "to": 8.7, "text": "先看它怎么解释。" },
+    { "from": 8.76, "to": 9.6, "text": "再往下，" },
+    { "from": 9.76, "to": 12.76, "text": "公式、模拟数值和校验结果，" },
+    { "from": 12.76, "to": 14.18, "text": "放在一起看。" }
+  ],
+  "timingSource": "Narration duration measured from chosen WAV. Caption word boundaries based on offline ASR estimates, cross-checked with decoded silence ranges. Visual section boundaries use measured music bars; narration is not time-stretched.",
+  "proofNote": "Initial answer and later physics_simulate revision 2 are separate responses to the same problem. Label subsequent verification explicitly, and do not depict generated experiment success."
+}

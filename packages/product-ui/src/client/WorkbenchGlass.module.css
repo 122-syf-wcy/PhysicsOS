@@ -1,0 +1,48 @@
+/* The controls follow the host theme; the sheet stays light for physics ink. */
+.material {
+  --bench-desk: linear-gradient(126deg, #e7f3f1 0%, #f7faf7 42%, #f8f5ef 72%, #e3eff0 100%);
+  --bench-sheet: linear-gradient(150deg, #e7f3f1 0%, var(--physics-canvas-bg, #fdfcf8) 44%, #f9faf4 76%, #e5f1f2 100%);
+  --bench-solid: #f7fbf9;
+  --bench-opacity: 62%;
+  --bench-fill: var(--bench-solid);
+  --bench-water-wash: color-mix(in srgb, var(--bench-solid) 26%, transparent);
+  --bench-sheen: linear-gradient(142deg, #ffffffeb, #ffffff2e 32%, #d4eeea1a 61%, #effffdb3);
+  --bench-edge: #ffffffdc;
+  --bench-line: rgb(47 101 97 / 18%);
+  --bench-mark: rgb(135 199 186 / 25%);
+  --bench-rim: inset 0 1px 1px #fffffff0, inset 0 -1px 1px rgb(102 164 158 / 21%);
+  --bench-depth: var(--bench-rim), 0 1px 2px rgb(23 55 51 / 8%), 0 14px 30px -16px rgb(24 77 72 / 29%);
+  --bench-blur: none;
+  --bench-inset: clamp(10px, 1.3vw, 18px);
+  --bench-footer: max(14px, env(safe-area-inset-bottom));
+}
+
+:global(body[data-ds-dark-theme]) .material {
+  --bench-desk: linear-gradient(126deg, #202d2b 0%, #282f32 44%, #2c2b2b 74%, #1c2c30 100%);
+  --bench-solid: #283334;
+  --bench-opacity: 84%;
+  --bench-sheen: linear-gradient(142deg, #ffffff2b, #ffffff0a 36%, transparent 62%, #b4edfa18);
+  --bench-edge: #d7f7ed36;
+  --bench-line: #d6f7ef29;
+  --bench-mark: rgb(102 176 173 / 22%);
+  --bench-rim: inset 0 1px 1px #ffffff26, inset 0 -1px 1px #ffffff0f;
+  --bench-depth: var(--bench-rim), 0 1px 2px #0003, 0 14px 30px -16px #000a;
+}
+
+@supports (color: color-mix(in srgb, black, white)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .material {
+    --bench-fill: color-mix(in srgb, var(--bench-solid) var(--bench-opacity), transparent);
+    --bench-blur: saturate(1.45) blur(17px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .material,
+  :global(body[data-ds-dark-theme]) .material {
+    --bench-fill: var(--bench-solid);
+    --bench-blur: none;
+    --bench-sheen: none;
+    --bench-desk: var(--dsw-alias-bg-module-platform);
+    --bench-sheet: var(--physics-canvas-bg, #fdfcf8);
+  }
+}

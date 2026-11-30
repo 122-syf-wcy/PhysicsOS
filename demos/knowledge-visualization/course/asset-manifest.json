@@ -1,0 +1,175 @@
+{
+  "fontRevision": "cc39c4c2c304bc368c9b7c311ea2bcc6013299fe",
+  "fonts": [
+    {
+      "family": "PhysicsOS Course Sans",
+      "original": "Noto Sans SC",
+      "copyright": "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "sourceSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "file": "fonts/course-sans.woff2",
+      "sha256": "ca36519d2f303e4bee304e826ed8724f466e2b0eda861680756d5e0c815a8cd0",
+      "glyphCount": 804,
+      "bytes": 239024,
+      "omittedNonCJK": [
+        "U+2715"
+      ],
+      "license": "fonts/OFL-NotoSansSC.txt"
+    },
+    {
+      "family": "PhysicsOS Course Serif",
+      "original": "Noto Serif SC",
+      "copyright": "(c) 2017-2024 Adobe (http://www.adobe.com/).",
+      "sourceSha256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+      "file": "fonts/course-serif.woff2",
+      "sha256": "6019ec906a0df546fb2dadd4059dc69c774f302b383f8450d752e00b66528e49",
+      "glyphCount": 804,
+      "bytes": 313028,
+      "omittedNonCJK": [
+        "U+2715"
+      ],
+      "license": "fonts/OFL-NotoSerifSC.txt"
+    }
+  ],
+  "images": [
+    {
+      "id": "logo",
+      "source": "overlays/harness/files/apps/web/public/physicsos/website/assets/logo.png",
+      "sourceSha256": "ed17753fa0b9f7a6d00d2d3259502408302179ab061892e56f2c325104b54d2f",
+      "file": "media/logo.png",
+      "mime": "image/png",
+      "sha256": "ed17753fa0b9f7a6d00d2d3259502408302179ab061892e56f2c325104b54d2f",
+      "size": [
+        128,
+        128
+      ],
+      "bytes": 18901,
+      "modification": "Unmodified official website PNG, original bytes and alpha channel retained."
+    },
+    {
+      "id": "landscape",
+      "source": "demos/knowledge-visualization/assets/guizhou-sound-landscape.png",
+      "sourceSha256": "b1c80f2e7e890a0e31833a062679edf144886e2e42894d871ab0ef789414dcc1",
+      "file": "media/landscape.webp",
+      "mime": "image/webp",
+      "sha256": "e0a6baa81ef426f10f04d356d941f31b630502cc809f0d96c1331825ee3de985",
+      "size": [
+        1360,
+        768
+      ],
+      "bytes": 213508,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "greeting",
+      "source": "design-refs/guizhou-ip-2026-11-14/silver-greeting.png",
+      "sourceSha256": "a6573c4f52bf301ec33aa9897d01d1b4da450ef283327334a5d86991b2b66665",
+      "file": "media/greeting.webp",
+      "mime": "image/webp",
+      "sha256": "c4dc863f2cbfb36dae785c4ce3ee917f1adb7ed2e9568b3afb6f5ba17dc9e086",
+      "size": [
+        874,
+        1100
+      ],
+      "bytes": 190828,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "thinking",
+      "source": "design-refs/guizhou-ip-2026-11-14/thinking.png",
+      "sourceSha256": "f5ae13aa0bf1272c41b90b2475b2628f2730848a337049743a060984f6445a04",
+      "file": "media/thinking.webp",
+      "mime": "image/webp",
+      "sha256": "522783e428a30f7475e34b78ed7fe11ea81eb4477b52f4f2738692fc3a08aec5",
+      "size": [
+        874,
+        1100
+      ],
+      "bytes": 268076,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "complete",
+      "source": "design-refs/guizhou-ip-2026-11-14/complete.png",
+      "sourceSha256": "d2e90ce0956a92f566aeba9fe198ae6dadfaef3648024eab3af0f84811456520",
+      "file": "media/complete.webp",
+      "mime": "image/webp",
+      "sha256": "b8057667f623cd72b295cf00a2bd365f36f9beffaaf26f525dc16810fe35e4c7",
+      "size": [
+        874,
+        1100
+      ],
+      "bytes": 225992,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "drum",
+      "source": "demos/knowledge-visualization/assets/drum-rice-experiment.png",
+      "sourceSha256": "09e747d423f77eecc0aea7a6c2a06f23aa1653b67ceb4c4777e83d3563655e8a",
+      "file": "media/drum.webp",
+      "mime": "image/webp",
+      "sha256": "621d6ddc51b59add553eff90b5132214a711712dee18b9b9ec530c07965dd950",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 94130,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "ruler",
+      "source": "demos/knowledge-visualization/assets/steel-ruler-watercolor.png",
+      "sourceSha256": "4a74e0af6f5175f8727e3699565df27ad88eaf54833b6304b77c7f45346a07eb",
+      "file": "media/ruler.webp",
+      "mime": "image/webp",
+      "sha256": "1a6545229739bce7fb432b1cb89cd86672047fb2b1a29c14ad2560f509e810bf",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 117060,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "fork",
+      "source": "demos/knowledge-visualization/assets/tuning-fork-watercolor.png",
+      "sourceSha256": "0fc6b50ea9a6ea08cf4bcd8e01082d2fb27a78e41909e9b69f7454176b33a16e",
+      "file": "media/fork.webp",
+      "mime": "image/webp",
+      "sha256": "bdfc1112aff07661601940923f74561d8385df878114d4964c0383e2cc4390f8",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 78662,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "instruments",
+      "source": "demos/knowledge-visualization/assets/violin-flute-stilllife.png",
+      "sourceSha256": "df675adbfc71de13c91045e6928a5c8f3732eafa6ea5a3efb1d95904f50afd3a",
+      "file": "media/instruments.webp",
+      "mime": "image/webp",
+      "sha256": "80a9beae7fe3f79bf5e04222e1423d402b16451612e98c11ca8caa6cb250b745",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 179394,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    },
+    {
+      "id": "distance",
+      "source": "demos/knowledge-visualization/assets/loudness-distance.png",
+      "sourceSha256": "6eba0228242c6e85cf045af455cd58adc57476526e8e82582a4c8ff21c371929",
+      "file": "media/distance.webp",
+      "mime": "image/webp",
+      "sha256": "1e57f157471f629928310eb55a254b0ff37cccfc953f07797566f6081153a8eb",
+      "size": [
+        1248,
+        832
+      ],
+      "bytes": 116374,
+      "modification": "Proportional resize and WebP encoding only; source illustration retained."
+    }
+  ]
+}

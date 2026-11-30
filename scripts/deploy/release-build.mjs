@@ -8,23 +8,26 @@ import { dirname, isAbsolute, join, posix, resolve } from 'node:path'
 import process from 'node:process'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { applyHarnessPruning, readHarnessPruning } from './harness-prune.mjs'
 
 const HARNESS = 'vendor/deepseek-harness'
 const OWNERSHIP = 'physicsos-source-projection/1'
 const HEX40 = /^[0-9a-f]{40}$/
 const HEX64 = /^[0-9a-f]{64}$/
-const OWNED_DIRS = ['packages/', 'apps/', 'tests/', 'scripts/', 'overlays/', HARNESS + '/', 'docs/', 'developer-kit/', 'demos/']
+const OWNED_DIRS = ['packages/', 'apps/', 'tests/', 'scripts/', 'overlays/', HARNESS + '/', 'docs/', 'developer-kit/', 'demos/', 'services/api/', 'tools/physics-compute/']
+const NON_RUNTIME_DIRS = ['promo-video', 'design-refs', 'demos', 'apps/android']
 const ownedSourcePath = name => OWNED_DIRS.some(prefix => name.startsWith(prefix)) || /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json|Dockerfile|\.dockerignore|\.npmrc)$/.test(name)
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const ordered = object => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
 const canonical = object => JSON.stringify(ordered(object))
 
-export function isSourcePath(name) {
+export function isSourcePath(name, { allowLegacyNonRuntime = false } = {}) {
   if (typeof name !== 'string' || !name || isAbsolute(name) || /[\\\0\r\n]/.test(name)) return false
+  if (!allowLegacyNonRuntime && NON_RUNTIME_DIRS.some(prefix => name === prefix || name.startsWith(prefix + '/'))) return false
   const parts = name.split('/')
   if (['docs', 'UI', 'apps/desktop'].some(prefix => name === prefix || name.startsWith(prefix + '/'))) return false
   if (parts.some(part => !part || part === '.' || part === '..')) return false
-  if (parts.some(part => ['.git', 'node_modules', '.pnpm-store', '.turbo', '.vite', '.cache', 'coverage', 'test-results', 'playwright-report', '__pycache__', '.superpowers', '.claude', '.agents', '.cursor', '.home', '.ssh', 'secrets'].includes(part))) return false
+  if (parts.some(part => ['.git', 'node_modules', '.pnpm-store', '.turbo', '.vite', '.cache', 'coverage', 'test-results', 'playwright-report', '__pycache__', '.venv', '.mypy_cache', '.ruff_cache', '.pytest_cache', '.superpowers', '.claude', '.agents', '.cursor', '.home', '.ssh', 'secrets'].includes(part) || part.startsWith('._'))) return false
   const sourceOrFixture = parts.some(part => ['src', 'tests', '__tests__', 'fixtures', '__fixtures__'].includes(part))
   if (!sourceOrFixture && parts.some(part => part === 'build' || part === 'dist')) return false
   if (parts.some(part => part === '.env' || part.startsWith('.env.')) && !name.endsWith('.env.example')) return false
@@ -51,7 +54,7 @@ export function validateSourceManifest(manifest) {
   if (manifest?.schemaVersion !== 1 || manifest.ownership !== OWNERSHIP || !HEX40.test(manifest.revision) || !HEX40.test(manifest.submoduleRevision) || !manifest.files || Array.isArray(manifest.files)) throw new Error('Invalid frozen source manifest')
   for (const name of Object.keys(manifest.files)) {
     const item = entry(manifest, name)
-    if (!isSourcePath(name) || !HEX64.test(item?.sha256)) throw new Error('Unsafe source manifest path or digest')
+    if (!isSourcePath(name, { allowLegacyNonRuntime: true }) || !HEX64.test(item?.sha256)) throw new Error('Unsafe source manifest path or digest')
     const declared = typeof manifest.files[name] === 'string' ? manifest.files[name] : manifest.files[name].sha256
     if (declared !== item.sha256) throw new Error('Source entry and manifest digest differ')
     if (item.type === 'symlink' && (typeof item.link !== 'string' || isAbsolute(item.link) || /[\\\0\r\n]/.test(item.link) || posix.normalize(posix.join(posix.dirname(name), item.link)).startsWith('../'))) throw new Error('Unsafe source symlink')
@@ -152,7 +155,7 @@ async function archiveGit(root, revision, target, scratch, filterRoot = false, d
   const filesystem = await statfs(scratch)
   const trace = { revision, root, target, streaming: true, freeBytes: Number(filesystem.bavail) * Number(filesystem.bsize), freeInodes: Number(filesystem.ffree) }
   if (diagnostic) await diagnostic({ ...trace, phase: 'before-extract' })
-  const producer = spawn('git', ['-C', root, 'archive', '--format=tar', revision, ...(filterRoot ? ['--', '.', ':(exclude)docs', ':(exclude)UI', ':(exclude)apps/desktop'] : [])], { stdio: ['ignore', 'pipe', 'pipe'] })
+  const producer = spawn('git', ['-C', root, 'archive', '--format=tar', revision, ...(filterRoot ? ['--', '.', ...['docs', 'UI', 'apps/desktop', ...NON_RUNTIME_DIRS].map(name => ':(exclude)' + name)] : [])], { stdio: ['ignore', 'pipe', 'pipe'] })
   const consumer = spawn('tar', ['-xf', '-', '-C', target], { stdio: ['pipe', 'ignore', 'pipe'] })
   const errors = { git: [], tar: [] }; let archiveBytes = 0
   producer.stdout.on('data', chunk => { archiveBytes += chunk.length })
@@ -228,6 +231,7 @@ export async function createSourceProjection({ root, revision, outputDir, diagno
       await command('git', ['apply', '--whitespace=nowarn', patch], { cwd: join(tree, HARNESS) })
     }
     await cp(join(tree, 'overlays/harness/files'), join(tree, HARNESS), { recursive: true, force: true })
+    await applyHarnessPruning(join(tree, HARNESS), await readHarnessPruning(tree))
     const entries = await inventory(tree), files = Object.fromEntries(Object.entries(entries).map(([name, value]) => [name, value.sha256]))
     const manifest = { schemaVersion: 1, ownership: OWNERSHIP, revision, submoduleRevision, sourceDigest: digest(canonical(files)), files, entries }
     manifest.dependencyFingerprint = dependencyFingerprint(manifest); validateSourceManifest(manifest)
@@ -238,26 +242,48 @@ export async function createSourceProjection({ root, revision, outputDir, diagno
   } finally { await rm(temporary, { recursive: true, force: true }); if (diagnosticsFile && events.length) await atomicJson(diagnosticsFile, { revision, events }).catch(() => {}) }
 }
 
-export async function indexPackages(root, manifest) {
-  const packages = []
-  for (const name of Object.keys(manifest.files)) {
+const isTestInput = name => /(?:^|\/)(?:tests|__tests__|fixtures|__fixtures__|__snapshots__)(?:\/|$)/.test(name) || /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(name)
+
+/** Literal imports are build inputs even when their packages are development dependencies. */
+function workspaceImports(source, names) {
+  const imports = new Set()
+  // Include type imports and re-exports: their changes can affect generated remotes.
+  // Conservative matches in documentation strings may add work, never omit a consumer.
+  for (const match of source.matchAll(/\b(?:from\s*|import\s*(?:\(\s*)?|require\s*\(\s*)['"]([^'"\r\n]+)['"]/g)) {
+    const parts = match[1].split('/'), name = parts.slice(0, match[1].startsWith('@') ? 2 : 1).join('/')
+    if (names.has(name)) imports.add(name)
+  }
+  return imports
+}
+
+export async function indexPackages(root, manifest, { readSource = name => readFile(join(root, name), 'utf8') } = {}) {
+  const packages = [], files = Object.keys(manifest.files)
+  for (const name of files) {
     if (!/^(?:packages\/[^/]+|vendor\/deepseek-harness\/(?:packages\/[^/]+\/[^/]+|vendor\/[^/]+|apps\/[^/]+|native\/[^/]+(?:\/packages\/[^/]+)?))\/package\.json$/.test(name)) continue
-    const meta = JSON.parse(await readFile(join(root, name), 'utf8')), path = posix.dirname(name)
+    const meta = JSON.parse(await readSource(name)), path = posix.dirname(name)
     if (!meta.name) continue
-    const config = await readFile(join(root, path, 'tsdown.config.ts'), 'utf8').catch(error => error.code === 'ENOENT' ? '' : Promise.reject(error))
+    const config = await readSource(path + '/tsdown.config.ts').catch(error => error.code === 'ENOENT' ? '' : Promise.reject(error))
     const source = path.startsWith('packages/'), client = Boolean(meta.dsh?.client) || /(?:clientBundle|clientLibrary|clientOnly|staticLinked)\(/.test(config)
     const runtimeArtifacts = []
     const collect = value => { if (typeof value === 'string' && /^\.\/lib\/[^*]+\.js$/.test(value)) runtimeArtifacts.push(path + '/' + value.slice(2)); else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) if (key !== 'types') collect(item) }
     collect(meta.exports); collect(meta.main)
-    packages.push({ name: meta.name, path, mode: source ? 'source' : client ? 'client' : 'host', build: source ? 'source' : config ? 'local' : 'workspace', static: /(?:staticLinked|clientLibrary)\(/.test(config), dependencies: Object.keys({ ...meta.dependencies, ...meta.peerDependencies }), hasTsconfig: Boolean(manifest.files[path + '/tsconfig.json']), runtimeArtifacts: [...new Set(runtimeArtifacts)] })
+    packages.push({ name: meta.name, path, mode: source ? 'source' : client ? 'client' : 'host', build: source ? 'source' : config ? 'local' : 'workspace', static: /(?:staticLinked|clientLibrary)\(/.test(config), dependencies: [], runtimeDependencies: Object.keys({ ...meta.dependencies, ...meta.peerDependencies, ...meta.optionalDependencies }).sort(), hasTsconfig: Boolean(manifest.files[path + '/tsconfig.json']), runtimeArtifacts: [...new Set(runtimeArtifacts)] })
+  }
+  const names = new Set(packages.map(pkg => pkg.name))
+  for (const pkg of packages) {
+    const dependencies = new Set()
+    const inputs = files.filter(name => name.startsWith(pkg.path + '/src/') && /\.[cm]?[jt]sx?$/.test(name) && !isTestInput(name))
+    if (manifest.files[pkg.path + '/tsdown.config.ts']) inputs.push(pkg.path + '/tsdown.config.ts')
+    for (const name of inputs) for (const dependency of workspaceImports(await readSource(name), names)) if (dependency !== pkg.name) dependencies.add(dependency)
+    // Resolver manifests load plugins dynamically; they are not source-inlining edges.
+    pkg.dependencies = [...dependencies].sort()
   }
   return packages.sort((a, b) => a.path.localeCompare(b.path))
 }
 
 export function planBuild({ packages, changed, deleted = [], sourceDigest, revision }) {
   const allInputs = [...changed, ...deleted]
-  const isTest = name => /(?:^|\/)(?:tests|__tests__|fixtures|__fixtures__|__snapshots__)(?:\/|$)/.test(name) || /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(name)
-  const testInputs = allInputs.filter(isTest), inputs = allInputs.filter(name => !isTest(name))
+  const testInputs = allInputs.filter(isTestInput), inputs = allInputs.filter(name => !isTestInput(name))
   const compilerInput = name => name.includes('/src/') || /\/(?:package\.json|tsconfig[^/]*\.json|tsdown\.config\.ts)$/.test(name)
   const selected = new Set(packages.filter(pkg => inputs.some(name => name.startsWith(pkg.path + '/') && compilerInput(name))).map(pkg => pkg.name))
   const sharedTypes = inputs.some(name => name.startsWith('packages/') && compilerInput(name) || name === HARNESS + '/tsconfig.physicsos.json')
@@ -300,6 +326,17 @@ export function packageBundleArguments(pkg) {
   // tsdown0.22 filters by exact package name or process-cwd-relative directory.
   // An absolute sourcePath never matches any workspace configuration.
   return ['--config', '/app/' + HARNESS + '/tsdown.config.ts', '--env.DSH_BUILD_FACE=' + pkg.mode, '--filter', pkg.name]
+}
+
+/** One composite compilation resolves shared references once before package bundles. */
+export function scopedBuildCommands(plan) {
+  const scopes = plan.packageScopes.filter(pkg => pkg.mode !== 'files')
+  const projects = [...new Set([...(plan.sharedTypes ? ['tsconfig.physicsos.json'] : []), ...scopes.map(pkg => pkg.path + '/tsconfig.json')])]
+  return [
+    ...(projects.length ? [{ cwd: HARNESS, tool: 'typescript', args: ['-b', ...projects] }] : []),
+    ...scopes.map(pkg => ({ cwd: pkg.build === 'local' ? pkg.sourcePath : HARNESS, tool: 'tsdown', args: packageBundleArguments(pkg) })),
+    ...(plan.vite ? [{ cwd: HARNESS + '/apps/web', tool: 'vite', args: ['build'] }] : []),
+  ]
 }
 
 export function validateSeedReceipt(receipt, expected) {
@@ -368,7 +405,10 @@ export async function inspectBuilder(builder) {
 async function withBuilderModule(builder, operation) {
   const directory = '/tmp/physicsos-release-' + randomBytes(6).toString('hex')
   await command('docker', ['exec', '-u', '0', builder, 'mkdir', '-p', directory])
-  try { await command('docker', ['cp', fileURLToPath(import.meta.url), builder + ':' + directory + '/release-build.mjs']); return await operation(directory) }
+  try {
+    for (const name of ['release-build.mjs', 'harness-prune.mjs']) await command('docker', ['cp', fileURLToPath(new URL(name, import.meta.url)), builder + ':' + directory + '/' + name])
+    return await operation(directory)
+  }
   finally { await command('docker', ['exec', '-u', '0', builder, 'rm', '-rf', directory]).catch(() => {}) }
 }
 
@@ -395,7 +435,7 @@ async function diskAdmission(cacheRoot, bytes) {
       // The operator intentionally exposes the Docker socket, not Docker data.
       // A cold read-only image's overlay statfs reports the backing filesystem.
       const image = await command('docker', ['inspect', 'physicsos-app-1', '--format', '{{.Image}}'])
-      if (!/^sha256:[0-9a-f]{64}$/.test(image)) throw new Error('Exact Docker filesystem probe image unavailable')
+      if (!/^sha256:[0-9a-f]{64}$/.test(image)) throw new Error('Exact Docker filesystem probe image unavailable', { cause: error })
       const stats = JSON.parse(await command('docker', ['run', '--rm', '--network', 'none', '--read-only', '--entrypoint', 'node', image, '-e', `const s=require('fs').statfsSync('/');console.log(JSON.stringify({freeBytes:Number(s.bavail)*Number(s.bsize),freeInodes:Number(s.ffree)}));`]))
       assertDiskBudget(stats, bytes)
     }
@@ -460,14 +500,10 @@ export async function runScopedBuild({ builder, plan, sourceManifest, cacheRoot 
   const evidence = []
   const tool = async (cwd, name, args) => { const started = Date.now(); await command('docker', ['exec', '-u', '0', '-e', 'NODE_DISABLE_COMPILE_CACHE=1', '-e', 'DSH_CLIENT_TITLE=PhysicsOS', '-e', 'DSH_CLIENT_COMMIT_HASH=' + plan.revision, builder, 'node', '-e', TOOL_SCRIPT, cwd, name, ...args], { log: true }); evidence.push({ tool: name, cwd, args, seconds: Math.round((Date.now() - started) / 100) / 10, exitCode: 0 }) }
   if (plan.resetSharedTypes) await command('docker', ['exec', '-u', '0', builder, 'rm', '-rf', '/app/' + HARNESS + '/lib/physicsos-types'])
-  if (plan.sharedTypes) await tool('/app/' + HARNESS, 'typescript', ['-b', 'tsconfig.physicsos.json'])
   for (const pkg of plan.packageScopes) {
-    if (pkg.mode === 'files') continue
-    if (plan.resetProjects?.includes(pkg.sourcePath)) await command('docker', ['exec', '-u', '0', builder, 'rm', '-rf', '/app/' + pkg.sourcePath + '/lib'])
-    await tool('/app/' + HARNESS, 'typescript', ['-b', pkg.path + '/tsconfig.json'])
-    await tool('/app/' + (pkg.build === 'local' ? pkg.sourcePath : HARNESS), 'tsdown', packageBundleArguments(pkg))
+    if (pkg.mode !== 'files' && plan.resetProjects?.includes(pkg.sourcePath)) await command('docker', ['exec', '-u', '0', builder, 'rm', '-rf', '/app/' + pkg.sourcePath + '/lib'])
   }
-  if (plan.vite) await tool('/app/' + HARNESS + '/apps/web', 'vite', ['build'])
+  for (const step of scopedBuildCommands(plan)) await tool('/app/' + step.cwd, step.tool, step.args)
   await command('docker', ['exec', builder, 'node', '-e', `const f=require('fs');for(const p of process.argv.slice(1))if(!f.existsSync(p)||!f.statSync(p).size)throw Error('Required built artifact absent: '+p);`, ...plan.requiredArtifacts.map(name => '/app/' + name)])
   const built = { schemaVersion: 1, revision: plan.revision, sourceDigest: plan.sourceDigest, dependencyFingerprint: sourceManifest.dependencyFingerprint, packageScopes: plan.packageScopes, vite: plan.vite, sharedTypes: plan.sharedTypes, sharedDeclarationBoundary: sharedBoundary, evidence, completedAt: new Date().toISOString() }
   await command('docker', ['exec', '-i', '-u', '0', builder, 'node', '-e', `const f=require('fs');let s='';process.stdin.on('data',b=>s+=b);process.stdin.on('end',()=>{f.writeFileSync('/app/physicsos-build-evidence.json.partial',s);f.renameSync('/app/physicsos-build-evidence.json.partial','/app/physicsos-build-evidence.json')});`], { input: JSON.stringify(built) })

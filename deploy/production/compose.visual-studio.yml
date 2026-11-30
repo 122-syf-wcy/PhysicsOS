@@ -1,0 +1,134 @@
+# Opt-in overlay, after compose.python.yml and compose.visualization.yml.
+# Use Docker Engine >=28 and Compose >=2.33.1. Run Compose from this directory
+# so the seccomp path resolves. The visualization overlay supplies the private
+# Chromium validator with no published port and separate client/server token
+# mounts. Provision those private files and the playback key before use.
+#
+# Keep the feature disabled until a separate registered execution domain has
+# wildcard DNS and TLS for *.<suffix>. Set PHYSICSOS_PUBLIC_URL to the exact
+# HTTPS parent origin with no trailing slash. With the visual-code-runtime profile,
+# route only /v1/ on that wildcard Nginx vhost to the runner's loopback port.
+# Preserve the playback Host, drop Cookie/Authorization, disable URI logging
+# and caching, and preserve the runner's security headers. Deny every other
+# path there. Add only https://*.<suffix> to the main app's frame-src. Deny
+# /physicsos/v1/visualizations/runtime/ on public hosts before the API proxy;
+# the runner fetches it over Docker as Host: python-api (already allowlisted).
+
+x-visual-code-settings: &visual-code-settings
+  PHYSICSOS_BACKEND_VISUAL_CODE_ENABLED: ${PHYSICSOS_VISUAL_CODE_ENABLED:-false}
+  PHYSICSOS_BACKEND_VISUAL_CODE_HOST_SUFFIX: ${PHYSICSOS_VISUAL_CODE_HOST_SUFFIX:-}
+  PHYSICSOS_BACKEND_VISUAL_CODE_BUILDER_SOCKET: /run/visual-code/builder.sock
+  PHYSICSOS_BACKEND_VISUAL_CODE_PLAYBACK_KEY_FILE: /run/secrets/visual_code_playback_key
+  PHYSICSOS_BACKEND_PUBLIC_URL: ${PHYSICSOS_PUBLIC_URL:-https://physics.dongsiwei.com}
+  PHYSICSOS_BACKEND_VISUAL_CODE_VALIDATION_WORKER_URL: http://visual-validator:8099
+  PHYSICSOS_BACKEND_VISUAL_CODE_VALIDATION_WORKER_TOKEN_FILE: /run/secrets/visual_validator_client
+
+services:
+  python-api:
+    networks:
+      physicsos_default:
+        gw_priority: 1
+      visual-code-artifacts: {}
+    # The API and chat worker also read these settings for the capability gate.
+    # Only the author mounts the socket and joins the validator network.
+    environment: *visual-code-settings
+    secrets: [visual_code_playback_key, visual_validator_client]
+    # Access logs would otherwise include playback leases from the private URL.
+    command: ["uvicorn", "physicsos_api.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+
+  python-api-worker:
+    # The delivery gate reads settings; this worker does not build or validate.
+    environment: *visual-code-settings
+    secrets: [visual_code_playback_key, visual_validator_client]
+
+  visualization-author:
+    depends_on:
+      visual-code-builder:
+        condition: service_healthy
+    environment: *visual-code-settings
+    secrets: [visual_code_playback_key]
+    volumes:
+      - type: volume
+        source: visual-code-socket
+        target: /run/visual-code
+        read_only: true
+        volume:
+          nocopy: true
+
+  visual-validator:
+    user: pwuser
+    build:
+      target: runtime
+
+  visual-code-builder:
+    image: ${PHYSICSOS_VISUAL_CODE_BUILDER_IMAGE:-physicsos-visual-code-builder:local}
+    build:
+      context: ../..
+      dockerfile: scripts/deploy/validation-worker.Dockerfile
+      target: studio-builder
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    user: "999:999"
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777,noexec,nosuid,nodev"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    volumes: ["visual-code-socket:/run/visual-code"]
+    environment:
+      VISUAL_CODE_BUILDER_SOCKET: /run/visual-code/builder.sock
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('node:http').get({socketPath:process.env.VISUAL_CODE_BUILDER_SOCKET,path:'/healthz',agent:false},r=>{r.resume();process.exitCode=r.statusCode===200?0:1}).on('error',()=>{process.exitCode=1})"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  visual-code-runner:
+    profiles: [visual-code-runtime]
+    image: ${PHYSICSOS_VISUAL_CODE_RUNNER_IMAGE:-physicsos-visual-code-runner:local}
+    build:
+      context: ../..
+      dockerfile: scripts/deploy/validation-worker.Dockerfile
+      target: studio-runner
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+    depends_on:
+      python-api:
+        condition: service_healthy
+    networks: [visual-code-artifacts]
+    ports: ["127.0.0.1:${PHYSICSOS_VISUAL_CODE_RUNNER_PORT:-8102}:8102"]
+    environment:
+      VISUAL_CODE_HOST_SUFFIX: ${PHYSICSOS_VISUAL_CODE_HOST_SUFFIX:-}
+      VISUAL_CODE_PARENT_ORIGIN: ${PHYSICSOS_PUBLIC_URL:-https://physics.dongsiwei.com}
+      VISUAL_CODE_ARTIFACT_API: http://python-api:8000
+      VISUAL_CODE_PORT: '8102'
+
+networks:
+  visual-code-artifacts:
+    # An internal-only bridge would prevent Docker from publishing the
+    # loopback port. Use a dedicated bridge without Internet masquerading.
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: 'false'
+
+volumes:
+  # After an abrupt exit, remove a stale builder.sock only with the builder
+  # stopped and only from this project's volume. Startup never unlinks it.
+  visual-code-socket:
+
+secrets:
+  # 64 lowercase hex characters; the actual host file must be 999:999/0400.
+  visual_code_playback_key:
+    file: ${PHYSICSOS_VISUAL_CODE_PLAYBACK_KEY_FILE:-/opt/physicsos/.env.visual_code_playback_key}

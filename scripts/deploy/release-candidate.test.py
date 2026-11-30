@@ -315,7 +315,7 @@ class NativeValidationWorker(unittest.TestCase):
             (production / 'fixture').write_text('protected')
             config = CandidateSafety().config(root)
             config.update({'requireIsolatedNetwork': True, 'network': 'physicsos-worker-test', 'databaseOwner': config['task'],
-                           'validationWorker': {'port': 13187, 'url': 'http://127.0.0.1:13187', 'tokenFile': str(token),
+                           'validationWorker': {'image': 'sha256:' + 'f' * 64, 'port': 13187, 'url': 'http://127.0.0.1:13187', 'tokenFile': str(token),
                                                 'mountDestination': '/run/secrets/ui_validation_token',
                                                 'publicOrigin': 'http://127.0.0.1:13188'}})
             original_stat = Path.stat
@@ -350,6 +350,20 @@ class NativeValidationWorker(unittest.TestCase):
             config['validationWorker']['publicOrigin'] = 'http://physicsos-validation.invalid:13188'
             settings = candidate.validation_worker_settings(config)
             self.assertEqual(settings['environment']['PHYSICSOS_VALIDATION_PUBLIC_ORIGIN'], 'http://physicsos-validation.invalid:13188')
+
+    def test_config_load_requires_an_explicit_full_worker_image_id(self):
+        with self.fixture() as (config, _token, _home, _production):
+            root = Path(config['root'])
+            config['databaseDataRoot'] = str(root / 'database-data')
+            path = root / 'config.json'
+            candidate.private_json(path, config)
+            self.assertEqual(candidate.load(path)['validationWorker'], config['validationWorker'])
+            worker = config['validationWorker']
+            for bad_image in [None, True, 'physicsos-validation:latest', 'sha256:' + 'f' * 12, 'f' * 64, 'sha256:' + 'F' * 64]:
+                with self.subTest(image=bad_image):
+                    changed = {**worker, 'image': bad_image} if bad_image is not None else {k: v for k, v in worker.items() if k != 'image'}
+                    candidate.private_json(path, {**config, 'validationWorker': changed})
+                    with self.assertRaises(RuntimeError): candidate.load(path)
 
     def test_old_config_has_no_extension_or_changed_behavior(self):
         config = CandidateSafety().config(Path('/candidate'))
@@ -1577,4 +1591,490 @@ class CandidateTeachingTools(unittest.TestCase):
                     real.verify_teaching_tools_image(f.image)
 
 
-if __name__ == '__main__': unittest.main()
+class ProductRuntimeCandidate(unittest.TestCase):
+    def product_image(self):
+        image_id = 'sha256:' + 'd' * 64
+        labels = {
+            'physicsos.runtime': candidate.PRODUCT_RUNTIME,
+            'physicsos.teaching-tools.bridge': candidate.TEACHING_TOOLS_CAPABILITY,
+            'org.opencontainers.image.revision': 'a' * 40,
+            'physicsos.source.digest': 'b' * 64,
+            'physicsos.code.digest': 'c' * 64,
+            'physicsos.manifest.digest': 'e' * 64,
+        }
+        return {'Id': image_id, 'Config': {'Labels': labels, 'Cmd': list(candidate.PRODUCT_RUNTIME_COMMAND)}}
+
+    def cold_output(self, **changes):
+        value = {'verified': True, 'runtime': candidate.PRODUCT_RUNTIME, 'revision': 'a' * 40,
+                 'sourceDigest': 'b' * 64, 'codeDigest': 'c' * 64, 'manifestDigest': 'e' * 64,
+                 'teachingToolsBridge': candidate.TEACHING_TOOLS_CAPABILITY,
+                 'publicKeySha256': '9' * 64, 'nativeLockVerified': True,
+                 'files': 104, 'packages': 15, 'signedModules': 8}
+        value.update(changes)
+        return value
+
+    def completed(self, args, value):
+        return candidate.subprocess.CompletedProcess(args, 0, stdout=json.dumps(value), stderr='')
+
+    def productize_fixture(self, f):
+        proof = f.binding
+        proof.clear()
+        proof.update({'image': f.image['Id'], 'revision': 'a' * 40, 'sourceDigest': 'b' * 64,
+                      'codeDigest': 'c' * 64, 'manifestSha256': 'e' * 64,
+                      'capabilitySha256': 'f' * 64, 'capability': candidate.TEACHING_TOOLS_CAPABILITY})
+        f.image['Config']['Labels'].update({
+            'physicsos.runtime': candidate.PRODUCT_RUNTIME,
+            'org.opencontainers.image.revision': proof['revision'],
+            'physicsos.source.digest': proof['sourceDigest'],
+            'physicsos.code.digest': proof['codeDigest'],
+            'physicsos.manifest.digest': proof['manifestSha256'],
+            'physicsos.teaching-tools.bridge': candidate.TEACHING_TOOLS_CAPABILITY,
+        })
+        f.image['Config']['Cmd'] = list(candidate.PRODUCT_RUNTIME_COMMAND)
+        return proof
+
+    def test_product_cold_verification_uses_exact_restricted_signed_runtime_probe(self):
+        image = self.product_image()
+        outputs = [self.cold_output(), {'sha256': 'f' * 64}]
+        self.assertNotIn('image', outputs[0], 'The verifier itself has no daemon identity in stdout')
+        with patch.object(candidate, 'metadata', return_value=copy.deepcopy(image)) as inspect, \
+                patch.object(candidate.subprocess, 'run', side_effect=lambda args, **kwargs: self.completed(args, outputs.pop(0))) as run:
+            result = candidate.verify_teaching_tools_image(image)
+        self.assertEqual(inspect.call_args.args, ('image', image['Id']))
+        self.assertEqual(result, {'image': image['Id'], 'revision': 'a' * 40, 'sourceDigest': 'b' * 64,
+                                  'codeDigest': 'c' * 64, 'manifestSha256': 'e' * 64,
+                                  'capabilitySha256': 'f' * 64, 'capability': candidate.TEACHING_TOOLS_CAPABILITY})
+        self.assertEqual(run.call_count, 2)
+        docker_args = run.call_args_list[0].args[0]
+        self.assertEqual(docker_args, ['docker', 'run', '--rm', '--network', 'none', '--read-only', '--tmpfs',
+                                       '/tmp:rw,noexec,nosuid,size=16m', '--cap-drop', 'ALL', '--security-opt',
+                                       'no-new-privileges:true', '--entrypoint', 'node', image['Id'],
+                                       'scripts/deploy/verify-product-runtime.mjs', '/app'])
+        self.assertIs(run.call_args_list[0].kwargs['stdin'], candidate.subprocess.DEVNULL)
+        self.assertTrue(run.call_args_list[0].kwargs['capture_output'])
+        self.assertIn("manifest.files?.[marker]", docker_args[-1] if len(docker_args) == 1 else run.call_args_list[1].args[0][-1])
+        marker_script = run.call_args_list[1].args[0][-1]
+        self.assertNotIn('process.env', marker_script)
+        self.assertNotIn('publicKey', marker_script)
+        self.assertNotIn('--env', docker_args)
+
+    def test_product_cold_verification_rejects_identity_mismatch_and_missing_native_probe(self):
+        image = self.product_image()
+        wrong_id = {**image, 'Id': 'sha256:' + '0' * 64}
+        wrong_command = copy.deepcopy(image)
+        wrong_command['Config']['Cmd'] = ['node', 'apps/api/dist/bin.js']
+        for changed in [wrong_id, wrong_command]:
+            with self.subTest(changed=changed), patch.object(candidate, 'metadata', return_value=changed), \
+                    patch.object(candidate.subprocess, 'run') as run:
+                with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_TEACHING_IMAGE_UNVERIFIED$'):
+                    candidate.verify_teaching_tools_image(image)
+                run.assert_not_called()
+        for change in [
+            {'physicsos.runtime': 'harness/2'},
+            {'org.opencontainers.image.revision': '0' * 40},
+            {'physicsos.source.digest': '0' * 64},
+            {'physicsos.code.digest': '0' * 64},
+            {'physicsos.manifest.digest': '0' * 64},
+        ]:
+            changed_image = copy.deepcopy(image)
+            changed_image['Config']['Labels'].update(change)
+            with self.subTest(change=change), patch.object(candidate, 'metadata', return_value=copy.deepcopy(changed_image)), \
+                    patch.object(candidate.subprocess, 'run', side_effect=lambda args, **kwargs: self.completed(args, self.cold_output())) as run:
+                with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_TEACHING_IMAGE_UNVERIFIED$'):
+                    candidate.verify_teaching_tools_image(changed_image)
+                self.assertEqual(run.call_count, 1)
+        for changes in [{'nativeLockVerified': False}, {'image': wrong_id['Id']}]:
+            with patch.object(candidate, 'metadata', return_value=copy.deepcopy(image)), \
+                    patch.object(candidate.subprocess, 'run', side_effect=lambda args, **kwargs: self.completed(args, self.cold_output(**changes))) as run:
+                with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_TEACHING_IMAGE_UNVERIFIED$'):
+                    candidate.verify_teaching_tools_image(image)
+                self.assertEqual(run.call_count, 1)
+
+    def test_product_model_fallback_uses_only_the_confirmed_external_route_and_private_files(self):
+        with CandidateTeachingTools().fixture('bridge', existing=False) as f:
+            base = 'https://api.example.test/v1'
+            f.config['modelFallbackBaseUrl'] = base
+            environment = candidate.expected_product_environment(f.config)
+            self.assertEqual(environment['PHYSICSOS_MODEL_FALLBACK_BASE_URL'], base)
+            self.assertEqual(environment['PHYSICSOS_MODEL_POOL_SECRET_FILE'], '/run/secrets/model_pool_secret')
+            self.assertEqual(environment['PHYSICSOS_MODEL_FALLBACK_API_KEY_FILE'], '/run/secrets/deepseek_api_key')
+            self.assertNotIn('PHYSICSOS_MODEL_FALLBACK_API_KEY', environment)
+        for value in ['http://api.example.test/v1', 'https://127.0.0.1/v1', 'https://api.example.test/private',
+                      'https://user:secret@api.example.test/v1', 'https://api.example.test/v1?key=secret']:
+            with self.subTest(value=value), self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_MODEL_FALLBACK_URL_INVALID$'):
+                candidate.validate_model_fallback_url(value)
+
+    def test_product_prepare_preserves_unread_profile_and_binds_command_environment_and_guard(self):
+        owner = CandidateTeachingTools()
+        with owner.fixture('bridge', existing=False) as f:
+            proof = self.productize_fixture(f)
+            profile = f.root / 'home/profiles/web/cordis.patch.yml'
+            profile.parent.mkdir(parents=True)
+            profile.write_text('provider: http://localhost:3972/v1\nprivate legacy profile data\n')
+            original_profile = profile.read_bytes(), profile.stat().st_ino
+            real_read_text = Path.read_text
+            def no_legacy_profile_read(path, *args, **kwargs):
+                if path == profile:
+                    raise AssertionError('product startup must not read the legacy profile')
+                return real_read_text(path, *args, **kwargs)
+            with patch.object(candidate, 'check_isolated_resources', return_value=(f.network, f.pg)), \
+                    patch.object(candidate.os, 'chown'), patch.object(candidate.subprocess, 'check_output') as health_patch, \
+                    patch.object(candidate.subprocess, 'run') as run, patch.object(Path, 'read_text', no_legacy_profile_read):
+                _, spec, _ = candidate.prepare(f.config, 'candidate-image')
+            self.assertEqual(spec['command'], candidate.PRODUCT_RUNTIME_COMMAND)
+            self.assertEqual(spec['environment'], candidate.expected_product_environment(f.config))
+            self.assertEqual(spec['environment']['PHYSICSOS_API_PORT'], str(f.config['httpPort']))
+            self.assertEqual(spec['environment']['PHYSICSOS_API_HOST'], '0.0.0.0')
+            self.assertEqual(spec['environment']['PHYSICSOS_WEB_ROOT'], candidate.PRODUCT_WEB_ROOT)
+            self.assertEqual(spec['metadata']['runtime'], candidate.PRODUCT_RUNTIME)
+            self.assertEqual(spec['metadata']['teachingToolsImage'], proof)
+            self.assertEqual(spec['metadata']['fingerprint'], candidate.candidate_fingerprint(spec))
+            self.assertEqual([mount['Destination'] for mount in spec['mounts']], ['/var/lib/physicsos'])
+            self.assertNotIn('/run/physicsos-validation-tools', [mount['Destination'] for mount in spec['mounts']])
+            health_patch.assert_not_called(); run.assert_not_called()
+            self.assertEqual(original_profile, (profile.read_bytes(), profile.stat().st_ino))
+            self.assertTrue((f.root / 'home/retained').is_file())
+
+            base_environment = dict(entry.split('=', 1) for entry in f.image['Config']['Env'])
+            base_environment.update(spec['environment'])
+            current = copy.deepcopy(f.container)
+            current.update({'Id': '9' * 64, 'Name': '/' + spec['metadata']['container'], 'Image': f.image['Id']})
+            current['Config'].update({'Image': f.image['Id'], 'Cmd': list(spec['command']),
+                                      'Env': [key + '=' + value for key, value in base_environment.items()],
+                                      'Entrypoint': []})
+            current['Config']['Labels'].update({
+                'io.physicsos.task': f.config['task'], 'io.physicsos.role': 'validation',
+                'io.physicsos.teaching-tools.mode': f.config['teachingToolsMode'],
+                'io.physicsos.candidate.instance': spec['metadata']['candidateInstance'],
+                'io.physicsos.candidate.fingerprint': spec['metadata']['fingerprint'],
+            })
+            f.current = current
+            candidate.record_teaching_tools_container(f.config, spec, current)
+            candidate.guard_teaching_tools(f.config, current)
+            changed = copy.deepcopy(current)
+            changed['Config']['Env'].append('PHYSICSOS_API_HOST=127.0.0.1')
+            with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_TEACHING_ENV_CHANGED$'):
+                candidate.guard_teaching_tools(f.config, changed)
+
+            f.current = None
+            def docker(args, **kwargs):
+                if args[:2] == ['docker', 'create']:
+                    f.current = current
+                    return candidate.subprocess.CompletedProcess(args, 0, stdout=current['Id'] + '\n')
+                if args[:2] == ['docker', 'start']:
+                    return candidate.subprocess.CompletedProcess(args, 0)
+                raise AssertionError('Unexpected product candidate Docker operation')
+            launch_spec = copy.deepcopy(spec)
+            with patch.object(candidate, 'prepare', return_value=({}, launch_spec, [])), \
+                    patch.object(candidate, 'check_isolated_resources'), patch.object(candidate.subprocess, 'run', side_effect=docker):
+                started = candidate.start(f.config, 'candidate-image')
+            self.assertEqual(started['url'], f"http://127.0.0.1:{f.config['httpPort']}")
+
+    def test_product_browser_token_capture_is_rejected_before_lifecycle_or_prepare(self):
+        with CandidateTeachingTools().fixture('bridge', existing=False) as f:
+            self.productize_fixture(f)
+            with patch.object(candidate, 'lifecycle') as lifecycle, patch.object(candidate, 'prepare') as prepare:
+                with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_BROWSER_URL_PRODUCT_UNSUPPORTED$'):
+                    candidate.start(f.config, 'candidate-image', capture_browser_url=True)
+                lifecycle.assert_not_called(); prepare.assert_not_called()
+
+
+class ProductValidationWorker(unittest.TestCase):
+    @contextlib.contextmanager
+    def fixture(self, failure=None, alias=False):
+        with CandidateTeachingTools().fixture(existing=False) as f:
+            ProductRuntimeCandidate().productize_fixture(f)
+            f.failure = failure
+            f.worker = None
+            f.events = []
+            f.app_ids, f.worker_ids = iter(['7' * 64, '9' * 64]), iter(['a' * 64, 'f' * 64])
+            f.token = f.root / 'secrets/ui_validation_app_token'
+            f.secret = 'fake-worker-token-not-production-material'
+            f.token.write_text(f.secret + '\n'); f.token.chmod(0o400)
+            f.digest = hashlib.sha256(f.token.read_bytes()).hexdigest()
+            f.receipt = f.root / candidate.VALIDATION_WORKER_RECEIPT
+            f.worker_image = {'Id': 'sha256:' + '2' * 64, 'Config': {'WorkingDir': '/app/dist',
+                              'Env': ['PATH=/usr/bin', 'NODE_ENV=production', 'PHYSICSOS_VALIDATION_PORT=8099']}}
+            f.config['validationWorker'] = {
+                'image': f.worker_image['Id'], 'port': 13187, 'url': 'http://127.0.0.1:13187',
+                'tokenFile': str(f.token), 'mountDestination': '/run/secrets/ui_validation_token',
+                'publicOrigin': 'http://' + ('physicsos-validation.invalid' if alias else '127.0.0.1') + ':13188',
+            }
+            production_token = Path(f.production[0]['Mounts'][0]['Source']) / 'retained'
+            f.production[0]['Mounts'].append({'Type': 'bind', 'Source': str(production_token),
+                                             'Destination': '/run/secrets/ui_validation_token', 'RW': False})
+            f.retained = [(path, path.read_bytes(), path.stat().st_ino) for path in [
+                f.root / 'home/retained', f.root / 'database-data/retained', production_token, f.token]]
+            project = Path(__file__).resolve().parents[2]
+            f.profile_path = project / 'scripts/deploy/validation-seccomp.json'
+            f.profile = json.loads(f.profile_path.read_text())
+            base_inspect = candidate.metadata.side_effect
+            original_stat, original_fstat, original_read = Path.stat, os.fstat, Path.read_text
+
+            def inspect(kind, name, **_):
+                if kind == 'image' and name == f.worker_image['Id']: return f.worker_image
+                if kind == 'container' and f.worker and name in {f.worker['Id'], f.worker['Name'].lstrip('/')}:
+                    return f.worker
+                return base_inspect(kind, name)
+
+            def token_stat(info):
+                return SimpleNamespace(**{key: (999 if key in {'st_uid', 'st_gid'} else getattr(info, key)) for key in [
+                    'st_uid', 'st_gid', 'st_mode', 'st_size', 'st_nlink', 'st_dev', 'st_ino', 'st_ctime_ns']})
+
+            def host_stat(path, *args, **kwargs):
+                info = original_stat(path, *args, **kwargs)
+                return token_stat(info) if path == f.token else info
+
+            def file_stat(fd):
+                info = original_fstat(fd)
+                return token_stat(info) if info.st_ino == original_stat(f.token).st_ino else info
+
+            def reject_production_token(path, *args, **kwargs):
+                self.assertNotEqual(path, production_token, 'Never open the production worker token')
+                return original_read(path, *args, **kwargs)
+
+            with patch.dict(os.environ, {'PHYSICSOS_DIR': str(project)}), patch.object(candidate, 'metadata', side_effect=inspect), \
+                    patch.object(candidate.os, 'chown'), patch.object(candidate.os, 'fstat', side_effect=file_stat), \
+                    patch.object(Path, 'stat', host_stat), patch.object(Path, 'read_text', reject_production_token), \
+                    patch.object(candidate, 'VALIDATION_WORKER_START_TIMEOUT', 0), \
+                    patch.object(candidate.subprocess, 'run', side_effect=lambda args, **kwargs: self.docker(f, args, **kwargs)) as run:
+                f.run = run
+                yield f
+
+    def docker(self, f, args, **kwargs):
+        self.assertEqual(args[0], 'docker')
+        self.assertNotIn(f.secret, repr((args, kwargs)))
+        def values(flag): return [args[i + 1] for i, value in enumerate(args) if value == flag]
+        def arg(flag): return values(flag)[0]
+        def result(code=0, stdout=''): return candidate.subprocess.CompletedProcess(args, code, stdout=stdout)
+        action = args[1]
+        if action == 'create':
+            sidecar = arg('--name').endswith('-worker')
+            existing = f.worker_image if sidecar else f.image
+            environment = dict(item.split('=', 1) for item in existing['Config']['Env'] + values('--env'))
+            labels = dict(item.split('=', 1) for item in values('--label'))
+            mounts = [dict(Type='bind', Source=item.split(',src=', 1)[1].split(',dst=', 1)[0],
+                           Destination=item.split(',dst=', 1)[1].split(',')[0], RW=not item.endswith(',readonly'))
+                      for item in values('--mount')]
+            identity = next(f.worker_ids if sidecar else f.app_ids)
+            index = args.index(existing['Id'])
+            actual = {'Id': identity, 'Name': '/' + arg('--name'), 'Image': args[index],
+                      'State': {'Running': False}, 'Mounts': mounts,
+                      'Config': {'Image': args[index], 'Labels': labels, 'Cmd': args[index + 1:],
+                                 'Env': [key + '=' + value for key, value in environment.items()]},
+                      'HostConfig': {'NetworkMode': arg('--network'), 'ExtraHosts': values('--add-host')}}
+            if sidecar:
+                f.events.append('worker-create')
+                self.assertTrue(f.current['State']['Running'])
+                self.assertEqual(args[index:], [f.config['validationWorker']['image'], 'tools/validation-worker/src/server.js'])
+                self.assertEqual(values('--mount'), ['type=bind,src=' + str(f.token) + ',dst=/run/secrets/ui_validation_token,readonly'])
+                self.assertEqual(values('--security-opt'), ['no-new-privileges:true', 'seccomp=' + str(f.profile_path)])
+                self.assertFalse(any(flag in args for flag in ['--publish', '--publish-all', '--volume', '--volumes-from', '--env-file']))
+                self.assertEqual(arg('--pull'), 'never')
+                actual['Config'].update(Entrypoint=[arg('--entrypoint')], WorkingDir='/app/dist', User=arg('--user'),
+                                        Healthcheck={'Test': ['NONE'] if '--no-healthcheck' in args else ['CMD', 'old-health']})
+                actual['HostConfig'].update(PortBindings=None, IpcMode=arg('--ipc'), Privileged=False,
+                                            ReadonlyRootfs='--read-only' in args, CapDrop=values('--cap-drop'),
+                                            SecurityOpt=['no-new-privileges:true', 'seccomp=' + json.dumps(f.profile, separators=(',', ':'))],
+                                            Tmpfs=dict(item.split(':', 1) for item in values('--tmpfs')),
+                                            LogConfig={'Type': arg('--log-driver')}, RestartPolicy={'Name': arg('--restart')},
+                                            NanoCpus=int(arg('--cpus')) * 10**9, Memory=int(arg('--memory')), PidsLimit=int(arg('--pids-limit')))
+                actual['NetworkSettings'] = {'Networks': {}, 'Ports': None}
+                f.worker = actual
+                if f.failure == 'foreign-worker': labels['io.physicsos.candidate.instance'] = '0' * 32
+                if f.failure in {'worker-create', 'foreign-worker'}:
+                    raise candidate.subprocess.CalledProcessError(1, args, output=f.secret, stderr=f.secret)
+                if f.failure == 'worker-invalid-id': return result(stdout=identity[:12])
+            else:
+                f.events.append('app-create')
+                actual['Config'].update(Entrypoint=[], Healthcheck={'Test': ['CMD-SHELL', arg('--health-cmd')]})
+                for key in ['NetworkSettings', 'HostConfig']:
+                    actual[key] = {**copy.deepcopy(f.container[key]), **actual.get(key, {})}
+                f.current = actual
+                if f.failure == 'app-create':
+                    raise candidate.subprocess.CalledProcessError(1, args, output=f.secret, stderr=f.secret)
+            return result(stdout=identity + '\n')
+        if action == 'start':
+            identity = args[2]
+            if f.worker and identity == f.worker['Id']:
+                f.events.append('worker-start')
+                self.assertEqual(json.loads(f.receipt.read_text())['workerContainerId'], identity)
+                if f.failure == 'worker-start': raise candidate.subprocess.CalledProcessError(1, args, stderr=f.secret)
+                f.worker['State']['Running'] = True
+            else:
+                f.events.append('app-start')
+                self.assertEqual(identity, f.current['Id'])
+                self.assertEqual(json.loads((f.root / 'metadata.json').read_text())['containerId'], identity)
+                f.current['State'] = {'Running': True, 'Health': {'Status': 'starting' if f.failure == 'app-health' else 'healthy'}}
+                f.network['Containers'][identity] = {'Name': f.current['Name'].lstrip('/'), 'IPv4Address': '172.30.0.3/16'}
+            return result()
+        if action == 'exec':
+            f.events.append('worker-health')
+            self.assertEqual(args[2:-1], ['-i', '--user', '999:999', f.worker['Id'], 'node', '-e'])
+            self.assertIn('127.0.0.1:13187/healthz', args[-1])
+            self.assertLess(args[-1].index(f.config['validationWorker']['publicOrigin'] + '/readyz'), args[-1].index('/healthz'))
+            self.assertIn("authorization:'Bearer '+token", args[-1]); self.assertIn('agent:false', args[-1])
+            self.assertIn("fs.readFileSync(0,'utf8')", args[-1]); self.assertIn('/run/secrets/ui_validation_token', args[-1])
+            self.assertEqual(kwargs['input'], f.digest)
+            self.assertEqual(kwargs['stdout'], candidate.subprocess.DEVNULL)
+            self.assertEqual(kwargs['stderr'], candidate.subprocess.DEVNULL)
+            return result(1 if f.failure == 'worker-health' else 0)
+        if action == 'rm':
+            self.assertEqual(args[:3], ['docker', 'rm', '-f']); self.assertEqual(len(args), 4)
+            if f.worker and args[3] == f.worker['Id']:
+                f.events.append('worker-rm')
+                if f.failure == 'worker-rm': raise candidate.subprocess.CalledProcessError(1, args, stderr=f.secret)
+                f.worker = None
+            else:
+                f.events.append('app-rm')
+                self.assertEqual(args[3], f.current['Id'])
+                f.network['Containers'].pop(args[3], None); f.current = None
+            return result()
+        self.fail('Unexpected fixture Docker command: ' + action)
+
+    def assert_retained(self, f):
+        for path, data, inode in f.retained:
+            self.assertEqual((path.read_bytes(), path.stat().st_ino), (data, inode))
+
+    def test_start_refresh_and_stop_bind_new_worker_to_each_app_and_preserve_data(self):
+        with self.fixture(alias=True) as f:
+            started = candidate.start(f.config, 'candidate-image')
+            self.assertEqual(f.events, ['app-create', 'app-start', 'worker-create', 'worker-start', 'worker-health'])
+            receipt = json.loads(f.receipt.read_text())
+            self.assertEqual(receipt, {'task': f.config['task'], 'appContainerId': f.current['Id'],
+                                      'workerContainerId': f.worker['Id'], 'image': f.worker_image['Id'],
+                                      'instance': started['candidateInstance'], 'tokenSha256': f.digest})
+            info = f.receipt.stat()
+            self.assertEqual((info.st_mode & 0o777, info.st_uid, info.st_nlink), (0o600, os.getuid(), 1))
+            self.assertEqual(f.worker['HostConfig']['NetworkMode'], 'container:' + f.current['Id'])
+            self.assertEqual(f.current['HostConfig']['ExtraHosts'], ['physicsos-validation.invalid:127.0.0.1'])
+            app_env = candidate.container_environment(f.current['Config']['Env'])
+            for key, value in candidate.validation_worker_settings(f.config)['environment'].items(): self.assertEqual(app_env[key], value)
+            self.assertNotIn('PHYSICSOS_VALIDATION_TOKEN', app_env)
+            self.assertNotIn(f.digest, json.dumps(started))
+            f.events.clear()
+            refreshed = candidate.refresh(f.config, 'candidate-image')
+            self.assertEqual(f.events, ['worker-rm', 'app-rm', 'app-create', 'app-start', 'worker-create', 'worker-start', 'worker-health'])
+            updated = json.loads(f.receipt.read_text())
+            for key in ['appContainerId', 'workerContainerId', 'instance']: self.assertNotEqual(updated[key], receipt[key])
+            self.assertEqual(refreshed['validationWorker']['containerId'], updated['workerContainerId'])
+            f.events.clear()
+            f.worker['State']['Running'] = False
+            candidate.stop(f.config); candidate.stop(f.config)
+            self.assertEqual(f.events, ['worker-rm', 'app-rm']); self.assertFalse(f.receipt.exists())
+            self.assert_retained(f)
+
+    def test_owned_launch_failure_cleans_up_worker_first_and_hides_docker_output(self):
+        for failure in ['app-create', 'worker-create', 'worker-invalid-id', 'worker-start', 'worker-health', 'app-health', 'foreign-worker']:
+            with self.subTest(failure=failure), self.fixture(failure) as f:
+                with self.assertRaises(candidate.CandidateError) as raised: candidate.start(f.config, 'candidate-image')
+                error = raised.exception
+                self.assertNotIn(f.secret, ''.join(traceback.format_exception(type(error), error, error.__traceback__)))
+                self.assertFalse(f.receipt.exists()); self.assertIsNone(f.current)
+                removals = [event for event in f.events if event.endswith('-rm')]
+                self.assertEqual(removals, ['app-rm'] if failure in {'app-create', 'foreign-worker'} else ['worker-rm', 'app-rm'])
+                self.assertEqual(f.worker is not None, failure == 'foreign-worker')
+                self.assert_retained(f)
+
+    def test_existing_foreign_sidecar_or_receipt_is_not_adopted_or_removed(self):
+        for existing in ['container', 'receipt']:
+            with self.subTest(existing=existing), self.fixture() as f:
+                if existing == 'container':
+                    f.worker = {'Id': '0' * 64, 'Name': '/' + candidate.validation_worker_name(f.config)}
+                else:
+                    f.receipt.write_text('unowned')
+                with self.assertRaisesRegex(candidate.CandidateError, 'ALREADY_EXISTS'): candidate.start(f.config, 'candidate-image')
+                f.run.assert_not_called(); self.assert_retained(f)
+
+    def test_unowned_worker_or_failed_removal_never_removes_candidate_app(self):
+        for failure in ['missing-receipt', 'changed-nonce', 'worker-rm']:
+            with self.subTest(failure=failure), self.fixture() as f:
+                candidate.start(f.config, 'candidate-image'); f.events.clear()
+                if failure == 'missing-receipt': f.receipt.unlink()
+                if failure == 'changed-nonce': f.worker['Config']['Labels']['io.physicsos.candidate.instance'] = '0' * 32
+                f.failure = failure
+                with self.assertRaises(candidate.CandidateError): candidate.stop(f.config)
+                self.assertEqual(f.events, ['worker-rm'] if failure == 'worker-rm' else [])
+                self.assertIsNotNone(f.current); self.assertIsNotNone(f.worker); self.assert_retained(f)
+
+    def test_authenticated_check_probes_the_exact_worker_before_app_http(self):
+        with self.fixture() as f:
+            started = candidate.start(f.config, 'candidate-image')
+            f.events.clear()
+            owner = CandidateTeachingTools()
+            learning, activity = owner.capabilities('bridge', False)
+            user = {'username': f.config['username'], 'schoolId': 'PHYSICSOS-OPEN', 'role': 'SUPER_ADMIN'}
+            responses = {'/readyz': {'status': 'ready'}, '/physicsos/auth/login': {'user': user},
+                         '/physicsos/auth/me': {'user': user}, '/physicsos/admin/dashboard': {},
+                         '/physicsos/learning/capabilities': learning, '/physicsos/activity/v1/capabilities': activity}
+
+            def open_http(_handler, request):
+                self.assertEqual(f.events[0], 'worker-health')
+                path = candidate.urllib.parse.urlsplit(request.full_url).path
+                f.events.append(path)
+                self.assertEqual(request.get_header('Host'), '127.0.0.1:13188')
+                self.assertIsNone(request.get_header('Authorization'))
+                if path == '/physicsos/auth/login': self.assertEqual(request.get_method(), 'POST')
+                headers = Message(); headers['Content-Type'] = 'application/json'
+                response = addinfourl(io.BytesIO(json.dumps(responses[path]).encode()), headers, request.full_url, code=200)
+                response.msg = 'OK'
+                return response
+
+            with patch.object(candidate.urllib.request.HTTPHandler, 'http_open', autospec=True, side_effect=open_http):
+                checked = candidate.check(f.config)
+            self.assertEqual(f.events, ['worker-health', *responses])
+            self.assertEqual(checked['validationWorker'], started['validationWorker'])
+            self.assertNotIn(f.digest, json.dumps(checked)); self.assertNotIn(f.secret, json.dumps(checked))
+            self.assertEqual(checked, json.loads((f.root / 'state/acceptance.json').read_text()))
+
+    def test_check_rejects_identity_mount_security_and_receipt_drift_before_http(self):
+        changes = {
+            'not-running': lambda f: f.worker['State'].update(Running=False),
+            'unhealthy-app': lambda f: f.current['State']['Health'].update(Status='unhealthy'),
+            'worker-image': lambda f: f.worker.update(Image='sha256:' + '0' * 64),
+            'worker-cid': lambda f: f.worker.update(Id='0' * 64),
+            'worker-nonce': lambda f: f.worker['Config']['Labels'].update({'io.physicsos.candidate.instance': '0' * 32}),
+            'different-namespace': lambda f: f.worker['HostConfig'].update(NetworkMode='container:' + '0' * 64),
+            'published-port': lambda f: f.worker['HostConfig'].update(PortBindings={'13187/tcp': [{}]}),
+            'rootfs-writable': lambda f: f.worker['HostConfig'].update(ReadonlyRootfs=False),
+            'no-seccomp': lambda f: f.worker['HostConfig']['SecurityOpt'].__setitem__(1, 'seccomp=unconfined'),
+            'missing-resource-limit': lambda f: f.worker['HostConfig'].update(PidsLimit=0),
+            'writable-token': lambda f: f.worker['Mounts'][0].update(RW=True),
+            'application-mount': lambda f: f.worker['Mounts'].append(f.current['Mounts'][0]),
+            'plaintext-env': lambda f: f.worker['Config']['Env'].append('PHYSICSOS_VALIDATION_TOKEN=' + f.secret),
+            'missing-receipt': lambda f: f.receipt.unlink(),
+            'public-receipt': lambda f: f.receipt.chmod(0o644),
+            'duplicate-receipt-key': lambda f: f.receipt.write_text(f.receipt.read_text().strip()[:-1] + ',"task":"other"}'),
+            'wrong-digest': lambda f: candidate.private_json(f.receipt, {**json.loads(f.receipt.read_text()), 'tokenSha256': '0' * 64}),
+        }
+        for reason, drift in changes.items():
+            with self.subTest(reason=reason), self.fixture() as f:
+                candidate.start(f.config, 'candidate-image')
+                drift(f); f.run.reset_mock()
+                with patch.object(candidate.urllib.request, 'build_opener') as http:
+                    with self.assertRaises(candidate.CandidateError): candidate.check(f.config)
+                    http.assert_not_called()
+                f.run.assert_not_called()
+                self.assertFalse((f.root / 'state/acceptance.json').exists())
+
+        with self.fixture() as f:
+            candidate.start(f.config, 'candidate-image')
+            f.failure = 'worker-health'; f.events.clear()
+            with patch.object(candidate.urllib.request, 'build_opener') as http:
+                with self.assertRaisesRegex(candidate.CandidateError, 'NOT_HEALTHY'): candidate.check(f.config)
+                http.assert_not_called()
+            self.assertEqual(f.events, ['worker-health'])
+
+    def test_strict_inspect_distinguishes_a_missing_container_from_unavailable_docker(self):
+        name = 'physicsos-validation-fixture-worker'
+        with patch.object(candidate.subprocess, 'run') as run:
+            run.return_value = candidate.subprocess.CompletedProcess([], 1, stdout='[]', stderr='Error: No such container: ' + name)
+            self.assertIsNone(candidate.metadata('container', name, strict=True))
+            run.return_value.stderr = 'Cannot connect to the Docker daemon: fixture private details'
+            with self.assertRaisesRegex(candidate.CandidateError, '^CANDIDATE_VALIDATION_WORKER_INSPECT_FAILED$'):
+                candidate.metadata('container', name, strict=True)
+
+
+if __name__ == '__main__':
+    with patch.object(candidate.subprocess, 'Popen', side_effect=AssertionError('Use a Docker fixture, not a real subprocess')):
+        unittest.main()

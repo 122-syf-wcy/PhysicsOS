@@ -261,7 +261,7 @@ code-audit 结论：**无架构阻断**。未宣称可上线。未 mock Physics 
 
 ## 18. 下一阶段建议
 
-按 `docs/14-DEVELOPMENT-ROADMAP.md`，下一步应是 **Phase 2 Contract**，而不是继续堆页面：
+报告当时建议先完成 **Phase 2 — Core Contracts**，再扩展页面。阶段划分见 [早期开发路线图（Git 历史）](https://github.com/122-syf-wcy/PhysicsOS/blob/8c2a58d0806ec79dc0382588a994da073832be6b/docs/14-DEVELOPMENT-ROADMAP.md#L189-L212)。
 
 1. `Quantity` / `Vector` / `PhysicsScene` / Event / SimulationResult 的 TS + Zod
 2. Contract tests

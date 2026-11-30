@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "decks": [
+    {
+      "file": "crystal-melting.html",
+      "sha256": "0ba8b644138ebc313ccfce7527e1bb1dd0b8b08460a0471b4d63d12c86dccb90",
+      "bytes": 2163609,
+      "slideIds": [
+        "crystal-melting-cover",
+        "crystal-melting-predict",
+        "crystal-melting-setup",
+        "crystal-melting-method",
+        "crystal-melting-lab",
+        "crystal-melting-evidence",
+        "crystal-melting-boundary",
+        "crystal-melting-transfer",
+        "crystal-melting-exit"
+      ],
+      "width": 1280,
+      "height": 720,
+      "scriptHashes": [
+        "sha256-TpuzeyQr4Pa2sfkNaxLcqlfBAssHwFWtB1tIulb4v4M="
+      ],
+      "coverFile": "crystal-melting-cover.png",
+      "coverSha256": "741f7f2e1dc1a2216c592c4711a208b9e4b12fe6987104cd3548087bc59e5e01"
+    },
+    {
+      "file": "convex-lens.html",
+      "sha256": "eb14d4098aa0c9b60ec3f22702b381954c0e402f4dddedc2b3fecc51bc8a56b7",
+      "bytes": 2161055,
+      "slideIds": [
+        "convex-lens-cover",
+        "convex-lens-predict",
+        "convex-lens-setup",
+        "convex-lens-method",
+        "convex-lens-lab",
+        "convex-lens-evidence",
+        "convex-lens-boundary",
+        "convex-lens-transfer",
+        "convex-lens-exit"
+      ],
+      "width": 1280,
+      "height": 720,
+      "scriptHashes": [
+        "sha256-TpuzeyQr4Pa2sfkNaxLcqlfBAssHwFWtB1tIulb4v4M="
+      ],
+      "coverFile": "convex-lens-cover.png",
+      "coverSha256": "818dcaaba202b9f41032afa995c283c92f46450bda35da36bf56b80a0b63dd05"
+    },
+    {
+      "file": "buoyancy.html",
+      "sha256": "a64fe237bda99b73a61a6441561a7469a01d549440e8f3b38719c9e0643f2443",
+      "bytes": 2160630,
+      "slideIds": [
+        "buoyancy-cover",
+        "buoyancy-predict",
+        "buoyancy-setup",
+        "buoyancy-method",
+        "buoyancy-lab",
+        "buoyancy-evidence",
+        "buoyancy-boundary",
+        "buoyancy-transfer",
+        "buoyancy-exit"
+      ],
+      "width": 1280,
+      "height": 720,
+      "scriptHashes": [
+        "sha256-TpuzeyQr4Pa2sfkNaxLcqlfBAssHwFWtB1tIulb4v4M="
+      ],
+      "coverFile": "buoyancy-cover.png",
+      "coverSha256": "67a959898dc593cfb348a5da96a7dd24c64cdc2f0cb98e8443e59406d5996721"
+    },
+    {
+      "file": "series-parallel.html",
+      "sha256": "9478793d0bdbe911f25ea7d5d5f7f0a769b7a88293016d1618f42a88ddec9802",
+      "bytes": 2161679,
+      "slideIds": [
+        "series-parallel-cover",
+        "series-parallel-predict",
+        "series-parallel-setup",
+        "series-parallel-method",
+        "series-parallel-lab",
+        "series-parallel-evidence",
+        "series-parallel-boundary",
+        "series-parallel-transfer",
+        "series-parallel-exit"
+      ],
+      "width": 1280,
+      "height": 720,
+      "scriptHashes": [
+        "sha256-TpuzeyQr4Pa2sfkNaxLcqlfBAssHwFWtB1tIulb4v4M="
+      ],
+      "coverFile": "series-parallel-cover.png",
+      "coverSha256": "51cfb0592d40f485b2e9835f28214dffcb9731fa4201845a4a8887fbb43c46da"
+    }
+  ]
+}

@@ -21,15 +21,21 @@ test('frozen Git projection publishes across the tmpfs boundary and omits root p
   await mkdir(vendor); await mkdir(root)
   git(vendor, 'init', '-q')
   await writeFile(join(vendor, 'package.json'), '{"name":"fixture-harness"}')
+  await mkdir(join(vendor, 'apps/desktop/src'), { recursive: true })
+  await writeFile(join(vendor, 'apps/desktop/src/main.ts'), 'export {}')
   git(vendor, 'add', '.'); git(vendor, '-c', 'user.name=fixture', '-c', 'user.email=fixture@invalid', 'commit', '-qm', 'fixture')
   git(root, 'init', '-q'); git(root, '-c', 'protocol.file.allow=always', 'submodule', 'add', vendor, 'vendor/deepseek-harness')
-  for (const directory of ['overlays/harness/files/packages/client/fixture/src', 'docs', 'UI', 'apps/desktop']) await mkdir(join(root, directory), { recursive: true })
+  for (const directory of ['overlays/harness/files/packages/client/fixture/src', 'docs', 'UI', 'apps/desktop', 'promo-video', 'design-refs', 'demos', 'apps/android']) await mkdir(join(root, directory), { recursive: true })
   await writeFile(join(root, 'overlays/harness/files/packages/client/fixture/src/index.ts'), 'export {}')
+  await writeFile(join(root, 'overlays/harness/prune.json'), JSON.stringify({ schemaVersion: 1, removedPaths: ['apps/desktop'] }))
   await writeFile(join(root, 'docs/a.md'), 'docs'); await writeFile(join(root, 'UI/a.png'), 'preview'); await writeFile(join(root, 'apps/desktop/package.json'), '{"name":"desktop"}')
+  for (const directory of ['promo-video', 'design-refs', 'demos', 'apps/android']) await writeFile(join(root, directory, 'non-runtime.bin'), 'external application or media')
   git(root, 'add', '.'); git(root, '-c', 'user.name=fixture', '-c', 'user.email=fixture@invalid', 'commit', '-qm', 'fixture')
   const projection = await api.createSourceProjection({ root, revision: git(root, 'rev-parse', 'HEAD'), outputDir: join(outputParent, 'projection') })
   assert.equal(await readFile(join(projection.root, 'vendor/deepseek-harness/packages/client/fixture/src/index.ts'), 'utf8'), 'export {}')
-  assert.equal(Object.keys(projection.files).some(name => name.startsWith('docs/') || name.startsWith('UI/') || name.startsWith('apps/desktop/')), false)
+  assert.equal(Object.keys(projection.files).some(name => name.startsWith('docs/') || name.startsWith('UI/') || name.startsWith('apps/desktop/') || name.startsWith('vendor/deepseek-harness/apps/desktop/')), false)
+  await assert.rejects(readFile(join(projection.root, 'vendor/deepseek-harness/apps/desktop/src/main.ts')), /ENOENT/)
+  for (const directory of ['promo-video', 'design-refs', 'demos', 'apps/android']) await assert.rejects(readFile(join(projection.root, directory, 'non-runtime.bin')), /ENOENT/)
 })
 
 test('streamed source projection fits its final tree without retaining a second full tar copy', async t => {
@@ -97,6 +103,53 @@ test('package inventory carries declared runtime startup and invariant outputs i
   assert.ok(plan.requiredArtifacts.includes(prefix + '/lib/invariant.js'))
 })
 
+test('build graph follows production workspace imports, including dev-only sources, without traversing resolver or test dependencies', async t => {
+  const api = await import(moduleUrl), root = await mkdtemp(join(tmpdir(), 'physicsos-build-graph-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const ui = 'vendor/deepseek-harness/packages/client/ui-physicsos'
+  const host = 'vendor/deepseek-harness/packages/physicsos/learning-host'
+  const resolver = 'vendor/deepseek-harness/apps/cli'
+  const inputs = {
+    'packages/physics-whiteboard/package.json': JSON.stringify({ name: '@physicsos/physics-whiteboard' }),
+    'packages/physics-whiteboard/src/index.ts': 'export const edit = () => {}',
+    'packages/physics-workbench/package.json': JSON.stringify({ name: '@physicsos/physics-workbench' }),
+    'packages/physics-workbench/src/index.ts': 'export type Scene = {}',
+    'packages/test-helper/package.json': JSON.stringify({ name: '@physicsos/test-helper' }),
+    'packages/test-helper/src/index.ts': 'export {}',
+    [ui + '/package.json']: JSON.stringify({ name: '@deepseek-ai/dsh-client-ui-physicsos', dsh: { client: './lib/client.js' }, devDependencies: { '@physicsos/physics-whiteboard': 'workspace:*', '@physicsos/physics-workbench': 'workspace:*', '@physicsos/test-helper': 'workspace:*' } }),
+    [ui + '/src/controller.ts']: "import { edit }\nfrom '@physicsos/physics-whiteboard/edit'; export type { Scene } from '@physicsos/physics-workbench'",
+    [ui + '/src/lazy.ts']: "export const load = () => import('@physicsos/physics-whiteboard')",
+    [ui + '/tests/controller.spec.ts']: "import '@physicsos/test-helper'",
+    [ui + '/tsconfig.json']: '{}',
+    [ui + '/tsdown.config.ts']: 'export default clientBundle({})',
+    [host + '/package.json']: JSON.stringify({ name: '@deepseek-ai/dsh-learning-host', dependencies: { '@physicsos/physics-whiteboard': 'workspace:*' } }),
+    [host + '/src/index.ts']: "export { edit } from '@physicsos/physics-whiteboard'",
+    [host + '/tsconfig.json']: '{}',
+    [resolver + '/package.json']: JSON.stringify({ name: '@deepseek-ai/dsh', dependencies: { '@deepseek-ai/dsh-client-ui-physicsos': 'workspace:*', '@deepseek-ai/dsh-learning-host': 'workspace:*' } }),
+    [resolver + '/src/index.ts']: "import process from 'node:process'",
+    [resolver + '/tsconfig.json']: '{}',
+  }
+  for (const [name, contents] of Object.entries(inputs)) { await mkdir(join(root, name, '..'), { recursive: true }); await writeFile(join(root, name), contents) }
+  const packages = await api.indexPackages(root, manifest(Object.fromEntries(Object.entries(inputs).map(([name, contents]) => [name, file(contents)]))))
+  const plan = changed => api.planBuild({ packages, changed: [changed] })
+  assert.deepEqual(plan('packages/physics-whiteboard/src/index.ts').packageScopes.map(pkg => pkg.name), ['@deepseek-ai/dsh-client-ui-physicsos', '@deepseek-ai/dsh-learning-host'])
+  assert.deepEqual(plan('packages/physics-workbench/src/index.ts').packageScopes.map(pkg => pkg.name), ['@deepseek-ai/dsh-client-ui-physicsos'])
+  assert.deepEqual(plan('packages/test-helper/src/index.ts').packageScopes, [])
+  assert.deepEqual(plan(ui + '/src/controller.ts').packageScopes.map(pkg => pkg.name), ['@deepseek-ai/dsh-client-ui-physicsos'])
+  assert.equal(plan(ui + '/src/controller.ts').vite, false)
+  assert.deepEqual(plan(host + '/src/index.ts').packageScopes.map(pkg => pkg.name), ['@deepseek-ai/dsh-learning-host'])
+})
+
+test('scoped builds compile affected composite projects once, then bundle each package once', async () => {
+  const api = await import(moduleUrl)
+  const scopes = ['auth-host', 'learning-host'].map(name => ({ name, path: 'packages/physicsos/' + name, sourcePath: 'vendor/deepseek-harness/packages/physicsos/' + name, mode: 'host', build: 'local' }))
+  const steps = api.scopedBuildCommands({ packageScopes: scopes, sharedTypes: true, vite: false })
+  assert.deepEqual(steps[0], { cwd: 'vendor/deepseek-harness', tool: 'typescript', args: ['-b', 'tsconfig.physicsos.json', 'packages/physicsos/auth-host/tsconfig.json', 'packages/physicsos/learning-host/tsconfig.json'] })
+  assert.deepEqual(steps.map(step => step.tool), ['typescript', 'tsdown', 'tsdown'])
+  assert.deepEqual(api.scopedBuildCommands({ packageScopes: [{ mode: 'files' }], vite: false }), [])
+  assert.deepEqual(api.scopedBuildCommands({ packageScopes: [], vite: true }), [{ cwd: 'vendor/deepseek-harness/apps/web', tool: 'vite', args: ['build'] }])
+})
+
 test('content deltas skip unchanged files and delete only paths owned by the prior source manifest', async () => {
   const api = await import(moduleUrl)
   assert.equal(typeof api.computeSourceDelta, 'function')
@@ -105,6 +158,16 @@ test('content deltas skip unchanged files and delete only paths owned by the pri
   assert.deepEqual(api.computeSourceDelta(before, after).changed, ['packages/a/tests/new.spec.ts'])
   assert.deepEqual(api.computeSourceDelta(before, after).deleted, ['packages/a/src/deleted.ts'])
   assert.throws(() => api.computeSourceDelta(manifest({ '.env.admin_password': file('private') }), after), /unsafe|source/i)
+})
+
+test('new projections exclude non-runtime media while older manifests remain readable for owned deletions', async () => {
+  const api = await import(moduleUrl)
+  const before = manifest({ 'promo-video/launch.mp4': file('old media'), 'packages/a/src/index.ts': file('same') })
+  const after = manifest({ 'packages/a/src/index.ts': file('same') })
+  assert.equal(api.isSourcePath('promo-video/launch.mp4'), false)
+  assert.equal(api.isSourcePath('apps/android/app/src/Main.kt'), false)
+  assert.deepEqual(api.computeSourceDelta(before, after).deleted, ['promo-video/launch.mp4'])
+  assert.throws(() => api.validateSourceManifest(manifest({ 'promo-video/.env': file('secret') })), /Unsafe/)
 })
 
 test('source delta ignores group-write permission differences while preserving executable changes', async () => {

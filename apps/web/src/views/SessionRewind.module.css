@@ -1,0 +1,14 @@
+.messageButton {
+  min-height: 32px;
+  white-space: nowrap;
+}
+.messageButton:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.notice { align-self: center; }
+.description { margin: 0; font-size: 14px; line-height: 1.6; }
+.error { margin: 8px 0 0; font-size: 13px; color: var(--physics-ink-warn); }
+@media (pointer: coarse) {
+  .messageButton { min-height: 44px; }
+}

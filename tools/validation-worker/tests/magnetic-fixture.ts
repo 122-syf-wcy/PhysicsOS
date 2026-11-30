@@ -1,5 +1,5 @@
 import { createMagneticScene, parsePhysicsScene } from '../../../packages/physics-scene/src/index.ts'
-import { createMagneticWorkspaceRuntime } from '../../../overlays/harness/files/packages/client/ui-physicsos/src/client/physics/magnetic-workspace-runtime.ts'
+import { createMagneticWorkspaceRuntime } from '../../../packages/product-ui/src/client/physics/magnetic-workspace-runtime.ts'
 import { planScene } from '../src/planner.ts'
 import { createHash } from 'node:crypto'
 import type { BrowserFrame, DrawnBody } from '../src/types.ts'

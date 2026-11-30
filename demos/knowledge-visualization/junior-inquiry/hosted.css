@@ -1,0 +1,31 @@
+html,body{min-width:0;min-height:0;overflow:hidden;background:var(--ui)}
+.app.hosted{position:fixed;inset:0;width:auto;margin:0;padding:0;display:grid;place-items:center;overflow:hidden}
+.hosted .stage-frame{
+  width:min(100vw,calc(100vh * 16 / 9));
+  width:min(100vw,calc(100dvh * 16 / 9));
+  height:auto;
+  aspect-ratio:16 / 9;
+  margin:0;
+  box-shadow:none;
+}
+.hosted:not(.ready) .stage-frame{visibility:hidden}
+.hosted.ready .slide.active .slide-content{animation:none}
+.hosted .teacher-panel,.hosted .directory-panel{
+  top:12px;
+  right:12px;
+  max-width:calc(100% - 24px);
+  max-height:calc(100% - 24px);
+  overscroll-behavior:contain;
+}
+.hosted-slide-link{
+  width:100%;
+  padding:5px 7px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--ink);
+  cursor:pointer;
+  font-size:13px;
+  text-align:left;
+}
+.hosted-slide-link:hover,.hosted-slide-link[aria-current=page]{background:var(--soft-blue);color:var(--teal)}

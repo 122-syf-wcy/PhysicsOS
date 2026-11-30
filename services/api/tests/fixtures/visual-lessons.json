@@ -1,0 +1,23 @@
+{
+  "incline": {
+    "schemaVersion": 1, "title": "斜面下滑与受力", "mode": "experiment", "durationSeconds": 2,
+    "steps": [{"at": 0, "title": "分解重力", "text": "观察重力与支持力。"}, {"at": 1, "title": "改变斜角", "text": "比较同一时刻的位移和摩擦力。"}],
+    "parameters": [{"id":"theta","label":"倾角","unit":"deg","default":30,"values":[20,30,40]}],
+    "bodies": [{"id":"cart","label":"滑块","shape":"box","size":[0.7,0.45,0.52],"mass":2,"position":[0,0,0],"velocity":[0,0,0]}],
+    "interactions": [{"kind":"gravity","id":"weight","body":"cart","g":10},{"kind":"incline","id":"ramp","body":"cart","angle":{"param":"theta"},"friction":0.1}]
+  },
+  "helix": {
+    "schemaVersion": 1, "title": "匀强磁场中的三维螺旋", "mode": "3d", "durationSeconds": 6.283185307179586,
+    "steps": [{"at":0,"title":"入射","text":"沿场速度与垂直于磁场的速度分量各有什么作用？"},{"at":3.141592653589793,"title":"对比螺距","text":"改变磁感应强度并在同一时刻比较旋转半径。"}],
+    "parameters": [{"id":"B","label":"磁感应强度","unit":"T","default":1,"values":[0.5,1,1.5]}],
+    "bodies": [{"id":"ion","label":"带电粒子","shape":"sphere","size":[0.23,0.23,0.23],"color":"#bd6840","mass":1,"charge":1,"position":[0,0,0],"velocity":[1,0,0.5]}],
+    "interactions": [{"kind":"magnetic","id":"coil","body":"ion","field":[0,0,{"param":"B"}]}]
+  },
+  "composition": {
+    "schemaVersion": 1, "title": "重力、电场与外力的独立对照", "mode": "experiment", "durationSeconds": 2,
+    "steps": [{"at":0,"title":"两次实验同步开始","text":"两物体互不作用。"},{"at":1,"title":"比较分力","text":"改变电场，观察带电物体与参照物的轨迹。"}],
+    "parameters": [{"id":"E","label":"电场强度","unit":"N/C","default":2,"values":[1,2,4]}],
+    "bodies": [{"id":"load","label":"带电物体","shape":"sphere","size":[0.32,0.32,0.32],"mass":2,"charge":1,"position":[0,0,0],"velocity":[1,0,0]}, {"id":"ref","label":"参照物","shape":"box","size":[0.3,0.3,0.3],"mass":1,"position":[0,0,1],"velocity":[1,0,0]}],
+    "interactions": [{"kind":"gravity","id":"g1","body":"load","g":2},{"kind":"electric","id":"plate","body":"load","field":[0,0,{"param":"E"}]},{"kind":"force","id":"pull","body":"load","vector":[2,0,0]},{"kind":"gravity","id":"g2","body":"ref","g":2}]
+  }
+}

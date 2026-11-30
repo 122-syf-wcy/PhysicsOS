@@ -57,6 +57,13 @@ export const RESTORE_READINESS_SCRIPT = `
 })()
 `
 
+function defaultCommandTimeoutMs() {
+  const raw = process.env.PHYSICSOS_BACKUP_COMMAND_TIMEOUT_MS
+  if (!raw) return 1_800_000
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed >= 1_000 && parsed <= 7_200_000 ? parsed : 1_800_000
+}
+
 /** Arguments never pass through a host shell; command failures never echo secret output. */
 export async function runCommand(command, args, options = {}) {
   const child = spawn(command, args, {
@@ -66,7 +73,7 @@ export async function runCommand(command, args, options = {}) {
     signal: options.signal,
   })
   child.stderr.resume()
-  const timer = setTimeout(() => child.kill('SIGKILL'), options.timeoutMs ?? 300_000)
+  const timer = setTimeout(() => child.kill('SIGKILL'), options.timeoutMs ?? defaultCommandTimeoutMs())
   const chunks = []
   let size = 0
   const output = options.stdoutFile

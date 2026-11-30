@@ -1,0 +1,1177 @@
+/* Experiment library: quiet paper surfaces, consistent apparatus previews,
+   and visible subject filters. Only the artwork carries a subject colour. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  padding: 24px 28px;
+  box-sizing: border-box;
+  background: var(--dsw-alias-bg-module-platform);
+  container-type: inline-size;
+  container-name: experiment-library;
+}
+
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(1160px, 100%);
+  min-width: 0;
+  max-height: 100%;
+  padding: 2px 8px 20px;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  flex: none;
+  min-height: 78px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--dsw-alias-border-l2);
+}
+
+.mascot {
+  margin: 0;
+}
+
+.headerCopy {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.025em;
+}
+
+.body {
+  max-width: 42em;
+  margin: 6px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+.headerCount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.headerCountValue {
+  color: var(--dsw-alias-button-info-fill);
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subject aliases remain presentation-local; physical vectors use their own
+   tokens inside the renderer, independently of these library labels. */
+.subject-mechanics {
+  --subject: var(--physics-subject-mechanics);
+  --subject-tint: var(--physics-subject-mechanics-tint);
+}
+
+.subject-electric {
+  --subject: var(--physics-subject-electric);
+  --subject-tint: var(--physics-subject-electric-tint);
+}
+
+.subject-magnetic {
+  --subject: var(--physics-subject-magnetic);
+  --subject-tint: var(--physics-subject-magnetic-tint);
+}
+
+.subject-circuit {
+  --subject: var(--physics-subject-circuit);
+  --subject-tint: var(--physics-subject-circuit-tint);
+}
+
+.subject-composite {
+  --subject: var(--physics-subject-composite);
+  --subject-tint: var(--physics-subject-composite-tint);
+}
+
+.subject-optics {
+  --subject: var(--physics-subject-optics);
+  --subject-tint: var(--physics-subject-optics-tint);
+}
+
+.subject-acoustics {
+  --subject: var(--physics-subject-acoustics);
+  --subject-tint: var(--physics-subject-acoustics-tint);
+}
+
+.subject-fluid {
+  --subject: var(--physics-subject-fluid);
+  --subject-tint: var(--physics-subject-fluid-tint);
+}
+
+.subject-thermal {
+  --subject: var(--physics-subject-thermal);
+  --subject-tint: var(--physics-subject-thermal-tint);
+}
+
+.subject-induction {
+  --subject: var(--physics-subject-induction);
+  --subject-tint: var(--physics-subject-induction-tint);
+}
+
+.subject-wave {
+  --subject: var(--physics-subject-wave);
+  --subject-tint: var(--physics-subject-wave-tint);
+}
+
+/* All previews use the same plate ratio and preserve the complete apparatus. */
+.art,
+.continueArt {
+  position: relative;
+  display: block;
+  flex: none;
+  min-width: 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--subject-tint, var(--physics-incline-fill)) 48%, var(--dsw-alias-bg-base));
+  color: var(--subject, var(--physics-vector-force));
+}
+
+.art svg,
+.art img,
+.continueArt svg,
+.continueArt img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Generated plates are full scenes, drawn to bleed; cover fills the plate
+   instead of letterboxing the square source inside a 16:10 frame. */
+.art img,
+.continueArt img {
+  object-fit: cover;
+}
+
+.artThumb {
+  width: 100%;
+}
+
+.focusRow {
+  display: grid;
+  grid-template-columns: minmax(270px, 1fr) minmax(0, 1.7fr);
+  gap: 18px;
+  flex: none;
+  margin-top: 20px;
+}
+
+.focusRowNoContinue {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.continueCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-inline-start: 3px solid var(--subject, var(--dsw-alias-button-info-fill));
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.continueArt {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.continueBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.continueEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--physics-verification-ok);
+}
+
+.continueTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.continueMeta {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.continueCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-button-info-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.recommendSection {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sectionLabel {
+  margin: 0 0 9px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.recommendGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.focusRowNoContinue .recommendGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.recommendCard {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recommendText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recommendReason {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.recommendName {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.recommendHint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Free build entry ---------- */
+
+/* Sits between the recommendation rail and the template grid: a different
+   relation to the material (author it) than picking one of the 43. */
+.freeBuild {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--physics-motion-base) var(--physics-ease),
+    background-color var(--physics-motion-base) var(--physics-ease);
+}
+
+.freeBuild:hover {
+  border-color: var(--physics-accent);
+}
+
+.freeBuild:focus-visible {
+  outline: 2px solid var(--physics-accent);
+  outline-offset: 2px;
+}
+
+.freeBuildIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base));
+  color: var(--physics-accent-strong);
+}
+
+.freeBuildText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.freeBuildTitle {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.freeBuildHint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.freeBuildCta {
+  flex: none;
+  color: var(--physics-accent-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .freeBuild {
+    flex-wrap: wrap;
+  }
+
+  .freeBuildCta {
+    margin-left: 52px;
+  }
+}
+
+.browseHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  flex: none;
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.browseTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.browseHeading {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 26px;
+}
+
+.browseHint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.browseControls {
+  display: flex;
+  flex: 0 1 530px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.searchField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.searchField > svg {
+  flex: none;
+}
+
+.searchField:focus-within {
+  border-color: var(--physicsos-focus);
+  outline: 2px solid color-mix(in srgb, var(--physicsos-focus) 18%, transparent);
+  outline-offset: 1px;
+}
+
+.search {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.search:focus-visible {
+  outline: none;
+}
+
+.search::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.stageTabs {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 38px;
+  padding: 3px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 9px;
+  background: var(--dsw-alias-bg-base);
+  box-sizing: border-box;
+}
+
+.stageTab {
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.stageTabActive,
+.stageTabActive:hover {
+  background: var(--dsw-alias-label-primary-bluish);
+  color: var(--dsw-alias-label-primary-foreground);
+  font-weight: 600;
+}
+
+/* Wrapping leaves every subject discoverable without a hidden scroll rail. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: none;
+  margin: 16px 0 0;
+  padding: 2px 0 6px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.tabDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--subject, currentColor);
+}
+
+.tabActive,
+.tabActive:hover {
+  border-color: var(--dsw-alias-button-info-fill);
+  background: color-mix(in srgb, var(--dsw-alias-button-info-fill) 7%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-button-info-fill);
+  font-weight: 600;
+}
+
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-top: 18px;
+}
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shelfHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.shelfHead::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-left: 4px;
+  background: var(--dsw-alias-border-l2);
+}
+
+.shelfDot {
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--subject, var(--physics-axis));
+}
+
+.shelfCount {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  gap: 12px;
+}
+
+.entry {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-base);
+  box-shadow: 0 2px 6px -4px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  color: var(--dsw-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The play affordance sits at the end of the tag row, never over the art. */
+.entryPlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: -3px 0 -3px auto;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-button-info-fill);
+}
+
+.entryPlay svg {
+  width: 15px;
+  height: 15px;
+}
+
+.entryText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.entryName {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 23px;
+}
+
+.entryName > span:first-child {
+  flex: 1 1 11ch;
+  overflow-wrap: anywhere;
+}
+
+.entryHint {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.soonBadge,
+.recentBadge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.soonBadge {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.recentBadge {
+  background: var(--dsw-alias-state-business-tertiary);
+  color: var(--dsw-alias-label-primary-bluish);
+}
+
+.entrySoon {
+  border-style: dashed;
+  color: var(--dsw-alias-label-secondary);
+  cursor: not-allowed;
+}
+
+.entrySoon .art {
+  opacity: 0.65;
+}
+
+.tagColumn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 2px 0;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  box-sizing: border-box;
+}
+
+.domainTag,
+.stageTag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.domainTag {
+  background: color-mix(in srgb, var(--subject, currentColor) 8%, var(--dsw-alias-bg-base));
+  color: var(--dsw-alias-label-secondary);
+}
+
+.stageTag {
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+.empty {
+  display: grid;
+  place-content: center;
+  min-height: 180px;
+  margin-top: 18px;
+  padding: 24px;
+  border: 1px dashed var(--dsw-alias-border-l3);
+  border-radius: 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.count {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card,
+.continueCard,
+.tab,
+.stageTab {
+  transition:
+    border-color var(--physics-motion-base) var(--physics-ease),
+    background-color var(--physics-motion-base) var(--physics-ease);
+}
+
+.card:hover:not(:disabled),
+.continueCard:hover {
+  border-color: color-mix(in srgb, var(--dsw-alias-button-info-fill) 58%, var(--dsw-alias-border-l2));
+  background: color-mix(in srgb, var(--physics-incline-fill) 24%, var(--dsw-alias-bg-base));
+}
+
+.tab:hover:not(.tabActive),
+.stageTab:hover:not(.stageTabActive) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+/* Cards announce themselves under the pointer: a one-px lift plus the
+   subject-tinted border, and the play chip fills in. */
+.entry:not(:disabled):hover,
+.recommendCard:hover,
+.continueCard:hover,
+.freeBuild:hover {
+  border-color: color-mix(in srgb, var(--subject, var(--dsw-alias-border-l1)) 55%, var(--dsw-alias-border-l2));
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--subject, #20242e) 45%, transparent);
+  transform: translateY(-1px);
+}
+
+.entry:not(:disabled):hover .entryPlay {
+  background: var(--subject, var(--dsw-alias-button-info-fill));
+  border-color: var(--subject, var(--dsw-alias-button-info-fill));
+  color: var(--dsw-alias-bg-base);
+}
+
+.entry,
+.recommendCard,
+.continueCard,
+.freeBuild,
+.entryPlay {
+  transition:
+    transform 160ms var(--physics-ease, ease),
+    border-color 160ms var(--physics-ease, ease),
+    box-shadow 160ms var(--physics-ease, ease),
+    background 160ms var(--physics-ease, ease),
+    color 160ms var(--physics-ease, ease);
+}
+
+.entry:focus-visible,
+.recommendCard:focus-visible,
+.continueCard:focus-visible,
+.tab:focus-visible,
+.stageTab:focus-visible {
+  outline: 2px solid var(--physicsos-focus);
+  outline-offset: 3px;
+}
+
+.reveal {
+  animation: library-reveal var(--physics-motion-base) var(--physics-ease) both;
+  animation-delay: min(var(--physics-reveal-delay, 0ms), 140ms);
+}
+
+@keyframes library-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@container experiment-library (max-width: 900px) {
+  .focusRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .continueCard {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 25%);
+  }
+
+  .recommendGrid,
+  .focusRowNoContinue .recommendGrid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  }
+
+  .browseControls {
+    flex-grow: 1;
+  }
+}
+
+@container experiment-library (max-width: 560px) {
+  .panel {
+    padding-inline: 2px;
+  }
+
+  .header {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding-bottom: 18px;
+  }
+
+  .mascot {
+    grid-row: 1 / 3;
+    max-width: 56px;
+    max-height: 56px;
+  }
+
+  .title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .body {
+    font-size: 12px;
+    line-height: 19px;
+  }
+
+  .headerCount {
+    grid-column: 2;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .headerCountValue {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .focusRow {
+    margin-top: 18px;
+  }
+
+  .continueCard {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    padding: 14px;
+  }
+
+  .continueTitle {
+    font-size: 16px;
+    line-height: 23px;
+  }
+
+  .recommendCard {
+    grid-template-columns: 82px minmax(0, 1fr);
+  }
+
+  .browseHead {
+    margin-top: 20px;
+    padding-top: 18px;
+  }
+
+  .searchField {
+    flex-basis: 100%;
+  }
+
+  .tabs {
+    gap: 6px;
+  }
+
+  .tab,
+  .stageTab {
+    min-height: 36px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .entry {
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 8px 12px;
+    padding: 10px;
+  }
+
+  .entry .artThumb {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+
+  .entryText,
+  .tagColumn {
+    grid-column: 2;
+    padding-inline: 0;
+  }
+
+  .entryName > span:first-child {
+    flex-basis: 100%;
+  }
+
+  .entryPlay {
+    width: 24px;
+    height: 24px;
+  }
+
+  .entryPlay svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .tagColumn {
+    padding-top: 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .root {
+    padding: 16px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+
+  .card,
+  .continueCard,
+  .freeBuild,
+  .entry,
+  .entryPlay,
+  .recommendCard,
+  .tab,
+  .stageTab {
+    transition: none;
+  }
+}
+
+/* The contribution guide is a static public document, independent of a lab session. */
+.developerLink {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 18px;
+  text-underline-offset: 3px;
+}
+
+.developerLink:hover {
+  color: var(--dsw-alias-button-info-fill);
+  text-decoration: underline;
+}
+
+.developerLink:focus-visible {
+  outline: 2px solid var(--dsw-alias-button-info-fill);
+  outline-offset: 3px;
+}
+
+.uploadEntry {
+  margin: 10px 10px 0 0;
+  padding: 7px 13px;
+  border: 1px solid var(--physics-glass-border-soft, #c8d8c6);
+  border-radius: 8px;
+  background: var(--physics-accent-soft, #edf3e8);
+  color: var(--physics-accent-strong, #395f45);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.uploadEntry:focus-visible { outline: 2px solid var(--physics-accent, #497357); outline-offset: 3px; }
+
+/* ---------------- Edition Showcase Banner & Formula Tags ---------------- */
+
+.editionBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-top: 18px;
+  padding: 15px 18px;
+  border: 1px solid var(--physics-glass-border-soft, rgba(73, 115, 87, 0.2));
+  border-radius: 16px;
+  background:
+    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--physics-accent-soft, #e3ede6) 65%, transparent), transparent 72%),
+    var(--physics-glass-fill-strong, rgba(255, 254, 249, 0.84));
+  box-shadow: var(--physics-glass-rim), var(--physics-glass-lift);
+  backdrop-filter: var(--physics-glass-blur-soft, blur(14px));
+}
+
+.editionCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.editionTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.editionChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--physics-accent-soft, #e3ede6);
+  color: var(--physics-accent-strong, #3c6249);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.editionTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dsw-alias-label-primary);
+}
+
+.editionDesc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.editionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.flagshipBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--physics-accent, #497357);
+  border-radius: 999px;
+  background: var(--physics-accent-soft, #e3ede6);
+  color: var(--physics-accent-strong, #3c6249);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.flagshipBtn:hover {
+  background: var(--physics-accent-strong, #3c6249);
+  color: #ffffff;
+}
+
+:global(body[data-ds-dark-theme]) .flagshipBtn:hover {
+  color: #16221b;
+}
+
+.formulaTag {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--physics-accent-soft, #e3ede6) 65%, transparent);
+  color: var(--physics-accent-strong, #3c6249);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edition3dTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--physics-accent-soft, #e3ede6);
+  color: var(--physics-accent-strong, #3c6249);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+}

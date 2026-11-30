@@ -1,0 +1,75 @@
+[
+  {
+    "file": "answer-context.png",
+    "source": "promo-video/remotion/public/v5/live/chat/s_00.jpg",
+    "sourceBoundsPx": [
+      640,
+      0,
+      2630,
+      1110
+    ]
+  },
+  {
+    "file": "answer-source.png",
+    "source": "promo-video/remotion/public/v5/live/chat/s_00.jpg",
+    "sourceBoundsPx": [
+      640,
+      0,
+      2630,
+      895
+    ]
+  },
+  {
+    "file": "answer-explanation.png",
+    "source": "promo-video/remotion/public/v5/live/chat/s_00.jpg",
+    "sourceBoundsPx": [
+      640,
+      285,
+      2630,
+      895
+    ]
+  },
+  {
+    "file": "answer-proof.png",
+    "source": "promo-video/remotion/public/v5/live/chat/s_00.jpg",
+    "sourceBoundsPx": [
+      640,
+      970,
+      2630,
+      1730
+    ]
+  },
+  {
+    "file": "answer-verification.png",
+    "source": "promo-video/remotion/public/v5/live/chat/s_04.jpg",
+    "sourceBoundsPx": [
+      640,
+      785,
+      2630,
+      1530
+    ]
+  },
+  {
+    "file": "developer-desk-composite.png",
+    "source": "developer-desk-plate.png + answer-context.png",
+    "displayQuadPx": [
+      [
+        517,
+        92
+      ],
+      [
+        1218,
+        91
+      ],
+      [
+        1218,
+        502
+      ],
+      [
+        505,
+        500
+      ]
+    ],
+    "note": "One static perspective composite for style direction; no tracking or generated video is implied."
+  }
+]
