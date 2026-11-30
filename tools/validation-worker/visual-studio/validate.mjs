@@ -9,6 +9,12 @@ const hostSuffix = 'visual-playback.invalid'
 const sandbox = 'allow-scripts allow-same-origin'
 const wide = { width: 760, height: 480 }
 const compactSizes = [{ width: 390, height: 420 }, { width: 320, height: 360 }]
+// Never reuse a screenshot rectangle: an older compositor submission must
+// not contribute pixels to a new playback surface.
+const wideSlot = { ...wide, x: 0, y: 0 }
+const controlSlot = { ...wide, x: 0, y: wide.height }
+const compactSlots = compactSizes.map((size, i) => ({ ...size, x: i ? compactSizes[0].width : 0, y: 2 * wide.height }))
+const viewport = { width: wide.width, height: 2 * wide.height + compactSizes[0].height }
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const exactKeys = (value, keys) => record(value) && Object.keys(value).length === keys.length
@@ -245,11 +251,16 @@ function within(promise, ms, onTimeout) {
   ]).finally(() => clearTimeout(timer))
 }
 
-function connect(page, target) {
-  return page.evaluate(async ({ url, origin, sandbox }) => {
+function connect(page, target, slot) {
+  return page.evaluate(async ({ url, origin, sandbox, slot }) => {
     const readyDeadline = performance.now() + 9_750
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', sandbox)
+    frame.style.position = 'absolute'
+    frame.style.left = `${slot.x}px`
+    frame.style.top = `${slot.y}px`
+    frame.style.width = `${slot.width}px`
+    frame.style.height = `${slot.height}px`
     frame.src = url
     const loaded = new Promise((resolve) => {
       const timer = setTimeout(() => resolve(false), 4_000)
@@ -293,7 +304,7 @@ function connect(page, target) {
     }
     return exchange(() => frame.contentWindow.postMessage({ type: 'visual-code-connect' }, origin, [port2]),
       Math.max(1, readyDeadline - performance.now()))
-  }, { url: target.origin + target.path, origin: target.origin, sandbox })
+  }, { url: target.origin + target.path, origin: target.origin, sandbox, slot })
 }
 
 async function release(page, stage) {
@@ -304,11 +315,11 @@ async function release(page, stage) {
   return { workers: workers.length, failed }
 }
 
-async function canvasClip(page, frame) {
+async function canvasClip(page, slot) {
   const canvas = page.frameLocator('iframe').locator('canvas')
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const box = await canvas.boundingBox()
-  if (box?.x !== 0 || box.y !== 0 || box.width !== frame.width || box.height !== frame.height) {
+  if (box?.x !== slot.x || box.y !== slot.y || box.width !== slot.width || box.height !== slot.height) {
     throw Error('unexpected canvas layout')
   }
   return { ...box, scale: 1 }
@@ -385,7 +396,10 @@ const painted = (sample) => sample.inkPixels >= Math.max(80, Math.floor(sample.w
 async function observe(context, artifact, frames, setStage) {
   setStage('browser-setup')
   const reference = newTarget(controlArtifact), candidate = newTarget(artifact)
-  const targets = new Map([reference, candidate].map((target) => [target.host, target]))
+  const compactTargets = compactSlots.map(() => newTarget(artifact))
+  const probes = [reference, candidate, ...compactTargets]
+  const targets = new Map(probes.map((target) => [target.host, target]))
+  const frameOrigins = probes.map((target) => target.origin).join(' ')
   const respond = createPlaybackResponder({ parentOrigin, hostSuffix }, async ({ host, ticket }) => {
     const target = targets.get(host)
     return target?.ticket === ticket ? target.artifact : null
@@ -397,7 +411,7 @@ async function observe(context, artifact, frames, setStage) {
     if (request.method() === 'GET' && request.isNavigationRequest() && url.href === `${parentOrigin}/`) {
       await route.fulfill({
         contentType: 'text/html; charset=utf-8',
-        headers: { 'content-security-policy': `default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-src ${reference.origin} ${candidate.origin}; frame-ancestors 'none'` },
+        headers: { 'content-security-policy': `default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-src ${frameOrigins}; frame-ancestors 'none'` },
         body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><style>html,body,iframe{width:100%;height:100%;margin:0;display:block;border:0;overflow:hidden}</style>',
       })
       return
@@ -434,25 +448,24 @@ async function observe(context, artifact, frames, setStage) {
     if (reply?.type === 'timeout') return unavailable(stage, 'VISUAL_CODE_CHANNEL_TIMEOUT')
     return unavailable(stage)
   }
-  const start = async (target, stage, fixture) => {
+  const start = async (target, slot, stage, fixture) => {
     setStage(stage)
-    const reply = await connect(page, target)
+    const reply = await connect(page, target, slot)
     const assetsMissing = !target.shellSeen || !target.workSeen
     if (crashed || assetsMissing || reply?.type !== 'ready') {
       throw shellFailure(reply, stage, fixture || assetsMissing, 'VISUAL_CODE_START_FAILED')
     }
     seq = 0
-  }
-  const layout = async (frame, stage) => {
+    presented = undefined
     const current = `${stage}-layout`
     setStage(current)
-    clip = await within(canvasClip(page, frame), 3_600, () => browserTimeout(current))
+    clip = await within(canvasClip(page, slot), 3_600, () => browserTimeout(current))
   }
   const capture = async (stage) => {
     const deadline = performance.now() + 3_600
     const current = `${stage}-capture`
     setStage(current)
-    const shot = await within(canvasShot(page, session, clip), 3_600, () => browserTimeout(current))
+    const shot = await within(canvasShot(page, session, clip), 3_000, () => browserTimeout(current))
     return { ...shot, deadline }
   }
   const measure = (shot, frame, stage, compareTo, marks) => {
@@ -461,16 +474,7 @@ async function observe(context, artifact, frames, setStage) {
     return within(picture(page, shot, frame, stage, compareTo, marks),
       Math.max(0, shot.deadline - performance.now()), () => browserTimeout(current))
   }
-  const surface = async (stage, settle = false) => {
-    const until = performance.now() + 1_500
-    let previous
-    do {
-      const { fingerprint } = await capture(`${stage}-baseline`)
-      if (!settle || fingerprint === previous) return fingerprint
-      previous = fingerprint
-    } while (performance.now() < until)
-    throw unavailable(stage, 'VISUAL_CODE_PAINT_UNOBSERVED')
-  }
+  const baseline = async (stage) => (await capture(`${stage}-baseline`)).fingerprint
   const render = async (frame, stage, { compareTo, change, fixture, marks, fresh = false } = {}) => {
     setStage(`${stage}-ack`)
     const expected = ++seq
@@ -515,16 +519,14 @@ async function observe(context, artifact, frames, setStage) {
     if (result.workers !== 1 || crashed) throw unavailable(stage)
     return result.workers
   }
-  await start(reference, 'reference-start', true)
-  await layout(frames.first, 'reference-paint')
+  await start(reference, controlSlot, 'reference-start', true)
   const controlFrame = await render(frames.first, 'reference-paint', { fixture: true })
   await finish('reference-release', true)
   if (blocked) throw unavailable('reference-release', 'VISUAL_CODE_REQUEST_BLOCKED')
 
-  await start(candidate, 'candidate-start')
-  await layout(frames.first, 'first-paint')
-  presented = await surface('first-paint')
-  const first = await render(frames.first, 'first-paint')
+  await start(candidate, wideSlot, 'candidate-start')
+  presented = await baseline('first-paint')
+  const first = await render(frames.first, 'first-paint', { fresh: true })
   const motion = await render(frames.motion, 'motion', { compareTo: 'first-paint', change: 'different' })
   // Inspect the same paused surface without sending an additional render request.
   setStage('pause')
@@ -534,26 +536,20 @@ async function observe(context, artifact, frames, setStage) {
   if (crashed) throw unavailable('pause')
   if (pause.changedPixels > 30) throw invalid('VISUAL_CODE_PAUSE_REJECTED', 'pause')
   presented = pauseShot.fingerprint
-  const seek = await render(frames.first, 'seek', { compareTo: 'first-paint', change: 'same' })
-  const beforeEdit = await render(frames.beforeEdit, 'parameter-before')
+  const seek = await render(frames.first, 'seek', { compareTo: 'first-paint', change: 'same', fresh: true })
+  const beforeEdit = await render(frames.beforeEdit, 'parameter-before', { fresh: true })
   const afterEdit = await render(frames.afterEdit, 'parameter-after', { compareTo: 'parameter-before', change: 'different' })
-  const restoredEdit = await render(frames.beforeEdit, 'parameter-reset', { compareTo: 'parameter-before', change: 'same' })
+  const restoredEdit = await render(frames.beforeEdit, 'parameter-reset', { compareTo: 'parameter-before', change: 'same', fresh: true })
   const arc = frames.incline ? await render(frames.incline.frame, 'incline', { marks: frames.incline.marks }) : undefined
+  const releasedWorkers = await finish('candidate-release')
   const compact = []
   for (const [i, frame] of frames.compact.entries()) {
     const stage = i === 0 ? 'compact-390' : 'compact-320'
-    setStage(`${stage}-resize`)
-    // Match the embedded playback viewport without reconfiguring Chromium's
-    // top-level viewport. The GPU may still be presenting scaled old pixels.
-    await page.locator('iframe').evaluate((iframe, { width, height }) => {
-      iframe.style.width = `${width}px`
-      iframe.style.height = `${height}px`
-    }, { width: frame.width, height: frame.height })
-    await layout(frame, stage)
-    presented = await surface(stage, true)
+    await start(compactTargets[i], compactSlots[i], `${stage}-start`)
+    presented = await baseline(stage)
     compact.push(await render(frame, stage, { fresh: true }))
+    await finish(`${stage}-release`)
   }
-  const releasedWorkers = await finish('candidate-release')
   const wideSamples = [first, motion, seek, beforeEdit, afterEdit, restoredEdit, ...(arc ? [arc] : [])]
   if (blocked) throw invalid('VISUAL_CODE_REQUEST_BLOCKED', 'request-policy')
   return {
@@ -580,7 +576,7 @@ export async function validateVisualCode(browser, payload) {
   try {
     const checks = await within((async () => {
       context = await browser.newContext({
-        viewport: wide, deviceScaleFactor: 1, offline: true, serviceWorkers: 'block', acceptDownloads: false, hasTouch: true,
+        viewport, deviceScaleFactor: 1, offline: true, serviceWorkers: 'block', acceptDownloads: false, hasTouch: true,
       })
       if (expired) { await context.close(); throw browserTimeout(stage) }
       return observe(context, artifact, frames, (current) => { stage = current })

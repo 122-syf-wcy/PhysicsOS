@@ -41,8 +41,8 @@ function makeLesson(sampleCount = 3) {
   }
 }
 
-const fixture = (staticWidth = 0) => `
-let canvas, gl, first = true;
+const fixture = ({ skipWidth = 0, skipSequence = 0, delayed = true } = {}) => `
+let canvas, gl;
 self.onmessage=({data})=>{
   if(data.type==='init'){
     canvas=data.canvas;
@@ -65,11 +65,10 @@ self.onmessage=({data})=>{
       }
       gl.finish();
     };
-    // A delayed first frame and two transitions where the preceding frame is
-    // still nonblank (the parameter baseline and the first compact viewport).
-    if(data.frame.width!==${staticWidth}){
-      if(first){first=false;setTimeout(paint,1100);}
-      else if(data.seq===4 || data.frame.width===390) setTimeout(paint,450);
+    // Delay the wide first paint, the parameter baseline, and a compact paint.
+    if(data.frame.width!==${skipWidth} && data.seq!==${skipSequence}){
+      if(${delayed} && data.seq===1 && data.frame.width>=500) setTimeout(paint,1100);
+      else if(${delayed} && (data.seq===4 || data.frame.width===390)) setTimeout(paint,450);
       else paint();
     }
     self.postMessage({type:'painted',seq:data.seq});
@@ -394,10 +393,19 @@ test('sandboxed Chromium fulfills real playback and measures actual compared pix
   assert.equal(browser.contexts().length, 0)
 })
 
-test('sandboxed Chromium requires fresh pixels after resizing the playback frame', { timeout: 36_000 }, async (t) => {
+test('sandboxed Chromium cannot use painted pixels from an earlier playback canvas', { timeout: 36_000 }, async (t) => {
   const browser = await launchStudioBrowser(t)
-  await assert.rejects(validateVisualCode(browser, payload(fixture(320))), (error) => {
+  await assert.rejects(validateVisualCode(browser, payload(fixture({ skipWidth: 320, delayed: false }))), (error) => {
     assert.deepEqual(visualCodeFailure(error), { status: 503, code: 'VISUAL_CODE_PAINT_UNOBSERVED', stage: 'compact-320' })
+    return true
+  })
+  assert.equal(browser.contexts().length, 0)
+})
+
+test('sandboxed Chromium requires a fresh parameter baseline after seeking', { timeout: 36_000 }, async (t) => {
+  const browser = await launchStudioBrowser(t)
+  await assert.rejects(validateVisualCode(browser, payload(fixture({ skipSequence: 4, delayed: false }))), (error) => {
+    assert.deepEqual(visualCodeFailure(error), { status: 503, code: 'VISUAL_CODE_PAINT_UNOBSERVED', stage: 'parameter-before' })
     return true
   })
   assert.equal(browser.contexts().length, 0)
