@@ -3,12 +3,16 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, MetaData, func
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from physicsos_api.core.config import Settings
+
+if TYPE_CHECKING:
+    from physicsos_api.agent_os.observability import ObservationWriter
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -49,6 +53,7 @@ class Database:
         )
         self._owns_engine = engine is None
         self.sessions = async_sessionmaker(self._engine, expire_on_commit=False, autoflush=False)
+        self.observation_writer: ObservationWriter | None = None
 
     @property
     def engine(self) -> AsyncEngine:

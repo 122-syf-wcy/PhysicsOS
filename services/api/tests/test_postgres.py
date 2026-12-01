@@ -16,11 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from physicsos_api.agent.worker import AgentWorker
 from physicsos_api.agent.workflows import WorkflowBundle
+from physicsos_api.agent_os.observability import ObservationWriter, observed_stage
 from physicsos_api.app import create_app
 from physicsos_api.config import Settings
 from physicsos_api.db.models import AgentRun, AgentSession, AgentStepReceipt, KnowledgeDocument
 from physicsos_api.db.repository import ClaimedRun, LeaseLost, RunRepository
 from physicsos_api.db.session import Database
+from physicsos_api.identity.models import AuthAdminAudit
 from physicsos_api.knowledge.embeddings import EmbeddingClient
 from physicsos_api.knowledge.library import (
     KnowledgeLibrary,
@@ -346,6 +348,51 @@ async def test_hybrid_knowledge_preserves_school_scope_and_current_revision(
             await session.execute(
                 delete(KnowledgeDocument).where(KnowledgeDocument.account_id == teacher.account_id)
             )
+
+
+async def test_observability_reads_real_postgres_buckets_and_spans(
+    postgres_engine: AsyncEngine, session_factory: SessionFactory,
+) -> None:
+    _, (run_id,) = await _enqueue(session_factory, "verify-observability")
+    settings = Settings(environment="test")
+    database = Database(settings, engine=postgres_engine)
+    operator = ACTOR.model_copy(update={"role": "SUPER_ADMIN"})
+
+    class FixtureAuth:
+        async def resolve(self, _request: object) -> Actor:
+            return operator
+
+        async def close(self) -> None:
+            pass
+
+    writer = ObservationWriter(database)
+    writer.start()
+    try:
+        async with observed_stage(database, run_id, 1, "retrieval_complete", attributes={"resultCount": 1}):
+            pass
+    finally:
+        await writer.close()
+
+    app = create_app(settings, database=database, auth_provider=FixtureAuth())
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver",
+            cookies={"physicsos_session": "fixture-cookie"},
+        ) as client:
+            base = "/physicsos/admin/observability"
+            detail = (await client.get(f"{base}/runs/{run_id}")).raise_for_status().json()
+            assert detail["spans"][0]["stage"] == "retrieval_complete"
+            assert detail["spans"][0]["attributes"] == {"resultCount": 1}
+            daily = (await client.get(f"{base}/metrics", params={"days": 1})).raise_for_status().json()
+            assert [(row["stage"], row["count"]) for row in daily["items"]] == [("retrieval_complete", 1)]
+            index = (await client.get(f"{base}/index")).raise_for_status().json()
+            assert index["vectorHnswIndexPresent"] is True
+    finally:
+        async with session_factory.begin() as session:
+            await session.execute(delete(AuthAdminAudit).where(
+                AuthAdminAudit.actor_key == operator.owner_key,
+                AuthAdminAudit.action == "observability.read",
+            ))
 
 
 async def test_http_admission_runs_authoritative_physics_and_persists_scene(

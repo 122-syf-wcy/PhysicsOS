@@ -60,7 +60,7 @@ from physicsos_api.agent.problem_context import RunInputError, TutorInput
 from physicsos_api.agent.turn_policy import classify_turn, is_plain_text_turn
 from physicsos_api.agent.visual_dispatch import author_requested
 from physicsos_api.agent.workflows import _EXPERIMENT_CATALOG, _invoke_or_stream_model, _text_of_content
-from physicsos_api.agent_os.observability import persist_observations
+from physicsos_api.agent_os.observability import enqueue_observations
 from physicsos_api.conversations.problems import ProblemAccessDenied, _active_owner
 from physicsos_api.core.config import Settings
 from physicsos_api.core.db import Database
@@ -459,9 +459,9 @@ async def read_dialogue_material(
     records: list[Json] = []
     refs: list[Citation] = []
     if name == "knowledge_retrieve":
-        async def observe_retrieval(items: Sequence[Mapping[str, Any]]) -> None:
+        def observe_retrieval(items: Sequence[Mapping[str, Any]]) -> None:
             if run_id is not None:
-                await persist_observations(database, run_id, lease_epoch, items)
+                enqueue_observations(database, run_id, lease_epoch, items)
 
         async with database.sessions() as db:
             search_options: dict[str, Any] = {"limit": 3, "mode": "lexical", "rerank": False}

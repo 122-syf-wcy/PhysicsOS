@@ -22,7 +22,9 @@ logger = logging.getLogger("physicsos.agent_os.observability")
 
 DEFAULT_DETAIL_RETENTION_DAYS = 14
 DEFAULT_AGGREGATE_RETENTION_DAYS = 90
-OBSERVATION_WRITE_TIMEOUT_SECONDS = 0.025
+OBSERVATION_WRITE_TIMEOUT_SECONDS = 0.5
+_QUEUE_CAPACITY = 128
+_MAX_BATCH_SPANS = 24
 
 STAGES = frozenset({
     "agent_execution",
@@ -42,7 +44,6 @@ STAGES = frozenset({
 STATUSES = frozenset({"completed", "failed", "cancelled", "retrying", "skipped", "degraded"})
 _ERROR_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,79}\Z")
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+\-]{0,199}\Z")
-_SECRET_IDENTIFIER = re.compile(r"://|(?:^|[:/])(?:sk-|sk_|sess-|ghp_|github_pat_|eyJ[A-Za-z0-9_-]*\.)", re.I)
 
 _ATTRIBUTE_ENUMS: dict[str, frozenset[str]] = {
     "executor": frozenset({"worker", "in_process"}),
@@ -134,13 +135,6 @@ def safe_attributes(value: Mapping[str, Any] | None) -> dict[str, Any]:
                 clean.append(rank_item)
         if clean:
             result["rankings"] = clean
-    model_id = value.get("modelId")
-    if (
-        isinstance(model_id, str)
-        and _IDENTIFIER.fullmatch(model_id)
-        and not _SECRET_IDENTIFIER.search(model_id)
-    ):
-        result["modelId"] = model_id
     return result
 
 
@@ -184,52 +178,77 @@ def _span_row(
     }
 
 
-async def persist_observations(
-    database: Database,
-    run_id: str,
-    lease_epoch: int,
-    items: Sequence[Mapping[str, Any]],
-) -> None:
-    rows = [row for item in items if (row := _span_row(run_id, lease_epoch, item)) is not None]
-    if not rows:
-        return
-    try:
-        async with asyncio.timeout(OBSERVATION_WRITE_TIMEOUT_SECONDS):
-            async with database.sessions() as session:
-                # An unread RETURNING result can retain SQLite's write lock after cancellation.
-                await session.execute(insert(AgentObservationSpan.__table__).inline(), rows)
-                await session.commit()
-    except asyncio.CancelledError:
-        raise
-    except Exception as error:
-        # Diagnostics are best-effort and must never become part of run correctness.
-        logger.warning("observation_write_skipped stage_count=%d error=%s", len(rows), type(error).__name__)
+class ObservationWriter:
+    """One bounded, best-effort writer per API or worker process."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+        self._queue: asyncio.Queue[list[dict[str, Any]]] = asyncio.Queue(maxsize=_QUEUE_CAPACITY)
+        self._task: asyncio.Task[None] | None = None
+        self._last_warning: float | None = None
+
+    def start(self) -> None:
+        if self._task is None:
+            self._task = asyncio.create_task(self._run(), name="agent-observation-writer")
+            self._database.observation_writer = self
+
+    def submit(self, run_id: str, lease_epoch: int, items: Sequence[Mapping[str, Any]]) -> None:
+        try:
+            if self._queue.full():
+                self._warn("queue_full")
+                return
+            rows = [
+                row for item in items[:_MAX_BATCH_SPANS]
+                if (row := _span_row(run_id, lease_epoch, item)) is not None
+            ]
+            if rows:
+                self._queue.put_nowait(rows)
+        except Exception as error:
+            self._warn(type(error).__name__)
+
+    def _warn(self, reason: str) -> None:
+        now = time.monotonic()
+        if self._last_warning is None or now - self._last_warning >= 60:
+            logger.warning("observation_write_skipped reason=%s", reason)
+            self._last_warning = now
+
+    async def _run(self) -> None:
+        while True:
+            rows = await self._queue.get()
+            try:
+                async with asyncio.timeout(OBSERVATION_WRITE_TIMEOUT_SECONDS):
+                    async with self._database.sessions() as session:
+                        # Do not leave a RETURNING cursor holding the SQLite write lock.
+                        await session.execute(insert(AgentObservationSpan.__table__).inline(), rows)
+                        await session.commit()
+            except Exception as error:
+                self._warn(type(error).__name__)
+            finally:
+                self._queue.task_done()
+
+    async def close(self) -> None:
+        if self._task is None:
+            return
+        if self._database.observation_writer is self:
+            self._database.observation_writer = None
+        try:
+            async with asyncio.timeout(1):
+                await self._queue.join()
+        except TimeoutError:
+            self._warn("shutdown_timeout")
+        finally:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+            self._task = None
 
 
-async def record_observation(
-    database: Database,
-    run_id: str,
-    lease_epoch: int,
-    *,
-    stage: str,
-    status: str,
-    started_at: datetime,
-    duration_ms: int | None,
-    attempt: int = 0,
-    error_code: str | None = None,
-    attributes: Mapping[str, Any] | None = None,
-    invocation_id: str | None = None,
+def enqueue_observations(
+    database: Database, run_id: str, lease_epoch: int, items: Sequence[Mapping[str, Any]]
 ) -> None:
-    await persist_observations(database, run_id, lease_epoch, [{
-        "stage": stage,
-        "status": status,
-        "startedAt": started_at,
-        "durationMs": duration_ms,
-        "attempt": attempt,
-        "errorCode": error_code,
-        "attributes": attributes or {},
-        "invocationId": invocation_id or uuid4().hex,
-    }])
+    # Some test/projection contexts do not own a runtime writer.
+    writer: ObservationWriter | None = getattr(database, "observation_writer", None)
+    if writer is not None:
+        writer.submit(run_id, lease_epoch, items)
 
 
 class StageOutcome:
@@ -271,24 +290,15 @@ async def observed_stage(
         raise
     finally:
         duration_ms = max(0, int((time.perf_counter() - started) * 1_000))
-        try:
-            await asyncio.shield(record_observation(
-                database,
-                run_id,
-                lease_epoch,
-                stage=stage,
-                status=outcome.status,
-                started_at=started_at,
-                duration_ms=duration_ms,
-                attempt=attempt,
-                error_code=outcome.error_code,
-                attributes=attributes,
-            ))
-        except asyncio.CancelledError:
-            # The shielded write may finish in the background; preserve cancellation semantics.
-            raise
-        except Exception as error:
-            logger.warning("observation_write_skipped stage=%s error=%s", stage, type(error).__name__)
+        enqueue_observations(database, run_id, lease_epoch, [{
+            "stage": stage,
+            "status": outcome.status,
+            "startedAt": started_at,
+            "durationMs": duration_ms,
+            "attempt": attempt,
+            "errorCode": outcome.error_code,
+            "attributes": attributes or {},
+        }])
 
 
 def observation_day_expression(dialect: str) -> Any:
@@ -319,7 +329,7 @@ async def aggregate_expired_observations(
     """Roll expired detail rows into anonymous daily buckets before deleting them."""
     current = now or datetime.now(UTC)
     detail_cutoff = current - timedelta(days=detail_retention_days)
-    aggregate_cutoff = (current - timedelta(days=aggregate_retention_days)).date().isoformat()
+    aggregate_cutoff = (current.date() - timedelta(days=aggregate_retention_days - 1)).isoformat()
     bucket_exprs = _latency_buckets()
     async with database.sessions.begin() as session:
         dialect = session.get_bind().dialect.name
@@ -346,6 +356,8 @@ async def aggregate_expired_observations(
         )
         for row in grouped:
             day = row.day.isoformat() if hasattr(row.day, "isoformat") else str(row.day)
+            if day < aggregate_cutoff:
+                continue
             key = (day, row.stage, row.status, row.error_code)
             daily = await session.get(AgentObservationDaily, key)
             buckets = {name: int(getattr(row, name) or 0) for name in bucket_exprs}

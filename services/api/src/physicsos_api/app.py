@@ -16,7 +16,7 @@ from physicsos_api.agent.runner import InProcessRunCoordinator
 from physicsos_api.agent.search import SearxngSearchClient
 from physicsos_api.agent.turn_router import TeachingFeatures
 from physicsos_api.agent_os.models import ensure_agent_os_tables
-from physicsos_api.agent_os.observability import ObservationRetentionLoop
+from physicsos_api.agent_os.observability import ObservationRetentionLoop, ObservationWriter
 from physicsos_api.agent_os.routes import router as agent_os_router
 from physicsos_api.agent_os.scheduler import AutomationScheduler
 from physicsos_api.api import health, knowledge
@@ -109,6 +109,9 @@ def create_app(
                 pg_dsn = effective_settings.resolved_database_url()
             except ValueError:
                 pg_dsn = None
+            observation_writer = ObservationWriter(app.state.database)
+            observation_writer.start()
+            owned.append(observation_writer)
             hub = SessionEventHub(pg_dsn=pg_dsn if database is None else None)
             hub.start()
             app.state.event_hub = hub

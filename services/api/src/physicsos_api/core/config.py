@@ -82,8 +82,8 @@ class Settings(BaseSettings):
     pi_ticket_key_file: Path | None = None
     context_history_enabled: bool = False
     session_rewind_enabled: bool = False
-    observation_detail_retention_days: int = Field(default=14, ge=1, le=365)
-    observation_aggregate_retention_days: int = Field(default=90, ge=1, le=730)
+    observation_detail_retention_days: int = Field(default=14, ge=1, le=14)
+    observation_aggregate_retention_days: int = Field(default=90, ge=1, le=90)
     request_timeout_seconds: float = Field(default=12.0, gt=0, le=120)
     agent_max_steps: int = Field(default=8, ge=1, le=24)
     agent_max_run_seconds: int = Field(default=600, ge=5, le=3600)

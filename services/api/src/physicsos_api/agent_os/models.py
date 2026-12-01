@@ -310,8 +310,6 @@ AGENT_OS_TABLES = [
         AgentAutomation,
         AgentRunTrace,
         AgentEvalRun,
-        AgentObservationSpan,
-        AgentObservationDaily,
     )
 ]
 

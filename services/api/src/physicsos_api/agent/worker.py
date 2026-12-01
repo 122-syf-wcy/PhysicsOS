@@ -27,7 +27,7 @@ from physicsos_api.agent.workflows import (
     take_verified_scene,
     tool_citations,
 )
-from physicsos_api.agent_os.observability import observed_stage
+from physicsos_api.agent_os.observability import ObservationWriter, observed_stage
 from physicsos_api.config import Settings, get_settings
 from physicsos_api.conversations.pubsub import AGENT_RUNS_CHANNEL
 from physicsos_api.core.notify import listen
@@ -373,6 +373,9 @@ async def serve(settings: Settings) -> None:
     async with AsyncExitStack() as stack:
         database = Database(settings)
         stack.push_async_callback(database.close)
+        observation_writer = ObservationWriter(database)
+        observation_writer.start()
+        stack.push_async_callback(observation_writer.close)
         auth = NativeIdentityProvider(database)
         stack.push_async_callback(auth.close)
         physics = PhysicsRuntimeClient(settings)

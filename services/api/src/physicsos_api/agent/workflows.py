@@ -78,7 +78,7 @@ from physicsos_api.agent.turn_policy import (
 )
 from physicsos_api.agent.visual_dispatch import ACCEPTED_TEXT, MCP_NAME, ROLE, call_visual_tool, infer_mode
 from physicsos_api.agent_os.builtins import CURATED_EXPERIMENTS, match_curated_experiments
-from physicsos_api.agent_os.observability import observed_stage, persist_observations
+from physicsos_api.agent_os.observability import enqueue_observations, observed_stage
 from physicsos_api.agent_os.physics_sandbox import run_physics_sandbox
 from physicsos_api.agent_os.service import AgentOsService
 from physicsos_api.agent_os.subagents import run_physics_critic_check, run_specialist_subagent
@@ -725,8 +725,9 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
                     "status": "running",
                 }
             )
-        async def observe_retrieval(items: Sequence[Mapping[str, Any]]) -> None:
-            await persist_observations(
+
+        def observe_retrieval(items: Sequence[Mapping[str, Any]]) -> None:
+            enqueue_observations(
                 context["database"],
                 context["run_id"],
                 int(context.get("lease_epoch") or 0),

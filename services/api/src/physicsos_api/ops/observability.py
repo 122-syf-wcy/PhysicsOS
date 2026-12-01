@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import re
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import Field
-from sqlalchemy import and_, case, func, select, text
+from sqlalchemy import and_, case, func, select, text, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from physicsos_api.agent.model_metering import read_run_metering
@@ -18,7 +18,7 @@ from physicsos_api.db.models import EMBEDDING_DIMENSIONS, AgentRun, KnowledgeChu
 from physicsos_api.identity.models import AuthAdminAudit
 from physicsos_api.identity.provider import SESSION_COOKIE_NAME, current_actor
 from physicsos_api.knowledge.access import PUBLISHED, current_chunk
-from physicsos_api.schemas import Actor, StrictModel
+from physicsos_api.schemas import Actor, ModelCatalogResponse, StrictModel
 from physicsos_api.teaching.common import as_utc, db_from, iso_utc
 
 router = APIRouter(prefix="/physicsos/admin/observability", tags=["admin-observability"])
@@ -167,9 +167,9 @@ def _safe_identifier(value: Any) -> str | None:
     return None
 
 
-def _model_id(state: Any) -> str | None:
-    value = state.get("model_id") if isinstance(state, dict) else None
-    return _safe_identifier(value)
+def _catalog_model_ids(request: Request) -> set[str]:
+    catalog: ModelCatalogResponse = request.app.state.model_gateway.list_models()
+    return {model.id for model in catalog.models if _safe_identifier(model.id) is not None}
 
 
 def _error_code(value: Any) -> str | None:
@@ -219,20 +219,26 @@ async def list_observed_runs(
     if status is not None and status not in allowed_statuses:
         raise ApiError("BAD_REQUEST", 400, "运行状态无效。")
 
+    catalog_ids = _catalog_model_ids(request)
+    if model_id is not None and model_id not in catalog_ids:
+        raise ApiError("BAD_REQUEST", 400, "模型标识不在当前目录中。")
+    model_expr = AgentRun.state_json["model_id"].as_string()
     async with db_from(request).sessions() as session:
-        stmt = select(AgentRun).where(AgentRun.created_at >= lower, AgentRun.created_at <= upper)
+        stmt = select(
+            AgentRun.id, AgentRun.graph_name, AgentRun.status, AgentRun.error_code,
+            AgentRun.created_at, AgentRun.completed_at,
+            case((model_expr.in_(sorted(catalog_ids)), model_expr)).label("visible_model_id"),
+        ).where(AgentRun.created_at >= lower, AgentRun.created_at <= upper)
         if run_id:
             if _safe_identifier(run_id) is None:
                 raise ApiError("BAD_REQUEST", 400, "运行标识无效。")
             stmt = stmt.where(AgentRun.id == run_id)
         if status:
             stmt = stmt.where(AgentRun.status == status)
-        if model_id:
-            if not _SAFE_ID.fullmatch(model_id) or _SECRET_ID.search(model_id):
-                raise ApiError("BAD_REQUEST", 400, "模型标识无效。")
-            stmt = stmt.where(AgentRun.state_json["model_id"].as_string() == model_id)
+        if model_id is not None:
+            stmt = stmt.where(model_expr == model_id)
         total = int(await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0)
-        rows = list((await session.scalars(
+        rows = list((await session.execute(
             stmt.order_by(AgentRun.created_at.desc(), AgentRun.id).offset((page - 1) * limit).limit(limit)
         )).all())
         ids = [row.id for row in rows]
@@ -257,7 +263,7 @@ async def list_observed_runs(
                 graph_name=_safe_identifier(row.graph_name) or "unknown",
                 status=str(row.status),
                 error_code=_error_code(row.error_code),
-                model_id=_model_id(row.state_json),
+                model_id=row.visible_model_id,
                 created_at=iso_utc(row.created_at),
                 completed_at=iso_utc(row.completed_at) if row.completed_at else None,
                 total_duration_ms=_duration(row.created_at, row.completed_at),
@@ -304,6 +310,7 @@ async def get_observed_run(run_id: str, request: Request, actor: ObservabilityRe
             school_id=run.school_id,
             task_wall_ms=_duration(run.created_at, run.completed_at),
         )
+        catalog_ids = _catalog_model_ids(request)
         attempts: list[ModelAttemptView] = []
         for item in metering.get("attempts", []):
             if not isinstance(item, dict):
@@ -312,7 +319,7 @@ async def get_observed_run(run_id: str, request: Request, actor: ObservabilityRe
             usage: dict[str, Any] = usage_value if isinstance(usage_value, dict) else {}
             cost_value = item.get("cost")
             cost: dict[str, Any] = cost_value if isinstance(cost_value, dict) else {}
-            model = item.get("sentModel") or item.get("responseModel") or item.get("requestedModel")
+            model = _safe_identifier(item.get("sentModel"))
             attempt_status = item.get("status")
             attempt_id = item.get("attemptId")
             attempt_role = item.get("role")
@@ -344,10 +351,7 @@ async def get_observed_run(run_id: str, request: Request, actor: ObservabilityRe
                 error_code=_error_code(item.get("errorCode")),
                 started_at=item.get("startedAt") if isinstance(item.get("startedAt"), str) else None,
                 elapsed_ms=item.get("elapsedMs") if type(item.get("elapsedMs")) is int else None,
-                model_id=(
-                    model if isinstance(model, str) and _SAFE_ID.fullmatch(model)
-                    and not _SECRET_ID.search(model) else None
-                ),
+                model_id=model if model is not None and model in catalog_ids else None,
                 input_tokens=usage.get("inputTokens") if type(usage.get("inputTokens")) is int else None,
                 output_tokens=usage.get("outputTokens") if type(usage.get("outputTokens")) is int else None,
                 cache_read_tokens=(
@@ -387,72 +391,47 @@ async def get_observability_metrics(
     days: Annotated[int, Query(ge=1, le=90)] = 30,
 ) -> MetricsResponse:
     now = datetime.now(UTC)
-    first_day = (now - timedelta(days=days - 1)).date().isoformat()
-    live_cutoff = now - timedelta(days=_detail_days(request))
+    retention = int(request.app.state.settings.observation_aggregate_retention_days)
+    first_date = now.date() - timedelta(days=min(days, retention) - 1)
+    since = datetime.combine(first_date, time.min, tzinfo=UTC)
     async with db_from(request).sessions() as session:
-        daily_rows = list((await session.scalars(
-            select(AgentObservationDaily).where(AgentObservationDaily.day >= first_day)
-            .order_by(AgentObservationDaily.day, AgentObservationDaily.stage, AgentObservationDaily.status)
-        )).all())
-        live_day = observation_day_expression(session.get_bind().dialect.name)
-        duration = AgentObservationSpan.duration_ms
-        bucket_exprs = _bucket_expressions(duration)
-        live_rows = (await session.execute(
-            select(
-                live_day.label("day"), AgentObservationSpan.stage, AgentObservationSpan.status,
-                func.coalesce(AgentObservationSpan.error_code, "").label("error_code"),
-                func.count().label("observation_count"),
-                func.coalesce(func.sum(duration), 0).label("duration_total_ms"),
-                *(expr.label(name) for name, expr in bucket_exprs.items()),
-            ).where(
-                AgentObservationSpan.created_at >= live_cutoff,
-                live_day >= first_day,
-            ).group_by(
-                live_day,
-                AgentObservationSpan.stage,
-                AgentObservationSpan.status,
-                AgentObservationSpan.error_code,
-            )
-        )).all()
+        dialect = session.get_bind().dialect.name
+        day = observation_day_expression(dialect)
+        live_day = func.to_char(day, "YYYY-MM-DD") if dialect == "postgresql" else day
+        buckets = _bucket_expressions(AgentObservationSpan.duration_ms)
+        rollups = select(
+            AgentObservationDaily.day,
+            AgentObservationDaily.stage,
+            AgentObservationDaily.status,
+            AgentObservationDaily.error_code,
+            AgentObservationDaily.count.label("observation_count"),
+            AgentObservationDaily.duration_total_ms,
+            *(AgentObservationDaily.latency_buckets_json[name].as_integer().label(name) for name in buckets),
+        ).where(AgentObservationDaily.day >= first_date.isoformat())
+        live = select(
+            live_day.label("day"), AgentObservationSpan.stage, AgentObservationSpan.status,
+            func.coalesce(AgentObservationSpan.error_code, "").label("error_code"),
+            func.count().label("observation_count"),
+            func.coalesce(func.sum(AgentObservationSpan.duration_ms), 0).label("duration_total_ms"),
+            *(expr.label(name) for name, expr in buckets.items()),
+        ).where(AgentObservationSpan.started_at >= since).group_by(
+            live_day,
+            AgentObservationSpan.stage,
+            AgentObservationSpan.status,
+            AgentObservationSpan.error_code,
+        )
+        # Read live and rolled-up totals in one snapshot of the retention transaction.
+        rows = (await session.execute(union_all(rollups, live))).mappings().all()
         _audit(session, actor, "metrics")
         await session.commit()
     grouped: dict[tuple[str, str, str, str], dict[str, Any]] = {}
-
-    def add_metric(
-        day: str,
-        stage: str,
-        status: str,
-        code: str,
-        count: int,
-        duration_ms: int,
-        buckets: dict[str, int],
-    ) -> None:
-        key = (day, stage, status, code)
+    for row in rows:
+        key = (row["day"], row["stage"], row["status"], row["error_code"] or "")
         value = grouped.setdefault(key, {"count": 0, "duration": 0, "buckets": {}})
-        value["count"] += count
-        value["duration"] += duration_ms
-        for bucket, amount in buckets.items():
-            value["buckets"][bucket] = value["buckets"].get(bucket, 0) + amount
-
-    for row in daily_rows:
-        add_metric(
-            row.day, row.stage, row.status, row.error_code or "", int(row.count), int(row.duration_total_ms),
-            {
-                key: int(value)
-                for key, value in (row.latency_buckets_json or {}).items()
-            },
-        )
-    for live_row in live_rows:
-        day = live_row.day.isoformat() if hasattr(live_row.day, "isoformat") else str(live_row.day)
-        add_metric(
-            day,
-            live_row.stage,
-            live_row.status,
-            live_row.error_code or "",
-            int(live_row.observation_count or 0),
-            int(live_row.duration_total_ms or 0),
-            {key: int(getattr(live_row, key) or 0) for key in bucket_exprs},
-        )
+        value["count"] += int(row["observation_count"] or 0)
+        value["duration"] += int(row["duration_total_ms"] or 0)
+        for name in buckets:
+            value["buckets"][name] = value["buckets"].get(name, 0) + int(row[name] or 0)
     metrics = [
         DailyMetric(
             day=day,

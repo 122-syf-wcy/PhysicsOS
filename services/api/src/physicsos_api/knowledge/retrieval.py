@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 _ChunkVersion = tuple[str, int, int, str]
 _SIMPLE: ColumnClause[str] = literal_column("'simple'")
 RetrievalMode = Literal["hybrid", "lexical", "vector"]
-ObservationSink = Callable[[Sequence[Mapping[str, Any]]], Awaitable[None]]
+ObservationSink = Callable[[Sequence[Mapping[str, Any]]], None]
 
 
 def _observation_start() -> tuple[datetime, float]:
@@ -243,7 +243,7 @@ class KnowledgeRetriever:
                 invocation_id=invocation_id, error_code="RUN_CANCELLED",
                 attributes={"retrievalMode": mode},
             )
-            await self._flush_observations(observation_sink, observations)
+            self._flush_observations(observation_sink, observations)
             raise
         except Exception as error:
             failed_stage = "retrieval_complete"
@@ -252,7 +252,7 @@ class KnowledgeRetriever:
                 invocation_id=invocation_id, error_code=safe_error_code(error),
                 attributes={"retrievalMode": mode},
             )
-            await self._flush_observations(observation_sink, observations)
+            self._flush_observations(observation_sink, observations)
             raise
 
         stage_channels = {
@@ -315,19 +315,17 @@ class KnowledgeRetriever:
             invocation_id=invocation_id,
             attributes=complete_attributes,
         )
-        await self._flush_observations(observation_sink, observations)
+        self._flush_observations(observation_sink, observations)
         return hits
 
     @staticmethod
-    async def _flush_observations(
+    def _flush_observations(
         sink: ObservationSink | None, observations: Sequence[Mapping[str, Any]]
     ) -> None:
         if sink is None or not observations:
             return
         try:
-            await sink(observations)
-        except asyncio.CancelledError:
-            raise
+            sink(observations)
         except Exception as error:
             logger.warning("Knowledge retrieval observation skipped (%s)", type(error).__name__)
 

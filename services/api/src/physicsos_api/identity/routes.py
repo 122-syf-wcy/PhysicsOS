@@ -1228,7 +1228,10 @@ async def admin_list_audit(
     _require_admin(actor)
     stmt = select(AuthAdminAudit).order_by(AuthAdminAudit.created_at.desc())
     if actor.role != "SUPER_ADMIN":
-        stmt = stmt.where(AuthAdminAudit.school_id == actor.school_id)
+        stmt = stmt.where(
+            AuthAdminAudit.school_id == actor.school_id,
+            AuthAdminAudit.action != "observability.read",
+        )
     elif schoolId:
         stmt = stmt.where(AuthAdminAudit.school_id == schoolId)
     async with db_from(request).sessions() as session:

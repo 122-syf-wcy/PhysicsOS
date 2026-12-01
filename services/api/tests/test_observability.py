@@ -7,12 +7,17 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
-from sqlalchemy import func, select
+from pydantic import SecretStr, ValidationError
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from physicsos_api.agent_os.models import AgentObservationDaily, AgentObservationSpan
-from physicsos_api.agent_os.observability import aggregate_expired_observations, safe_attributes
+from physicsos_api.agent_os.observability import (
+    ObservationWriter,
+    aggregate_expired_observations,
+    observed_stage,
+    safe_attributes,
+)
 from physicsos_api.app import create_app
 from physicsos_api.core.config import Settings
 from physicsos_api.core.db import Base, Database
@@ -53,6 +58,7 @@ def observation_app(tmp_path: Path):
     settings = Settings(
         environment="test",
         database_url=SecretStr(dsn),
+        model_name="physics-model-x",
         blob_storage_dir=tmp_path / "blobs",
         trusted_hosts=("testserver", "localhost"),
     )
@@ -198,6 +204,7 @@ async def test_admin_observability_is_cookie_superadmin_only_and_payload_free(ob
     assert response.headers["cache-control"] == "private, no-store"
     assert response.json()["total"] == 1
     assert response.json()["items"][0]["runId"] == "obs-run-001"
+    assert response.json()["items"][0]["modelId"] == "physics-model-x"
     assert response.json()["items"][0]["queueWaitMs"] == 120
     assert "PRIVATE QUERY MUST NOT APPEAR" not in response.text
     assert "sessionId" not in response.text and "accountId" not in response.text
@@ -225,6 +232,27 @@ async def test_admin_observability_is_cookie_superadmin_only_and_payload_free(ob
     async with database.sessions() as session:
         audit_count = await session.scalar(select(func.count()).select_from(AuthAdminAudit))
     assert audit_count == 4
+    audits = client.get("/physicsos/admin/audit").json()["events"]
+    assert any(row["action"] == "observability.read" for row in audits)
+    auth.actor = _actor("SCHOOL_ADMIN")
+    assert client.get("/physicsos/admin/audit").json()["events"] == []
+
+
+@pytest.mark.asyncio
+async def test_only_configured_model_ids_are_projected(observation_app: Any) -> None:
+    client, database, _auth = observation_app
+    run_id = await _seed_run(database)
+    async with database.sessions.begin() as session:
+        await session.execute(update(AgentRun).where(AgentRun.id == run_id).values(
+            state_json={"model_id": "synthetic-unlisted-id"},
+        ))
+    response = client.get("/physicsos/admin/observability/runs")
+    assert response.status_code == 200
+    assert response.json()["items"][0]["modelId"] is None
+    assert "synthetic-unlisted-id" not in response.text
+    filtered = client.get("/physicsos/admin/observability/runs", params={"modelId": "synthetic-unlisted-id"})
+    assert filtered.status_code == 400
+    assert "synthetic-unlisted-id" not in filtered.text
 
 
 @pytest.mark.asyncio
@@ -271,6 +299,58 @@ async def test_observation_retention_rolls_up_then_expires_details(observation_a
     assert daily is not None and daily.count == 1
 
 
+async def test_retention_does_not_roll_up_already_expired_day(observation_app: Any) -> None:
+    _client, database, _auth = observation_app
+    now = datetime.now(UTC)
+    await _seed_run(database, created_at=now - timedelta(days=91))
+    await aggregate_expired_observations(database, now=now)
+    async with database.sessions() as session:
+        assert await session.scalar(select(func.count()).select_from(AgentObservationSpan)) == 0
+        assert await session.scalar(select(func.count()).select_from(AgentObservationDaily)) == 0
+
+
+@pytest.mark.parametrize("overrides", [
+    {"observation_detail_retention_days": 15},
+    {"observation_aggregate_retention_days": 91},
+])
+def test_retention_setting_cannot_exceed_privacy_limit(overrides: dict[str, int]) -> None:
+    with pytest.raises(ValidationError):
+        Settings(environment="test", **overrides)
+
+
+async def test_observed_stage_never_waits_for_writes(
+    observation_app: Any, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _client, database, _auth = observation_app
+    run_id = await _seed_run(database)
+    queued = asyncio.Event()
+    release = asyncio.Event()
+    writer = ObservationWriter(database)
+    captured: list[dict[str, Any]] = []
+
+    async def slow_writer() -> None:
+        captured.extend(await writer._queue.get())
+        queued.set()
+        try:
+            await release.wait()
+        finally:
+            writer._queue.task_done()
+
+    monkeypatch.setattr(writer, "_run", slow_writer)
+    writer.start()
+    try:
+        async with observed_stage(database, run_id, 2, "compute_verification", attributes={
+            "runtime": "pi_v5", "query": "private fixture",
+        }):
+            pass
+        await asyncio.wait_for(queued.wait(), timeout=1)
+        assert captured[0]["stage"] == "compute_verification"
+        assert captured[0]["attributes_json"] == {"runtime": "pi_v5"}
+    finally:
+        release.set()
+        await writer.close()
+
+
 def test_observation_attribute_projection_drops_content_and_bounds_rankings() -> None:
     safe = safe_attributes({
         "retrievalMode": "hybrid",
@@ -313,14 +393,10 @@ async def test_retriever_emits_content_free_invocation_diagnostics() -> None:
         NoDocumentsSession(),
         _actor("TEACHER"),
         "PRIVATE SEARCH TEXT",
-        observation_sink=lambda values: _collect(spans, values),
+        observation_sink=lambda values: spans.extend(dict(item) for item in values),
     )
     assert [item["stage"] for item in spans] == ["retrieval_fusion", "retrieval_complete"]
     assert spans[0]["attributes"]["outcomeReason"] == "no_published_documents"
     assert spans[-1]["attributes"]["resultCount"] == 0
     assert "PRIVATE SEARCH TEXT" not in str(spans)
     assert all("query" not in item["attributes"] for item in spans)
-
-
-async def _collect(target: list[dict[str, Any]], values: Any) -> None:
-    target.extend(dict(item) for item in values)
