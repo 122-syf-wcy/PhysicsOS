@@ -3,6 +3,7 @@ from __future__ import annotations
 import stat
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -52,8 +53,11 @@ class Settings(BaseSettings):
     rerank_api_key: SecretStr | None = None
     rerank_api_key_file: Path | None = None
     rerank_model: str | None = None
+    web_search_provider: Literal["searxng", "tavily"] = "searxng"
     searxng_url: str | None = None
     searxng_timeout_seconds: float = Field(default=8.0, gt=0, le=30)
+    tavily_api_key_file: Path | None = None
+    tavily_timeout_seconds: float = Field(default=8.0, gt=0, le=30)
     blob_storage_dir: Path = Path("/var/lib/physicsos/blobs")
     legacy_sessions_dir: Path | None = None
     compaction_trigger_messages: int = Field(default=24, ge=6, le=200)
@@ -75,6 +79,7 @@ class Settings(BaseSettings):
     pi_tutor_enabled: bool = False
     pi_tutor_memory_enabled: bool = False
     pi_tutor_research_enabled: bool = False
+    pi_tutor_public_search_enabled: bool = False
     pi_tutor_problem_enabled: bool = False
     pi_tutor_work_enabled: bool = False
     pi_agent_url: str | None = None
@@ -179,6 +184,9 @@ class Settings(BaseSettings):
 
     def resolved_rerank_api_key(self) -> str | None:
         return self.resolve_secret(self.rerank_api_key, self.rerank_api_key_file, "RERANK_API_KEY")
+
+    def resolved_tavily_api_key(self) -> str | None:
+        return self.resolve_secret(None, self.tavily_api_key_file, "TAVILY_API_KEY")
 
     def resolved_smtp_user(self) -> str | None:
         return self.resolve_secret(self.smtp_user, self.smtp_user_file, "SMTP_USER")

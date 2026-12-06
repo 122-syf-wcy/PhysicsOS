@@ -38,6 +38,29 @@ const formatTime = (value: string | null | undefined): string => {
   return Number.isNaN(date.valueOf()) ? '—' : date.toLocaleString('zh-CN', { hour12: false })
 }
 
+const graphLabel = (graphName: string): string => {
+  if (graphName.includes('visualization')) return '可视化生成 Agent'
+  if (graphName.includes('pi')) return 'Pi 教学 Agent'
+  if (graphName.includes('tutor')) return '教学辅导 Agent'
+  if (graphName.includes('retrieval')) return '知识检索'
+  return graphName
+}
+
+const shortId = (value: string): string =>
+  value.length <= 18 ? value : `${value.slice(0, 8)}…${value.slice(-6)}`
+
+const integerText = new Intl.NumberFormat('zh-CN')
+const compactTokenCount = (value: number): string => {
+  if (value < 1_000) return integerText.format(value)
+  const compact = value / 1_000
+  return `${compact >= 100 ? Math.round(compact) : compact.toFixed(1).replace(/\\.0$/, '')}k`
+}
+
+const sumNumbers = (values: readonly (number | null | undefined)[]): number | null => {
+  const present = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  return present.length ? present.reduce((total, value) => total + value, 0) : null
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : '请求失败，请重试。'
 }
@@ -70,8 +93,7 @@ function AgentRuns({ api }: { readonly api: ObservabilityApi }) {
   const [detailError, setDetailError] = useState('')
   const [refresh, setRefresh] = useState(0)
 
-  const submit = (event: FormEvent): void => {
-    event.preventDefault()
+  const applyQuery = (nextRangeDays = rangeDays) => {
     setPage(1)
     setSelectedId('')
     setDetail(undefined)
@@ -79,8 +101,22 @@ function AgentRuns({ api }: { readonly api: ObservabilityApi }) {
       ...(runIdInput.trim() ? { runId: runIdInput.trim() } : {}),
       ...(modelIdInput.trim() ? { modelId: modelIdInput.trim() } : {}),
       ...(statusInput ? { status: statusInput } : {}),
-      rangeDays,
+      rangeDays: nextRangeDays,
     })
+  }
+  const submit = (event: FormEvent): void => {
+    event.preventDefault()
+    applyQuery()
+  }
+  const reset = (): void => {
+    setRunIdInput('')
+    setModelIdInput('')
+    setStatusInput('')
+    setRangeDays(14)
+    setPage(1)
+    setSelectedId('')
+    setDetail(undefined)
+    setQuery({ rangeDays: 14 })
   }
 
   useEffect(() => {
@@ -119,48 +155,80 @@ function AgentRuns({ api }: { readonly api: ObservabilityApi }) {
     return () => { current = false }
   }, [api, selectedId, refresh])
 
+  const visibleStats = useMemo(() => {
+    const active = runs.filter(run => ['queued', 'running', 'waiting'].includes(run.status)).length
+    const failed = runs.filter(run => ['failed', 'interrupted'].includes(run.status)).length
+    const durations = runs.map(run => run.totalDurationMs).filter(value => Number.isFinite(value))
+    const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length) : null
+    return { active, failed, average }
+  }, [runs])
   const maxPage = Math.max(1, Math.ceil(total / 25))
+
   return <div className={css.layout}>
-    <AdminCard>
-      <AdminCardHead>
-        <div><AdminCardTitle>Agent 运行记录</AdminCardTitle>
-          <AdminCardMeta>结构化执行遥测 · 原始对话、提示词和模型思维不展示 · 详情保留 {retention} 天</AdminCardMeta></div>
+    <AdminCard className={css.browserCard}>
+      <AdminCardHead className={css.pageHead}>
+        <div>
+          <span className={css.eyebrow}>运行观测</span>
+          <AdminCardTitle>Agent 运行记录</AdminCardTitle>
+          <AdminCardMeta>只看结构化执行遥测；原始对话、提示词和模型思维不会展示。详情保留 {retention} 天。</AdminCardMeta>
+        </div>
         <button type="button" className={css.refresh} onClick={() => setRefresh(value => value + 1)}>刷新</button>
       </AdminCardHead>
-      <form className={css.filters} onSubmit={submit}>
-        <label>时间范围<select value={rangeDays} onChange={event => setRangeDays(Number(event.currentTarget.value))}>
+
+      <AdminStats className={css.overviewStats} items={[
+        { key: 'total', label: '条筛选运行', value: integerText.format(total) },
+        { key: 'active', label: '本页进行中', value: visibleStats.active },
+        { key: 'failed', label: '本页失败/中断', value: visibleStats.failed, warn: visibleStats.failed > 0 },
+        { key: 'average', label: '本页平均耗时', value: formatDuration(visibleStats.average) },
+      ]} />
+
+      <form className={css.filters} onSubmit={submit} aria-label="运行筛选">
+        <label><span>时间范围</span><select value={rangeDays} onChange={event => setRangeDays(Number(event.currentTarget.value))}>
           <option value={1}>最近 24 小时</option><option value={7}>最近 7 天</option><option value={14}>最近 14 天</option>
         </select></label>
-        <label>状态<select value={statusInput} onChange={event => setStatusInput(event.currentTarget.value)}>
+        <label><span>状态</span><select value={statusInput} onChange={event => setStatusInput(event.currentTarget.value)}>
           <option value="">全部状态</option><option value="completed">完成</option><option value="failed">失败</option>
           <option value="running">运行中</option><option value="queued">排队中</option><option value="cancelled">已取消</option>
           <option value="interrupted">中断</option>
         </select></label>
-        <label>模型 ID<input value={modelIdInput} onChange={event => setModelIdInput(event.currentTarget.value)} maxLength={200} /></label>
-        <label>Run ID<input value={runIdInput} onChange={event => setRunIdInput(event.currentTarget.value)} maxLength={200} /></label>
-        <button type="submit" className={css.primaryButton}>查询</button>
+        <label><span>模型 ID</span><input value={modelIdInput} placeholder="例如模型别名" onChange={event => setModelIdInput(event.currentTarget.value)} maxLength={200} /></label>
+        <label><span>Run ID</span><input value={runIdInput} placeholder="输入完整或部分 ID" onChange={event => setRunIdInput(event.currentTarget.value)} maxLength={200} /></label>
+        <div className={css.filterActions}>
+          <button type="submit" className={css.primaryButton}>查询</button>
+          <button type="button" className={css.refresh} onClick={reset}>重置</button>
+        </div>
       </form>
       {error && <p className={css.error} role="alert">{error}</p>}
+
       <div className={css.runSplit}>
-        <section className={css.runList} aria-label="Agent 运行列表" aria-busy={loading}>
-          {runs.map(run => <button type="button" key={run.runId} className={`${css.runItem} ${selectedId === run.runId ? css.runSelected : ''}`}
-            onClick={() => setSelectedId(run.runId)} aria-pressed={selectedId === run.runId}>
-            <span className={css.runItemTop}><strong>{run.runId}</strong><Status value={run.status} /></span>
-            <span className={css.runMeta}>{run.graphName} · {formatDuration(run.totalDurationMs)} · {formatTime(run.createdAt)}</span>
-            <span className={css.runMeta}>遥测：{statusLabel(run.telemetryStatus)}{run.errorCode ? ` · ${run.errorCode}` : ''}</span>
-          </button>)}
+        <section className={css.runListPanel} aria-label="Agent 运行列表" aria-busy={loading}>
+          <div className={css.panelTitle}><strong>运行列表</strong><span>{loading ? '更新中' : `本页 ${runs.length} 条`}</span></div>
+          <div className={css.runList}>
+            {runs.map(run => <button type="button" key={run.runId} className={`${css.runItem} ${selectedId === run.runId ? css.runSelected : ''}`}
+              onClick={() => setSelectedId(run.runId)} aria-pressed={selectedId === run.runId}
+              aria-label={`查看运行 ${run.runId}，状态${statusLabel(run.status)}`}>
+              <span className={css.runItemTop}><Status value={run.status} /><time>{formatTime(run.createdAt)}</time></span>
+              <strong className={css.runTitle}>{graphLabel(run.graphName)}</strong>
+              <span className={css.runIdLine} title={run.runId}>ID {shortId(run.runId)}</span>
+              <span className={css.runFooter}>
+                <span>{formatDuration(run.totalDurationMs)}</span>
+                <span>遥测 {statusLabel(run.telemetryStatus)}</span>
+              </span>
+              {run.errorCode && <span className={css.inlineError}>{run.errorCode}</span>}
+            </button>)}
+          </div>
           {!loading && runs.length === 0 && <AdminEmpty>{error ? '记录暂不可用。' : '此时间范围内没有运行记录。'}</AdminEmpty>}
           {loading && <p className={css.muted}>正在加载运行记录…</p>}
           <div className={css.pagination}>
             <button type="button" disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>上一页</button>
-            <span>{page} / {maxPage} · 共 {total}</span>
+            <span>{page} / {maxPage} · 共 {integerText.format(total)}</span>
             <button type="button" disabled={page >= maxPage || loading} onClick={() => setPage(value => value + 1)}>下一页</button>
           </div>
         </section>
         <section className={css.runDetail} aria-label="运行详情" aria-live="polite" aria-busy={detailLoading}>
           {detailLoading && <p className={css.muted}>正在读取阶段时间线…</p>}
           {detailError && <p className={css.error} role="alert">{detailError}</p>}
-          {!detailLoading && !detailError && !detail && <AdminEmpty>选择一条运行记录查看执行路径。</AdminEmpty>}
+          {!detailLoading && !detailError && !detail && <AdminEmpty>选择左侧运行记录查看执行路径。</AdminEmpty>}
           {detail && <RunDetailView detail={detail} />}
         </section>
       </div>
@@ -179,44 +247,54 @@ function RunDetailView({ detail }: { readonly detail: ObservabilityRunDetail }) 
     ...detail.spans.map(span => ({ kind: 'span' as const, at: span.startedAt, span })),
     ...detail.modelAttempts.filter(item => item.startedAt).map(attempt => ({ kind: 'model' as const, at: attempt.startedAt!, attempt })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)), [detail])
+  const inputTokens = sumNumbers(detail.modelAttempts.map(item => item.inputTokens))
+  const outputTokens = sumNumbers(detail.modelAttempts.map(item => item.outputTokens))
+  const failedStages = detail.spans.filter(span => ['failed', 'interrupted'].includes(span.status)).length
+    + detail.modelAttempts.filter(item => ['failed', 'unknown', 'rejected'].includes(item.status)).length
   return <>
     <div className={css.detailHeader}>
-      <div><strong>{detail.runId}</strong><p>{detail.graphName} · 开始于 {formatTime(detail.createdAt)}</p></div>
+      <div className={css.detailTitleBlock}>
+        <span className={css.eyebrow}>运行详情</span>
+        <h3>{graphLabel(detail.graphName)}</h3>
+        <p><code title="完整 Run ID">{detail.runId}</code></p>
+      </div>
       <Status value={detail.status} />
     </div>
-    <AdminStats items={[
+    <AdminStats className={css.detailStats} items={[
       { key: 'duration', label: '总耗时', value: formatDuration(detail.totalDurationMs) },
       { key: 'stages', label: '采集阶段', value: detail.spans.length },
       { key: 'models', label: '模型调用', value: detail.modelAttempts.length },
-      { key: 'telemetry', label: '遥测完整度', value: statusLabel(detail.telemetryStatus) },
+      { key: 'tokens', label: 'Token 入/出', value: inputTokens === null && outputTokens === null
+        ? '—' : `${compactTokenCount(inputTokens ?? 0)}/${compactTokenCount(outputTokens ?? 0)}` },
+      { key: 'telemetry', label: '遥测完整度', value: statusLabel(detail.telemetryStatus), warn: detail.telemetryStatus !== 'available' },
     ]} />
     {detail.errorCode && <p className={css.errorCode}>失败码：{detail.errorCode}</p>}
     {detail.telemetryStatus !== 'available' && <p className={css.notice}>阶段数据不完整；未采集不代表成功，也不会用推测值补齐。</p>}
-    <h3 className={css.sectionHeading}>本次实际执行路径</h3>
+    <div className={css.sectionHeader}>
+      <div><h3 className={css.sectionHeading}>执行路径</h3>
+        <p>按开始时间排序，区分平台阶段与模型调用；失败项会用错误码标出。</p></div>
+      <span className={failedStages ? css.inlineError : css.successText}>{failedStages ? `${failedStages} 个异常节点` : '未见异常节点'}</span>
+    </div>
     {combined.length === 0 ? <AdminEmpty>没有可展示的阶段或模型调用记录。</AdminEmpty> : <ol className={css.timeline}>
       {combined.map((item, index) => item.kind === 'span'
         ? <li key={`s-${item.span.stage}-${item.span.attempt}-${index}`} className={css.timelineItem}>
-          <span className={css.timelineMark} aria-hidden="true" />
-          <div className={css.timelineBody}>
+          <div className={css.timelineRail}><span>阶段</span><time>{formatTime(item.span.startedAt)}</time></div>
+          <div className={css.timelineCard}>
             <div className={css.timelineTitle}><strong>{stageLabel(item.span.stage)}</strong><Status value={item.span.status} /></div>
-            <p>{formatTime(item.span.startedAt)} · {formatDuration(item.span.durationMs)}
-              {item.span.stage === 'agent_execution' ? ` · 租约执行 ${item.span.attempt}`
-                : item.span.stage === 'tool_call' ? ` · 工作流步骤 ${item.span.attempt + 1}`
-                  : item.span.attempt > 0 ? ` · 尝试 ${item.span.attempt}` : ''}</p>
+            <div className={css.timelineMeta}><span>耗时 {formatDuration(item.span.durationMs)}</span><span>尝试 {item.span.attempt}</span></div>
             <SpanAttributes span={item.span} />
-            {item.span.errorCode && <code>{item.span.errorCode}</code>}
+            {item.span.errorCode && <code className={css.timelineError}>{item.span.errorCode}</code>}
           </div>
         </li>
         : <li key={`m-${item.attempt.attemptId}`} className={css.timelineItem}>
-          <span className={css.timelineMark} aria-hidden="true" />
-          <div className={css.timelineBody}>
+          <div className={css.timelineRail}><span>模型</span><time>{formatTime(item.attempt.startedAt)}</time></div>
+          <div className={css.timelineCard}>
             <div className={css.timelineTitle}><strong>模型调用 · {item.attempt.role || 'Agent'}</strong><Status value={item.attempt.status} /></div>
-            <p>{formatTime(item.attempt.startedAt)} · {formatDuration(item.attempt.elapsedMs)} · {item.attempt.modelId || '模型未识别'}
-              {item.attempt.provider ? ` · ${item.attempt.provider}` : ''}
-              {item.attempt.routeId ? ` · 路由 ${item.attempt.routeId}` : ''}</p>
-            <p className={css.muted}>Token：输入 {item.attempt.inputTokens ?? '—'} / 输出 {item.attempt.outputTokens ?? '—'}
-              {item.attempt.costAmount ? ` · ${item.attempt.costAmount} ${item.attempt.costCurrency ?? ''}` : ''}</p>
-            {item.attempt.errorCode && <code>{item.attempt.errorCode}</code>}
+            <div className={css.timelineMeta}><span>{formatDuration(item.attempt.elapsedMs)}</span><span>{item.attempt.modelId || '模型未识别'}</span></div>
+            <p className={css.attributeLine}>{item.attempt.provider ? `提供方：${item.attempt.provider} · ` : ''}{item.attempt.routeId ? `路由：${item.attempt.routeId} · ` : ''}
+              Token：输入 {item.attempt.inputTokens ?? '—'} / 输出 {item.attempt.outputTokens ?? '—'}
+              {item.attempt.costAmount ? ` · 成本 ${item.attempt.costAmount} ${item.attempt.costCurrency ?? ''}` : ''}</p>
+            {item.attempt.errorCode && <code className={css.timelineError}>{item.attempt.errorCode}</code>}
           </div>
         </li>)}
     </ol>}

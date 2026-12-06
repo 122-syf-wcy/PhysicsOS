@@ -6,7 +6,7 @@ import hashlib
 import hmac
 import json
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
@@ -97,6 +97,15 @@ class TeachingPolicy(StrictModel):
     public_search: bool
     physics: bool
     work: bool
+
+
+def is_public_search_run(graph: str, state: Mapping[str, Any]) -> bool:
+    policy = state.get(PI_TEACHING_POLICY)
+    return (
+        graph == PI_GRAPH_V4 and isinstance(policy, dict)
+        and policy.get("publicSearch") is True
+        and all(policy.get(key) is False for key in ("lookup", "physics", "work"))
+    )
 
 
 class DraftClaim(StrictModel):

@@ -2,10 +2,12 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useM
 import {
   IconCheckOutlineRegular,
   IconChevronLeftOutlineRegular,
+  IconChecklistOutlineRegular,
   IconCloseOutlineMedium,
   IconCopyOutlineRegular,
   IconRefreshOutlineRegular,
   MarkdownText,
+  StateDot,
   writeClipboard,
 } from '@physicsos/ui-kit'
 import { AvatarImage } from '@product/AvatarPicker.tsx'
@@ -101,23 +103,58 @@ function CopyResultButton({ text, label = '复制' }: { text: string; label?: st
   )
 }
 
-function AgentPlanBlock({ steps }: { steps: readonly DeltaPlanStep[] }) {
+const planStepLabels: Record<DeltaPlanStep['status'], string> = {
+  done: '已完成', in_progress: '进行中', pending: '待执行', failed: '失败',
+}
+
+const planPixels = Array.from({ length: 49 }, (_, i) => {
+  const dx = i % 7 - 3, dy = Math.floor(i / 7) - 3
+  const radius = Math.hypot(dx, dy)
+  const orbit = radius >= 2.2 && radius <= 3.25
+  const phase = (Math.atan2(dy, dx) / (2 * Math.PI) + 1) % 1
+  return { x: 11 + dx * 3, y: 11 + dy * 3, orbit, phase }
+})
+
+function PlanActivityGlyph() {
+  return (
+    <svg className={css.agentPlanMatrix} viewBox="0 0 22 22" width={20} height={20} aria-hidden="true">
+      {planPixels.map(({ x, y, orbit, phase }) => (
+        <circle key={`${x}:${y}`} cx={x} cy={y} r={1.05}
+          fill={orbit && phase < 0.22 ? '#c4f8e8' : orbit ? '#58917e' : '#34584f'}
+          data-plan-orbit={orbit ? '' : undefined}
+          style={orbit ? { animationDelay: `${phase * -1800}ms` } : undefined} />
+      ))}
+    </svg>
+  )
+}
+
+function AgentPlanBlock({ steps, live = false }: { steps: readonly DeltaPlanStep[]; live?: boolean }) {
   if (!steps.length) return null
   const doneCount = steps.filter(s => s.status === 'done').length
   return (
-    <div className={css.agentPlanCard} data-agent-plan>
+    <div className={css.agentPlanCard} data-agent-plan data-live={live ? '' : undefined}>
       <div className={css.agentPlanHead}>
-        <span>执行规划 Plan</span>
-        <span>{doneCount}/{steps.length}</span>
+        <span>执行规划</span>
+        <span className={css.agentPlanCount} aria-label={`已完成 ${doneCount} 项，共 ${steps.length} 项`}>
+          {doneCount}/{steps.length}
+        </span>
       </div>
-      <div className={css.agentPlanList}>
+      <ol className={css.agentPlanList} role="list" aria-label="执行步骤">
         {steps.map(step => (
-          <div key={step.id} className={css.agentPlanItem}>
-            <span>{step.status === 'done' ? '✅' : step.status === 'in_progress' ? '⏳' : step.status === 'failed' ? '❌' : '○'}</span>
-            <span>{step.title}</span>
-          </div>
+          <li key={step.id} className={css.agentPlanItem} data-step-status={step.status}>
+            <span className={css.agentPlanStatus}>
+              {step.status === 'in_progress' ? <PlanActivityGlyph /> : (
+                <span className={css.agentPlanMarker} aria-hidden="true">
+                  {step.status === 'failed' ? <IconCloseOutlineMedium size={14} />
+                    : <StateDot state={step.status === 'done' ? 'done' : 'idle'} size={13} appearance="step" />}
+                </span>
+              )}
+              {planStepLabels[step.status]}
+            </span>
+            <span className={css.agentPlanTitle}>{step.title}</span>
+          </li>
         ))}
-      </div>
+      </ol>
     </div>
   )
 }
@@ -152,7 +189,11 @@ function AgentArtifactsBlock({
       {artifacts.map(art => (
         <div key={art.id} className={css.agentArtifactCard} data-agent-artifact={art.kind}>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <strong style={{ fontSize: 13.5 }}>{art.kind === 'lab_launch' ? '🧪 ' : '🧠 '}{art.title}</strong>
+            <strong className={css.agentArtifactTitle}>
+              {art.kind === 'lab_launch' ? <IconPhysicsLab size={15} aria-hidden="true" />
+                : <IconChecklistOutlineRegular size={15} aria-hidden="true" />}
+              <span>{art.title}</span>
+            </strong>
             {art.formula && <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2, fontFamily: 'ui-monospace, monospace' }}>{art.formula}</div>}
             {(art.reason || art.summary) && <div style={{ fontSize: 12, opacity: 0.78, marginTop: 3 }}>{art.reason ?? art.summary}</div>}
           </div>
@@ -1013,7 +1054,7 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
                     startedAt={view.session.live?.startedAt ?? view.checking?.at}
                     tools={view.session.live?.tools}
                   />
-                  {view.session.live?.plan?.length ? <AgentPlanBlock steps={view.session.live.plan} /> : null}
+                  {view.session.live?.plan?.length ? <AgentPlanBlock steps={view.session.live.plan} live /> : null}
                   {view.session.live?.subagents?.length ? <AgentSubagentsBlock subagents={view.session.live.subagents} /> : null}
                   {view.session.live?.reasoning ? (
                     <details className={css.reasoningBlock} open={!view.session.live.content}>

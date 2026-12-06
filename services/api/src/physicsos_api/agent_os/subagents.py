@@ -44,6 +44,7 @@ async def run_specialist_subagent(
     model_id: str | None = None,
     custom_system_prompt: str | None = None,
     search_client: Any | None = None,
+    search_query: str | None = None,
     context_excerpt: str = "",
     meter: ModelMeter | None = None,
     step_key: str | None = None,
@@ -59,9 +60,9 @@ async def run_specialist_subagent(
     # concrete structured physics artifacts even before/alongside LLM synthesis.
     matched_labs = match_curated_experiments(task, limit=3) if role == "lab_architect" else []
     search_hits: list[dict[str, Any]] = []
-    if role == "research_analyst" and search_client is not None:
+    if role == "research_analyst" and search_client is not None and search_client.enabled:
         try:
-            raw_hits = await search_client.search(task, limit=5)
+            raw_hits = await search_client.search(task if search_query is None else search_query, limit=5)
             search_hits = [
                 {
                     "title": getattr(h, "title", ""),
@@ -71,7 +72,7 @@ async def run_specialist_subagent(
                 for h in raw_hits
             ]
         except Exception as exc:
-            logger.debug("research_analyst subagent search skipped: %s", exc)
+            logger.debug("research_analyst subagent search skipped (%s)", type(exc).__name__)
 
     # Invoke chat model when available for rich reasoning; degrade gracefully for offline/unit-test fakes.
     summary_text = ""

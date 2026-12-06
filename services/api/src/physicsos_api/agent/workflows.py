@@ -66,7 +66,7 @@ from physicsos_api.agent.model_metering import (
     select_candidates,
 )
 from physicsos_api.agent.models import ChatModels, NoEligibleChatRoute, candidate_metadata
-from physicsos_api.agent.search import SearxngSearchClient
+from physicsos_api.agent.search import SearxngSearchClient, public_query
 from physicsos_api.agent.turn_policy import (
     TurnPolicy,
     asks_for_input,
@@ -147,6 +147,7 @@ class AgentContext(TypedDict):
     database: Database
     search_client: NotRequired[SearxngSearchClient | None]
     search_enabled: NotRequired[bool]
+    public_search_query: NotRequired[str]
     has_knowledge_docs: NotRequired[bool]
     has_scene: NotRequired[bool]
     model_id: NotRequired[str | None]
@@ -207,6 +208,12 @@ def configure_tutor_context(
         )
     )
     notes = context.get("selected_context")
+    if context["settings"].web_search_provider == "tavily":
+        context["public_search_query"] = public_query(
+            tutor_input.question,
+            tutor_input.claim.state,
+            protected=tutor_input.protected or bool(tutor_input.ids or notes or context.get("project_id")),
+        )
     tutor_input.configure(context, models)
     if context["requires_vision"] and context.get("model_id") is None:
         async def prepare_selected(model_id: str, messages: list[BaseMessage]) -> list[BaseMessage]:
@@ -422,6 +429,11 @@ def tool_citations(messages: list[BaseMessage]) -> dict[str, Citation]:
     return found
 
 
+def _current_turn_messages(messages: list[BaseMessage]) -> list[BaseMessage]:
+    index = next((i for i in reversed(range(len(messages))) if isinstance(messages[i], HumanMessage)), -1)
+    return messages[index + 1 :]
+
+
 def tool_web_citations(messages: list[BaseMessage]) -> list[WebCitation]:
     found: dict[str, WebCitation] = {}
     for message in messages:
@@ -495,6 +507,18 @@ def _teacher_question(state: TutorState, context: AgentContext) -> str:
         ),
         "",
     )
+
+
+async def _authorized_tavily_query(context: AgentContext) -> str:
+    query = context.get("public_search_query", "")
+    if not query or not context.get("search_enabled"):
+        return ""
+    # The worker does not assemble the same project context as the in-process runner.
+    async with context["database"].sessions() as db:
+        session = await RunRepository(db).get_session_record(context["actor"], context["session_id"])
+        if session is None or session.status != "active" or session.archived or session.workspace_id is not None:
+            return ""
+    return query if await context["owner_guard"].is_owner_active(context["actor"]) else ""
 
 
 def _explicit_verification(question: str, context: AgentContext) -> bool:
@@ -775,7 +799,11 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
         client = context.get("search_client")
         if client is None or not client.enabled:
             raise LookupError("public search service is unavailable")
-        if not await context["owner_guard"].is_owner_active(context["actor"]):
+        if settings.web_search_provider == "tavily":
+            query = await _authorized_tavily_query(context)
+            if not query:
+                raise PermissionError("public search requires an authorized current-turn query")
+        elif not await context["owner_guard"].is_owner_active(context["actor"]):
             raise PermissionError("account is no longer authorized to search public resources")
         clamped = min(max(int(limit), 1), 8)
         status_cb = context.get("status_callback")
@@ -815,11 +843,17 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
         client = context.get("search_client")
         if client is None or not client.enabled:
             raise LookupError("public search service is unavailable")
-        if not await context["owner_guard"].is_owner_active(context["actor"]):
-            raise PermissionError("account is no longer authorized to read public pages")
         clean_url = url.strip()
+        turn = _current_turn_messages(runtime.state.get("messages", []))
+        if settings.web_search_provider == "tavily":
+            if not await _authorized_tavily_query(context) or not any(
+                hit.engine == "tavily" and hit.url == clean_url for hit in tool_web_citations(turn)
+            ):
+                raise PermissionError("only current-turn search results can be read")
+        elif not await context["owner_guard"].is_owner_active(context["actor"]):
+            raise PermissionError("account is no longer authorized to read public pages")
         # Avoid wasting a network round-trip if this URL was already fetched in the current run.
-        for prev in runtime.state.get("messages", []):
+        for prev in turn:
             if isinstance(prev, ToolMessage) and prev.name == "research_read_public_page":
                 raw = _text_of_content(prev.content)
                 if clean_url and clean_url in raw:
@@ -1250,6 +1284,12 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
                     "status": "running",
                 }
             )
+        search_client = context.get("search_client") if context.get("search_enabled") else None
+        search_query = None
+        if role == "research_analyst" and search_client is not None and settings.web_search_provider == "tavily":
+            search_query = await _authorized_tavily_query(context)
+            if not search_query:
+                search_client = None
         result = await run_specialist_subagent(
             role=role,
             task=task,
@@ -1263,7 +1303,8 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             reasoning_effort=context.get("reasoning_effort"),
             recheck=context.get("recheck_input"),
             custom_system_prompt=custom_prompt,
-            search_client=context.get("search_client") if context.get("search_enabled") else None,
+            search_client=search_client,
+            search_query=search_query,
             context_excerpt=context.get("selected_context") or "",
         )
         if sub_cb is not None:
@@ -1474,7 +1515,10 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
         if context.get("has_knowledge_docs", True):
             active.insert(0, knowledge_retrieve)
         search_client = context.get("search_client")
-        if context.get("search_enabled", False) and search_client is not None and search_client.enabled:
+        if (
+            context.get("search_enabled", False) and search_client is not None and search_client.enabled
+            and (settings.web_search_provider != "tavily" or context.get("public_search_query"))
+        ):
             active.append(research_search_public)
             active.append(research_read_public_page)
         if context.get("has_scene", True):

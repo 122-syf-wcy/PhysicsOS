@@ -70,20 +70,49 @@ it('validates the projected account state and the legacy settings response', asy
     .rejects.toMatchObject({ status: 503, code: 'BAN_UNAVAILABLE' })
 })
 
-it('renders literal historical evidence and unavailable controls without issuing their writes', async () => {
+it('renders literal evidence and operates settings, scan, retry and confirmed ban writes', async () => {
+  const writes: Array<{ path: string; payload: unknown }> = []
+  let settingsState: ModerationSettings = {
+    ...legacySettings,
+    capabilities: { automaticReview: true, retry: true, backfill: true, ban: true },
+  }
+  let current = record
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     const url = new URL(String(input), 'http://testserver')
-    if (init?.method === 'POST') throw new Error('Unexpected moderation write')
-    if (url.pathname === `${base}/settings`) return Response.json(settings)
-    if (url.pathname === `${base}/cases`) return page(url.searchParams.get('status') === 'banned'
-      ? [historicalBan] : [record, historicalBan])
-    if (url.pathname === `${base}/cases/${record.id}`) return Response.json(record)
-    return Response.json(historicalBan)
+    const path = url.pathname
+    if (init?.method === 'POST') {
+      const payload = JSON.parse(String(init.body || '{}'))
+      writes.push({ path, payload })
+      if (path === `${base}/settings`) {
+        settingsState = { ...settingsState, enabled: payload.enabled, version: settingsState.version + 1 }
+        return Response.json(settingsState)
+      }
+      if (path === `${base}/scan`) return Response.json({ scanned: 3, captured: 2 })
+      if (path === `${base}/cases/${record.id}/retry`) {
+        const { review: _review, error: _error, ...withoutReview } = current
+        current = { ...withoutReview, status: 'pending', version: current.version + 1 }
+        return Response.json(current)
+      }
+      if (path === `${base}/cases/${record.id}/decision`) {
+        current = { ...current, status: 'banned', accountStatus: 'disabled', version: current.version + 1,
+          decision: { decision: 'ban', reason: payload.reason, actorKey: 'school:root', decidedAt: at } }
+        return Response.json(current)
+      }
+      return Response.json({ error: { code: 'UNEXPECTED', message: 'Unexpected write' } }, { status: 500 })
+    }
+    if (path === `${base}/settings`) return Response.json(settingsState)
+    if (path === `${base}/cases`) {
+      const status = url.searchParams.get('status')
+      const rows = [current, historicalBan].filter(row => status === null || row.status === status)
+      return page(rows)
+    }
+    if (path === `${base}/cases/${record.id}`) return Response.json(current)
+    if (path === `${base}/cases/${historicalBan.id}`) return Response.json(historicalBan)
+    return Response.json({ error: { code: 'NOT_FOUND', message: 'Not found' } }, { status: 404 })
   })
   await mount(fetch)
-  expect(screen.getByText('不可用')).toBeTruthy()
-  expect(screen.getByText(/历史设置：原配置启用/)).toBeTruthy()
-  expect(screen.queryByText('已启用')).toBeNull()
+  expect(screen.getByText('已启用')).toBeTruthy()
+  expect(screen.getByText(/接收失败累计：2/)).toBeTruthy()
 
   await click(button(`查看 ${record.id}`))
   expect(detail().getByText('未找到原账号')).toBeTruthy()
@@ -91,23 +120,45 @@ it('renders literal historical evidence and unavailable controls without issuing
   expect(detail().getByText(record.context)).toBeTruthy()
   expect(document.querySelector('img, script')).toBeNull()
   await act(async () => {
-    fireEvent.change(detail().getByLabelText('人工审核理由'), { target: { value: 'Reviewed' } })
+    fireEvent.change(detail().getByLabelText('人工审核理由'), { target: { value: '  Manual rationale  ' } })
   })
   expect(button('驳回风险').disabled).toBe(false)
-  for (const action of ['自动审查设置', '补扫历史', '重试 AI 审查', '封禁账号']) {
-    expect(button(action).disabled).toBe(true)
-    await click(button(action))
-  }
-  expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+  expect(button('重试 AI 审查').disabled).toBe(false)
+  expect(button('封禁账号').disabled).toBe(false)
+
+  await click(button('暂停自动审查'))
+  expect(screen.getByText('已暂停')).toBeTruthy()
+  expect(writes.at(-1)).toEqual({ path: `${base}/settings`, payload: { version: 8, enabled: false } })
+
+  await click(button('补扫历史（最多 20 条）'))
+  expect(screen.getByText('本次扫描 3 条，新增记录 2 条。')).toBeTruthy()
+  expect(writes.at(-1)).toEqual({ path: `${base}/scan`, payload: {} })
+
+  await click(button('重试 AI 审查'))
+  expect(detail().getByText(/等待审查/)).toBeTruthy()
+  expect(detail().getByText('版本 8')).toBeTruthy()
+  expect(writes.at(-1)).toEqual({ path: `${base}/cases/${record.id}/retry`, payload: { version: 7 } })
+  expect(detail().queryByText('Historical suggestion')).toBeNull()
+
+  await click(button('封禁账号'))
+  expect(screen.getByRole('alertdialog', { name: '确认封禁账号' })).toBeTruthy()
+  await click(button('确认封禁'))
+  expect(detail().getByText('版本 9')).toBeTruthy()
+  expect(detail().getByText('账号已停用')).toBeTruthy()
+  expect(detail().getByText('Manual rationale', { selector: 'pre' })).toBeTruthy()
+  expect(writes.at(-1)).toEqual({
+    path: `${base}/cases/${record.id}/decision`,
+    payload: { version: 8, decision: 'ban', reason: 'Manual rationale' },
+  })
+  expect(button('驳回风险').disabled).toBe(true)
+  expect(button('重试 AI 审查').disabled).toBe(true)
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('审核状态'), { target: { value: 'banned' } })
   })
   expect(fetch.mock.calls.at(-1)?.[0]).toBe(`${base}/cases?page=1&limit=20&status=banned`)
   await click(button(`查看 ${historicalBan.id}`))
-  expect(detail().getByText('账号已停用')).toBeTruthy()
   expect(detail().getByText('Historical admin decision')).toBeTruthy()
-  expect(button('驳回风险').disabled).toBe(true)
 })
 
 it('refreshes a stale dismiss version without losing the reason and saves against the new version', async () => {
@@ -130,7 +181,7 @@ it('refreshes a stale dismiss version without losing the reason and saves agains
     return Response.json(current)
   })
   await mount(fetch)
-  expect(screen.getByText('未确认可用')).toBeTruthy()
+  expect(screen.getByText('已启用')).toBeTruthy()
   await click(button(`查看 ${record.id}`))
   const reason = detail().getByLabelText<HTMLTextAreaElement>('人工审核理由')
   await act(async () => { fireEvent.change(reason, { target: { value: '  Manual rationale  ' } }) })

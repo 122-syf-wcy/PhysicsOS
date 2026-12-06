@@ -7,6 +7,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from physicsos_api.agent.pi_contract import PI_GRAPH, PI_GRAPH_AUTHOR, PI_GRAPH_V2, PI_GRAPH_V4
+from physicsos_api.agent.search import public_query, requests_public_search
 from physicsos_api.agent.turn_policy import classify_turn
 from physicsos_api.agent.visual_dispatch import AUTHOR_ROLES, author_requested, revising
 from physicsos_api.core.errors import ApiError
@@ -27,6 +28,7 @@ class TeachingFeatures:
     research: bool = False
     problem: bool = False
     work: bool = False
+    public_search: bool = False
 
     @classmethod
     def from_settings(cls, settings: Settings) -> TeachingFeatures:
@@ -36,6 +38,7 @@ class TeachingFeatures:
             settings.pi_tutor_research_enabled,
             settings.pi_tutor_problem_enabled,
             settings.pi_tutor_work_enabled,
+            settings.pi_tutor_public_search_enabled,
         )
 
 
@@ -80,6 +83,39 @@ async def requires_legacy_tools(db: AsyncSession, actor: Actor, text: str, proje
         )
         is not None
     )
+
+
+def public_search_intent(request: AgentRequest, features: TeachingFeatures) -> bool:
+    return (
+        features.enabled and features.public_search and request.mode == "tutor"
+        and requests_public_search(request.content, request.slash_command)
+    )
+
+
+def select_public_search(request: AgentRequest, *, workspace: str | None, bound: bool) -> TurnRoute:
+    if not request.search_enabled:
+        raise ApiError("PUBLIC_SEARCH_DISABLED", 422, "请开启联网后再检索公开资料。")
+    protected = (
+        bound or workspace is not None or request.problem_ref is not None or request.project_id is not None
+        or request.scene_id is not None or bool(request.attachments or request.context_items or request.active_skill_ids)
+    )
+    if not public_query(
+        request.content,
+        {
+            "search_enabled": request.search_enabled,
+            "slash_command": request.slash_command,
+            "context_scope": request.context_scope,
+        },
+        protected=protected,
+    ):
+        raise ApiError(
+            "PUBLIC_SEARCH_NOT_ALLOWED", 422,
+            "本轮没有可发送的公开查询。请在独立对话中只输入要检索的公开资料，不附带题源、链接或私有内容。",
+        )
+    return TurnRoute(PI_GRAPH_V4, snapshot=True, teaching={
+        "version": 1, "projectId": None, "memory": False,
+        "lookup": False, "publicSearch": True, "physics": False, "work": False,
+    })
 
 
 def _teaching_policy(

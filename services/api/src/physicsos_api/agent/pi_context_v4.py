@@ -13,7 +13,13 @@ from physicsos_api.agent.context_budget import (
     count_message_tokens,
 )
 from physicsos_api.agent.context_history import project_history
-from physicsos_api.agent.pi_contract import V4_CONTEXT_ITEMS, PiFault, PiModel, TeachingPolicy
+from physicsos_api.agent.pi_contract import (
+    V4_CONTEXT_ITEMS,
+    PiFault,
+    PiModel,
+    TeachingPolicy,
+    is_public_search_run,
+)
 from physicsos_api.agent.pi_dialogue import _dump
 from physicsos_api.agent.problem_context import RunInputError, TutorInput
 from physicsos_api.agent_os.service import AgentOsService, MemoryResolutionError
@@ -187,7 +193,8 @@ async def teaching_context(
         room = min(LEGACY_PI_HISTORY_LIMIT, room)
     if room < 0:
         raise RunInputError("CONTEXT_WINDOW_EXCEEDED")
-    scope = tutor.claim.state.get("context_scope")
+    claim = tutor.claim
+    scope = "single" if is_public_search_run(claim.graph_name, claim.state) else claim.state.get("context_scope")
     async with tutor.database.sessions.begin() as db:
         if pinned is None:
             items = await _pin_memories(db, tutor, policy, room)

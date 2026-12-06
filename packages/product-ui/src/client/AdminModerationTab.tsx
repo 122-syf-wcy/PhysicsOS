@@ -11,7 +11,7 @@ import {
 import css from './AdminModerationTab.module.css'
 
 const labels: Record<ModerationStatus, string> = {
-  pending: '等待审查', reviewing: 'AI 审查未完成', allowed: 'AI 建议允许', flagged: '建议人工复核',
+  pending: '等待审查', reviewing: 'AI 审查中', allowed: 'AI 建议允许', flagged: '建议人工复核',
   error: '审查失败', dismissed: '已驳回', banned: '已封禁',
 }
 const accountLabels: Record<ModerationCase['accountStatus'], string> = {
@@ -32,6 +32,7 @@ const message = (error: unknown): string => error instanceof ModerationApiError
 type Slot = 'list' | 'settings' | 'detail'
 const isFinal = (record: ModerationCase) =>
   record.decision !== undefined || record.status === 'dismissed' || record.status === 'banned'
+type Confirmation = { id: string; version: number; reason: string }
 
 /** AI evidence remains literal text. Decisions always target the server-owned case. */
 export function AdminModerationTab({ api }: { api: ModerationApi }) {
@@ -41,12 +42,15 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
   const [selected, setSelected] = useState<string>()
   const [detail, setDetail] = useState<ModerationCase>()
   const [reason, setReason] = useState('')
+  const [confirmation, setConfirmation] = useState<Confirmation>()
   const [errors, setErrors] = useState<Partial<Record<Slot | 'action', string | undefined>>>({})
   const [busy, setBusy] = useState(false)
   const [listLoading, setListLoading] = useState(true)
+  const [scanResult, setScanResult] = useState('')
   const live = useRef(true)
   const selectedRef = useRef<string>()
   const detailRef = useRef<ModerationCase>()
+  const settingsRef = useRef<ModerationSettings>()
   const reads = useRef<Partial<Record<Slot, AbortController>>>({})
   const requests = useRef(new Set<AbortController>())
   const actionInFlight = useRef(false)
@@ -66,8 +70,14 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     if (selectedRef.current !== value.id) return
     const previous = detailRef.current
     if (previous?.id === value.id && previous.version > value.version) return
+    if (previous?.version !== value.version || value.decision !== undefined) setConfirmation(undefined)
     detailRef.current = value
     setDetail(value)
+  }, [])
+  const applySettings = useCallback((value: ModerationSettings) => {
+    if (settingsRef.current && settingsRef.current.version > value.version) return
+    settingsRef.current = value
+    setSettings(value)
   }, [])
   const loadList = useCallback(async () => {
     const controller = start('list')
@@ -88,12 +98,12 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     try {
       const value = await api.settings(controller.signal)
       if (!current(controller)) return
-      setSettings(value)
+      applySettings(value)
       setError('settings')
     } catch (error) {
       if (current(controller)) setError('settings', `自动审查：${message(error)}`)
     } finally { requests.current.delete(controller) }
-  }, [api, setError, start])
+  }, [api, applySettings, setError, start])
   const loadDetail = useCallback(async (id: string) => {
     const controller = start('detail')
     try {
@@ -145,6 +155,7 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     setSelected(id)
     setDetail(undefined)
     setReason('')
+    setConfirmation(undefined)
     setError('detail')
     setError('action')
     void loadDetail(id)
@@ -156,8 +167,8 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     setSelected(undefined)
     setDetail(undefined)
     setReason('')
+    setConfirmation(undefined)
     setError('detail')
-    setError('action')
     setQuery(next)
   }
   const refresh = async () => {
@@ -177,26 +188,37 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     } catch (error) {
       if (current(controller)) setError('action', message(error))
     } finally {
-      if (current(controller)) await refresh()
+      if (current(controller)) {
+        setConfirmation(undefined)
+        await refresh()
+      }
       requests.current.delete(controller)
       actionInFlight.current = false
       if (current(controller)) setBusy(false)
     }
   }
-  const dismiss = () => {
+  const decide = (decision: 'dismiss' | 'ban', confirmed?: Confirmation) => {
     const target = detailRef.current, explanation = reason.trim()
     if (!target || isFinal(target) || explanation.length === 0 || explanation.length > 2_000) return
+    if (decision === 'ban' && (confirmed?.id !== target.id || confirmed.version !== target.version || confirmed.reason !== explanation)) {
+      setConfirmation(undefined)
+      setError('action', '记录或理由已更新，请重新确认封禁。')
+      return
+    }
     void mutate(async (signal) => {
-      const result = await api.decide(target.id, { version: target.version, decision: 'dismiss', reason: explanation }, signal)
-      if (result.id !== target.id || result.status !== 'dismissed' || result.version !== target.version + 1
-        || result.decision?.decision !== 'dismiss') {
+      const result = await api.decide(target.id, { version: target.version, decision, reason: explanation }, signal)
+      const expectedStatus = decision === 'ban' ? 'banned' : 'dismissed'
+      if (result.id !== target.id || result.status !== expectedStatus || result.version !== target.version + 1
+        || result.decision?.decision !== decision) {
         throw new ModerationApiError(502, 'INVALID_RESPONSE', '返回的审核结论与提交的记录不一致。')
       }
       if (!signal.aborted && live.current) applyDetail(result)
     })
   }
-  const canDismiss = detail !== undefined && !isFinal(detail) && !busy
+  const canDecide = detail !== undefined && !isFinal(detail) && !busy
     && reason.trim().length > 0 && reason.trim().length <= 2_000
+  const canRetry = detail !== undefined && !isFinal(detail)
+    && !['pending', 'reviewing'].includes(detail.status) && !busy
   const errorMessages = Object.values(errors).filter((value): value is string => value !== undefined)
   const pages = page ? Math.max(1, Math.ceil(page.total / page.limit)) : 1
 
@@ -204,22 +226,35 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
     <AdminCard>
       <AdminCardHead>
         <div><AdminCardTitle as="h2">对话审核</AdminCardTitle>
-          <AdminCardMeta>历史审核记录与人工复核</AdminCardMeta></div>
+          <AdminCardMeta>AI 仅提供建议，人工核对原文与上下文后作出决定。页面可见时每 10 秒刷新。</AdminCardMeta></div>
         <AdminCardActions><button type="button" disabled={busy} onClick={() => { void refresh() }}>刷新审核记录</button></AdminCardActions>
       </AdminCardHead>
       <AdminStats items={[
         { key: 'total', value: page?.total ?? '—', label: query.status ? '条筛选记录' : '条审核记录' },
-        { key: 'enabled', value: settings?.capabilities ? '不可用' : '未确认可用', label: '自动审查' },
+        { key: 'enabled', value: settings === undefined ? '加载中' : settings.enabled ? '已启用' : '已暂停', label: '自动审查' },
       ]} />
       <AdminToolbar>
-        <button type="button" disabled aria-describedby="moderation-unavailable">自动审查设置</button>
-        <button type="button" disabled aria-describedby="moderation-unavailable">补扫历史</button>
+        <button type="button" disabled={busy || settings === undefined} onClick={() => {
+          const value = settingsRef.current
+          if (!value) return
+          void mutate(async (signal) => {
+            const result = await api.setEnabled({ version: value.version, enabled: !value.enabled }, signal)
+            if (!signal.aborted && live.current) applySettings(result)
+          })
+        }}>{settings?.enabled === false ? '启用自动审查' : '暂停自动审查'}</button>
+        <button type="button" disabled={busy} onClick={() => {
+          setScanResult('')
+          void mutate(async (signal) => {
+            const result = await api.scan(signal)
+            if (!signal.aborted && live.current) setScanResult(`本次扫描 ${result.scanned} 条，新增记录 ${result.captured} 条。`)
+          })
+        }}>补扫历史（最多 20 条）</button>
       </AdminToolbar>
       {settings !== undefined && <p className={settings.captureFailures > 0 ? css.warning : css.meta}>
-        历史设置：{settings.enabled ? '原配置启用' : '原配置暂停'} · 历史接收失败累计：{settings.captureFailures}
-        {settings.lastCaptureFailure && ' · 上次失败：存储容量已满。'}
+        接收失败累计：{settings.captureFailures}{settings.lastCaptureFailure ? ` · ${settings.lastCaptureFailure}：存储容量已满，需管理员处理。` : ''}
       </p>}
-      <p id="moderation-unavailable" className={css.meta}>当前版本不支持自动审查、历史补扫、AI 重试或在此封禁账号。</p>
+      <p className={css.meta}>暂停自动审查会停止 AI 审查；已保存的记录仍可人工复核。历史补扫每次最多 20 条。</p>
+      {scanResult && <p role="status">{scanResult}</p>}
     </AdminCard>
     {errorMessages.length > 0 && <div className={css.error} role="alert">{errorMessages.map((error, index) => <p key={index}>{error}</p>)}</div>}
     <div className={css.columns}>
@@ -248,7 +283,7 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
         </AdminToolbar>
       </AdminCard>
       <AdminCard testId="moderation-detail">
-        {detail === undefined ? <AdminEmpty>{selected === undefined ? '选择一条记录查看证据与人工审核。' : errors.detail ? '无法读取审核记录。' : '加载中…'}</AdminEmpty> : <>
+        {detail === undefined ? <AdminEmpty>{selected === undefined ? '选择一条记录查看证据与人工审核。' : '加载中…'}</AdminEmpty> : <>
           <AdminCardHead><div><AdminCardTitle>{detail.sessionTitle || '对话证据'}</AdminCardTitle>
             <AdminCardMeta>{labels[detail.status]} · <span>版本 {detail.version}</span></AdminCardMeta></div>
           <span className={detail.accountStatus === 'active' ? css.meta : css.warning}>
@@ -271,20 +306,37 @@ export function AdminModerationTab({ api }: { api: ModerationApi }) {
             <pre className={css.evidence}>{detail.review.reason}</pre>
             {detail.review.evidence.map((part, index) => <pre className={css.evidence} key={index}>{part}</pre>)}
           </div> : <p className={css.meta}>暂无 AI 建议；管理员仍可根据原文作出决定。</p>}
-          {detail.error && <p className={css.warning}>历史审查错误：{detail.error}</p>}
+          {detail.error && <p className={css.warning}>审查错误：{detail.error}，请人工复核或重试。</p>}
           {detail.decision && <div className={css.decision}>
             <h4>人工决定：{detail.decision.decision === 'ban' ? '封禁账号' : '驳回风险'}</h4>
             <pre className={css.evidence}>{detail.decision.reason}</pre>
             <p className={css.meta}>{detail.decision.actorKey} · {time(detail.decision.decidedAt)}</p>
           </div>}
           <label className={css.field}>人工审核理由<textarea aria-label="人工审核理由" maxLength={2_000} rows={4} value={reason} disabled={busy || isFinal(detail)} onChange={(event) => {
-            setReason(event.target.value)
+            setReason(event.target.value); setConfirmation(undefined)
           }} placeholder="说明证据、上下文与人工判断依据" /></label>
           <AdminToolbar>
-            <button type="button" disabled={!canDismiss} onClick={dismiss}>驳回风险</button>
-            <button className={css.danger} type="button" disabled aria-describedby="moderation-unavailable">封禁账号</button>
-            <button type="button" disabled aria-describedby="moderation-unavailable">重试 AI 审查</button>
+            <button type="button" disabled={!canDecide} onClick={() => { decide('dismiss') }}>驳回风险</button>
+            <button className={css.danger} type="button" disabled={!canDecide} onClick={() => { setConfirmation({ id: detail.id, version: detail.version, reason: reason.trim() }) }}>封禁账号</button>
+            <button type="button" disabled={!canRetry} onClick={() => {
+              const target = detailRef.current
+              if (!target) return
+              void mutate(async (signal) => {
+                const result = await api.retry(target.id, { version: target.version }, signal)
+                if (result.id !== target.id || result.status !== 'pending' || result.version !== target.version + 1) {
+                  throw new ModerationApiError(502, 'INVALID_RESPONSE', '返回的重试状态与提交的记录不一致。')
+                }
+                if (!signal.aborted && live.current) applyDetail(result)
+              })
+            }}>重试 AI 审查</button>
           </AdminToolbar>
+          {confirmation && <div className={css.confirmation} role="alertdialog" aria-label="确认封禁账号" aria-describedby="moderation-ban-explanation">
+            <h4>确认封禁账号</h4>
+            <p id="moderation-ban-explanation">将停用账号 {detail.username}（学校 {detail.schoolId}，账户 ID {detail.userId}），撤销登录和 API 凭据并停止该账号的活动。请确认已核对证据。</p>
+            <pre className={css.evidence}>{confirmation.reason}</pre>
+            <AdminToolbar><button className={css.danger} type="button" disabled={busy} onClick={() => { decide('ban', confirmation) }}>确认封禁</button>
+              <button type="button" disabled={busy} onClick={() => { setConfirmation(undefined) }}>取消封禁</button></AdminToolbar>
+          </div>}
         </>}
       </AdminCard>
     </div>

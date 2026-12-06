@@ -292,3 +292,12 @@ class ModerationSettings(Base):
     capture_failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_capture_failure: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class ModerationCursor(Base):
+    __tablename__ = "moderation_cursors"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    last_event_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_event_id: Mapped[str | None] = mapped_column(String(200))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)

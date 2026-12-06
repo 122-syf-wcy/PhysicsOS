@@ -3,16 +3,20 @@ from __future__ import annotations
 import asyncio
 import html
 import ipaddress
+import json
 import logging
 import re
 import socket
 import time
+import unicodedata
+from collections.abc import Mapping
 from threading import BoundedSemaphore
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from physicsos_api.agent.pi_contract import PI_TEACHING_POLICY
 from physicsos_api.core.config import Settings
 from physicsos_api.schemas import WebCitation
 
@@ -52,7 +56,35 @@ _DOC_PREVIEW_HOSTS = (
 _UI_NOISE_TAIL_RE = re.compile(r"(?:\s+(?:反馈|举报|快照|广告))+$")
 _DNS_SLOTS = BoundedSemaphore(4)
 _PAGE_BYTES = 260_000
+_TAVILY_SEARCH_URL = "https://api.tavily.com/search"
+_TAVILY_RESPONSE_BYTES = 128 * 1024
 _IPV6_UNICAST = ipaddress.ip_network("2000::/3")
+_PUBLIC_SEARCH = re.compile(
+    r"^(?:请\s*)?(?:帮我\s*)?(?:不要\s*|先别\s*|别\s*)?(?:"
+    r"(?:联网|上网|网上|网络|互联网|网页)\s*(?:帮我\s*)?(?:搜索|搜|检索|查)|"
+    r"(?:搜索|检索|查找|查询|查阅|搜一下).{0,12}(?:公开(?:的)?(?:资料|来源|网页|文献)|网上|互联网)|"
+    r"(?:搜索|搜一下|检索|查找)\s*(?:[一两三1-3]\s*道\s*)?(?:\d{4}\s*年\s*(?:的\s*)?)?高考\s*物理"
+    r"(?:\s*(?:真题|试题|题目|题)|\s*[。！!？?]?\s*$))|"
+    r"^(?:please\s+|could you\s+|can you\s+)?(?:do not\s+|don['’]t\s+)?"
+    r"(?:web search|search (?:the )?(?:web|internet)|browse (?:the )?web|"
+    r"(?:search|look up)\b[^\n.!?]{0,60}\b(?:online|on the (?:web|internet)|public (?:sources|websites)))\b",
+    re.I,
+)
+_SEARCH_COMMAND = re.compile(r"^/search(?:\s+|$)", re.I)
+_PRIVATE_SEARCH = re.compile(
+    r"不要|不用|无需|不必|禁止|先别|别(?:再|去|用|联网|上网|搜|查)|不(?:联网|上网|搜索|检索)|"
+    r"隐私|保密|私密|私有|校内|内部|附件|笔记|记忆|聊天记录|历史对话|学生姓名|学号|成绩单|"
+    r"身份证|手机号|密码|密钥|令牌|[^\s@]+@[^\s@]+|(?<!\d)\d{7,}(?!\d)|\btvly-[a-z0-9_-]+|"
+    r"\b(?:(?:no|not|never|without|don['’]?t)\s+(?:doing a )?(?:search|browse|look up|web search)|"
+    r"private|confidential|internal|attached|attachment|"
+    r"notes?|memory|chat history|student (?:name|id|record)|password|api[_ -]?key)\b|"
+    r"https?://|www\.|(?:data|file|ftp):|%PDF-|<[^>]+>",
+    re.I,
+)
+_PRIVATE_INPUT = (
+    "attachment_ids", "problem_ref", "context_items", "selected_context", "active_skill_ids",
+    "project_id", "workspace_id", "memory_refs", "session_summary",
+)
 
 
 def _public_ip(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -151,6 +183,39 @@ def sanitize_public_query(query: str) -> str:
     return " ".join(cleaned.split())[:256]
 
 
+def requests_public_search(question: str, slash_command: str | None) -> bool:
+    if slash_command and (command := slash_command.strip().lower()):
+        return command == "/search"
+    text = unicodedata.normalize("NFKC", " ".join(question.split()))
+    if text.startswith("/"):
+        return bool(_SEARCH_COMMAND.match(text))
+    return bool(_PUBLIC_SEARCH.search(text))
+
+
+def public_query(question: str, state: Mapping[str, Any], *, protected: bool) -> str:
+    """Authorize only the current human question for outbound search."""
+    policy = state.get(PI_TEACHING_POLICY)
+    if (
+        state.get("search_enabled") is not True
+        or protected
+        or any(state.get(key) for key in _PRIVATE_INPUT)
+        or state.get("scene_id") is not None
+        or state.get("scene_revision") is not None
+        or state.get("context_scope") == "full"
+        or (isinstance(policy, dict) and policy.get("projectId") is not None)
+    ):
+        return ""
+    text = " ".join(question.split())
+    # Inspect the whole question before it can be truncated or turned into a search query.
+    check = unicodedata.normalize("NFKC", text)
+    if _PRIVATE_SEARCH.search(check) or any(not ch.isprintable() for ch in check):
+        return ""
+    if not requests_public_search(check, state.get("slash_command")):
+        return ""
+    marker = _SEARCH_COMMAND.match(check)
+    return sanitize_public_query(check[marker.end():] if marker else text)
+
+
 def _clean_html_text(raw: str) -> str:
     # Strip inline highlight tags (e.g. <em>26</em>) without inserting artificial spaces inside Chinese words/years.
     no_inline = _INLINE_TAG_RE.sub("", raw)
@@ -209,17 +274,29 @@ def _parse_so360_results(raw_html: str, bounded: int) -> tuple[WebCitation, ...]
 
 
 class SearxngSearchClient:
-    """Bounded public web search & page reading. Never leaks private context or writes to RAG."""
+    """Bounded public web search and page reading, with SearXNG as the legacy default."""
 
     def __init__(self, settings: Settings, *, client: httpx.AsyncClient | None = None) -> None:
+        self._provider = settings.web_search_provider
         self._base_url = settings.searxng_url
         self._timeout = settings.searxng_timeout_seconds
+        self._tavily_timeout = settings.tavily_timeout_seconds
+        self._tavily_key: str | None = None
+        if self._provider == "tavily":
+            try:
+                key = settings.resolved_tavily_api_key()
+            except (OSError, ValueError):
+                key = None
+            if key and re.fullmatch(r"[A-Za-z0-9._~-]{1,512}", key):
+                self._tavily_key = key
+            else:
+                logger.warning("Tavily public search is disabled: no usable key file")
         self._client = client
         self._searxng_empty_until: float = 0.0
 
     @property
     def enabled(self) -> bool:
-        return bool(self._base_url)
+        return bool(self._tavily_key if self._provider == "tavily" else self._base_url)
 
     async def close(self) -> None:
         if self._client is not None:
@@ -247,13 +324,84 @@ class SearxngSearchClient:
             return ()
         return _parse_so360_results(raw_html, bounded)
 
+    async def _search_tavily(self, query: str, limit: int) -> tuple[WebCitation, ...]:
+        key = self._tavily_key
+        if key is None:
+            return ()
+        http = self._client or httpx.AsyncClient(timeout=self._tavily_timeout, trust_env=False)
+        try:
+            async with asyncio.timeout(self._tavily_timeout), http.stream(
+                "POST",
+                _TAVILY_SEARCH_URL,
+                follow_redirects=False,
+                headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+                json={
+                    "query": query,
+                    "topic": "general",
+                    "search_depth": "basic",
+                    "auto_parameters": False,
+                    "max_results": limit,
+                    "include_answer": False,
+                    "include_raw_content": False,
+                    "include_images": False,
+                },
+            ) as response:
+                if not response.is_success:
+                    logger.warning("Tavily public search failed (http_status=%s)", response.status_code)
+                    return ()
+                body = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=8_192):
+                    if len(body) + len(chunk) > _TAVILY_RESPONSE_BYTES:
+                        logger.warning("Tavily public search response exceeded size limit")
+                        return ()
+                    body.extend(chunk)
+                payload = json.loads(body)
+        except (httpx.HTTPError, TimeoutError, ValueError, RecursionError) as error:
+            logger.warning("Tavily public search failed (%s)", type(error).__name__)
+            return ()
+        finally:
+            if self._client is None:
+                await http.aclose()
+
+        results = payload.get("results") if isinstance(payload, dict) else None
+        if not isinstance(results, list):
+            logger.warning("Tavily public search returned an invalid result list")
+            return ()
+        citations: list[WebCitation] = []
+        seen: set[str] = set()
+        for result in results[:20]:  # Provider's maximum page size.
+            if not isinstance(result, dict):
+                continue
+            url, title, snippet = (result.get(field) for field in ("url", "title", "content"))
+            if not isinstance(url, str) or not isinstance(title, str):
+                continue
+            if any(isinstance(value, str) and key in value for value in (url, title, snippet)):
+                continue
+            url, title = url.strip(), " ".join(title.split())[:512]
+            snippet = " ".join(snippet.split())[:1_200] if isinstance(snippet, str) else ""
+            if not title or url in seen or _should_skip_url(url) or not _is_safe_public_url(url):
+                continue
+            seen.add(url)
+            citations.append(WebCitation(url=url, title=title, snippet=snippet, engine="tavily"))
+            if len(citations) == limit:
+                break
+        return tuple(citations)
+
     async def search(self, query: str, *, limit: int = 6) -> tuple[WebCitation, ...]:
-        if not self._base_url:
+        if self._provider == "tavily" and (
+            not self._tavily_key
+            or self._tavily_key in query
+            or _PRIVATE_SEARCH.search(unicodedata.normalize("NFKC", query))
+        ):
             return ()
         clean_query = sanitize_public_query(query)
         if not clean_query:
             return ()
         bounded = min(max(limit, 1), 8)
+        if self._provider == "tavily":
+            return await self._search_tavily(clean_query, bounded)
+        if not self._base_url:
+            return ()
 
         # Skip probing SearXNG during cooldown when its upstream engines recently returned empty/timed out.
         if self._client is None and time.monotonic() < self._searxng_empty_until:
@@ -329,7 +477,8 @@ class SearxngSearchClient:
             }
         bounded_chars = min(max(max_chars, 400), 6_000)
         try:
-            async with asyncio.timeout(min(self._timeout, 8)), httpx.AsyncClient(
+            page_timeout = self._tavily_timeout if self._provider == "tavily" else self._timeout
+            async with asyncio.timeout(min(page_timeout, 8)), httpx.AsyncClient(
                 timeout=httpx.Timeout(connect=3.0, read=5.0, write=4.0, pool=4.0),
                 follow_redirects=False,
                 trust_env=False,

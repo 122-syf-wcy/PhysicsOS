@@ -23,6 +23,7 @@ from physicsos_api.agent.pi_contract import (
     PiFault,
     TeachingRound,
     TeachingToolRequest,
+    is_public_search_run,
 )
 from physicsos_api.agent.pi_state import PiAction, PiState, model_step_key
 from physicsos_api.db.models import AgentRun, AgentStepReceipt
@@ -349,6 +350,9 @@ class PiStateV2(PiState):
                     raise PiFault("PI_ACTION_CONFLICT")
                 if epoch == run.lease_epoch:
                     raise PiFault("PI_TOOL_IN_PROGRESS")
+                if call.name == "research_search_public" and is_public_search_run(run.graph_name, run.state_json):
+                    # A lost search receipt is not proof that the billed request was never sent.
+                    raise PiFault("PI_ACTION_CONFLICT")
                 # The provider-authored, allowlisted tools are read-only; a new lease can recompute.
             run.state_json = {
                 **run.state_json,

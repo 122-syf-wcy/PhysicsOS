@@ -3,7 +3,7 @@ from __future__ import annotations
 import secrets
 from datetime import UTC, datetime, timedelta
 from json import JSONDecodeError
-from typing import Annotated, Any, NoReturn
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import ValidationError
@@ -21,7 +21,8 @@ from physicsos_api.core.crypto import (
 )
 from physicsos_api.core.errors import ApiError
 from physicsos_api.core.permissions import require_cookie_writer
-from physicsos_api.db.models import AgentProject, AgentSession
+from physicsos_api.db.models import AgentProject, AgentRun, AgentSession
+from physicsos_api.db.repository import RunRepository
 from physicsos_api.identity.mail import ApprovedNotice, send_approval_email
 from physicsos_api.identity.models import (
     AuthAccountDeletion,
@@ -46,18 +47,21 @@ from physicsos_api.identity.moderation import (
     MODERATION_CAPABILITIES,
     ModerationCaseResponse,
     ModerationDecisionInput,
+    ModerationEmptyInput,
     ModerationPageResponse,
+    ModerationRetryInput,
+    ModerationScanResponse,
+    ModerationSettingsInput,
     ModerationSettingsResponse,
     ModerationStatus,
-    ModerationUnavailableResponse,
     case_payload,
     effective_case_status,
     load_account_statuses,
-    moderation_unavailable,
     project_case,
 )
+from physicsos_api.identity.moderation_service import initialize_capture_cursor, scan_recent_user_messages
 from physicsos_api.identity.provider import SESSION_COOKIE_NAME, current_actor, sha256_hex
-from physicsos_api.schemas import Actor
+from physicsos_api.schemas import Actor, RunStatus
 from physicsos_api.teaching.common import as_utc, db_from, iso_utc, shanghai_day
 from physicsos_api.teaching.models import (
     CanvasHead,
@@ -1599,10 +1603,57 @@ async def get_moderation_settings(request: Request, actor: ModerationReader) -> 
         raise ApiError("MODERATION_SETTINGS_INVALID", 500, "历史审核设置格式无效。") from None
 
 
-@admin_router.post("/moderation/settings", status_code=503, response_model=ModerationUnavailableResponse)
-async def update_moderation_settings(request: Request, actor: ModerationWriter) -> NoReturn:
-    await _moderation_json(request)
-    raise moderation_unavailable("AUTOMATIC_REVIEW_UNAVAILABLE")
+@admin_router.post(
+    "/moderation/settings",
+    response_model_exclude_none=True,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": ModerationSettingsInput.model_json_schema()}},
+        },
+    },
+)
+async def update_moderation_settings(request: Request, actor: ModerationWriter) -> ModerationSettingsResponse:
+    body = await _moderation_json(request)
+    try:
+        patch = ModerationSettingsInput.model_validate(body, strict=True)
+    except ValidationError:
+        raise ApiError("BAD_REQUEST", 400, "自动审查设置或版本无效。") from None
+    now = datetime.now(UTC)
+    async with db_from(request).sessions() as session:
+        async with session.begin():
+            row = await session.get(ModerationSettings, "settings", with_for_update=True)
+            current_version = row.version if row is not None else 1
+            if patch.version != current_version:
+                raise ApiError("VERSION_CONFLICT", 409, "自动审查设置已更新，请刷新后重试。")
+            if row is None:
+                row = ModerationSettings(
+                    id="settings", version=current_version, enabled=False,
+                    capture_failures=0, updated_at=now,
+                )
+                session.add(row)
+                await session.flush()
+            row.enabled = patch.enabled
+            row.version += 1
+            row.updated_at = now
+            if patch.enabled:
+                # Enabling starts at the current end of the ledger. Explicit backfill is separate.
+                await initialize_capture_cursor(session)
+            await _write_audit(
+                session, actor, "moderation.settings", "settings", {"enabled": patch.enabled}
+            )
+            result = ModerationSettingsResponse.model_validate(
+                {
+                    "version": row.version,
+                    "enabled": row.enabled,
+                    "updatedAt": iso_utc(row.updated_at),
+                    "captureFailures": row.capture_failures,
+                    "lastCaptureFailure": row.last_capture_failure,
+                    "capabilities": MODERATION_CAPABILITIES,
+                },
+                strict=True,
+            )
+    return result
 
 
 @admin_router.get("/moderation/cases", response_model_exclude_none=True)
@@ -1650,7 +1701,6 @@ async def get_moderation_case(
 @admin_router.post(
     "/moderation/cases/{case_id}/decision",
     response_model_exclude_none=True,
-    responses={503: {"model": ModerationUnavailableResponse, "description": "Account ban unavailable"}},
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -1666,10 +1716,6 @@ async def decide_moderation_case(
         decision = ModerationDecisionInput.model_validate(body, strict=True)
     except ValidationError:
         raise ApiError("BAD_REQUEST", 400, "审核结论、版本或理由无效。") from None
-    # Credential invalidation alone cannot guarantee durable cancellation of active work.
-    if decision.decision == "ban":
-        raise moderation_unavailable("BAN_UNAVAILABLE")
-
     async with db_from(request).sessions() as session:
         async with session.begin():
             row = await session.get(ModerationCase, case_id, with_for_update=True)
@@ -1682,13 +1728,26 @@ async def decide_moderation_case(
                 raise ApiError("DECISION_FINAL", 409, "该记录已有人工决定。")
 
             now = datetime.now(UTC)
+            final_status = "dismissed" if decision.decision == "dismiss" else "banned"
+            target_user: AuthUser | None = None
+            if decision.decision == "ban":
+                target_user = await session.scalar(
+                    select(AuthUser)
+                    .where(AuthUser.owner_key == row.owner_key, AuthUser.id == row.user_id)
+                    .with_for_update()
+                )
+                if target_user is None:
+                    raise ApiError("ACCOUNT_NOT_FOUND", 409, "该审核记录对应的账号不存在。")
+                if target_user.owner_key == actor.owner_key or target_user.role == "SUPER_ADMIN":
+                    raise ApiError("FORBIDDEN", 403, "不能通过审核队列封禁当前账号或超级管理员。")
+
             payload = {
                 **saved,
-                "status": "dismissed",
+                "status": final_status,
                 "version": row.version + 1,
                 "updatedAt": iso_utc(now),
                 "decision": {
-                    "decision": "dismiss",
+                    "decision": decision.decision,
                     "reason": decision.reason,
                     "actorKey": actor.owner_key,
                     "decidedAt": iso_utc(now),
@@ -1697,33 +1756,124 @@ async def decide_moderation_case(
             updated = await session.scalar(
                 update(ModerationCase)
                 .where(ModerationCase.id == case_id, ModerationCase.version == decision.version)
-                .values(status="dismissed", version=row.version + 1, updated_at=now, payload_json=payload)
+                .values(status=final_status, version=row.version + 1, updated_at=now, payload_json=payload)
                 .returning(ModerationCase)
                 .execution_options(populate_existing=True)
             )
             if updated is None:
                 raise ApiError("VERSION_CONFLICT", 409, "审核记录已更新，请刷新后重试。")
-            projected = project_case(updated, "dismissed", await load_account_statuses(session, [updated]))
+
+            if target_user is not None:
+                target_user.status = "disabled"
+                target_user.credential_version += 1
+                target_user.updated_at = now
+                active_runs = list(
+                    (
+                        await session.scalars(
+                            select(AgentRun)
+                            .where(
+                                AgentRun.account_id == target_user.id,
+                                AgentRun.owner_key == target_user.owner_key,
+                                AgentRun.school_id == target_user.school_id,
+                                AgentRun.status.in_(
+                                    [RunStatus.QUEUED.value, RunStatus.RUNNING.value, RunStatus.WAITING.value]
+                                ),
+                            )
+                            .with_for_update()
+                        )
+                    ).all()
+                )
+                run_repository = RunRepository(session)
+                for run in active_runs:
+                    run_session = await session.get(AgentSession, run.session_id, with_for_update=True)
+                    if run_session is not None:
+                        await run_repository._cancel_locked(run_session, run)
+
+            projected = project_case(updated, final_status, await load_account_statuses(session, [updated]))
             await _write_audit(
-                session, actor, "moderation.dismiss", case_id,
+                session,
+                actor,
+                "moderation.dismiss" if decision.decision == "dismiss" else "moderation.ban",
+                case_id,
                 {
                     "caseId": case_id,
-                    "action": "dismiss",
+                    "action": decision.decision,
                     "category": projected.review.category if projected.review else "none",
+                    **({"targetUser": updated.user_id} if decision.decision == "ban" else {}),
                 },
             )
     return projected
 
 
 @admin_router.post(
-    "/moderation/cases/{case_id}/retry", status_code=503, response_model=ModerationUnavailableResponse
+    "/moderation/cases/{case_id}/retry",
+    response_model_exclude_none=True,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": ModerationRetryInput.model_json_schema()}},
+        },
+    },
 )
-async def retry_moderation_case(case_id: str, request: Request, actor: ModerationWriter) -> NoReturn:
-    await _moderation_json(request)
-    raise moderation_unavailable("RETRY_UNAVAILABLE")
+async def retry_moderation_case(
+    case_id: str, request: Request, actor: ModerationWriter
+) -> ModerationCaseResponse:
+    body = await _moderation_json(request)
+    try:
+        retry = ModerationRetryInput.model_validate(body, strict=True)
+    except ValidationError:
+        raise ApiError("BAD_REQUEST", 400, "重试版本无效。") from None
+    async with db_from(request).sessions() as session:
+        async with session.begin():
+            row = await session.get(ModerationCase, case_id, with_for_update=True)
+            if row is None:
+                raise ApiError("NOT_FOUND", 404, "审核工单不存在")
+            if row.version != retry.version:
+                raise ApiError("VERSION_CONFLICT", 409, "审核记录已更新，请刷新后重试。")
+            payload = dict(case_payload(row))
+            if payload.get("decision") is not None or row.status in {"resolved", "dismissed", "banned"}:
+                raise ApiError("DECISION_FINAL", 409, "该记录已有人工决定。")
+            if row.status in {"pending", "reviewing"}:
+                raise ApiError("REVIEW_IN_PROGRESS", 409, "AI 审查已在进行或等待执行。")
+            now = datetime.now(UTC)
+            raw_attempt = payload.get("reviewAttempt")
+            attempt = raw_attempt if type(raw_attempt) is int else 1
+            payload["reviewAttempt"] = min(attempt + 1, 1_000_000)
+            if payload.get("review") is not None:
+                payload["previousReview"] = payload["review"]
+            payload.pop("review", None)
+            payload.pop("error", None)
+            row.payload_json = payload
+            row.status = "pending"
+            row.version += 1
+            row.updated_at = now
+            projected = project_case(row, row.status, await load_account_statuses(session, [row]))
+            await _write_audit(
+                session, actor, "moderation.retry", case_id,
+                {"caseId": case_id, "attempt": payload["reviewAttempt"]},
+            )
+    return projected
 
 
-@admin_router.post("/moderation/scan", status_code=503, response_model=ModerationUnavailableResponse)
-async def scan_moderation(request: Request, actor: ModerationWriter) -> NoReturn:
-    await _moderation_json(request)
-    raise moderation_unavailable("SCAN_UNAVAILABLE")
+@admin_router.post(
+    "/moderation/scan",
+    response_model_exclude_none=True,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": ModerationEmptyInput.model_json_schema()}},
+        },
+    },
+)
+async def scan_moderation(request: Request, actor: ModerationWriter) -> ModerationScanResponse:
+    body = await _moderation_json(request)
+    if body:
+        raise ApiError("BAD_REQUEST", 400, "历史补扫不接受额外参数。")
+    async with db_from(request).sessions() as session:
+        async with session.begin():
+            scanned, captured = await scan_recent_user_messages(session)
+            await _write_audit(
+                session, actor, "moderation.scan", "recent-user-messages",
+                {"scanned": scanned, "captured": captured},
+            )
+    return ModerationScanResponse(scanned=scanned, captured=captured)

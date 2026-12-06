@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from physicsos_api.agent.execute_turn import execute_pi, prepare_turn
 from physicsos_api.agent.model_metering import ModelCallError, ModelMeter
 from physicsos_api.agent.models import ModelGateway
-from physicsos_api.agent.pi_contract import PI_GRAPH_V5
+from physicsos_api.agent.pi_contract import PI_GRAPH_V5, is_public_search_run
 from physicsos_api.agent.problem_context import RunInputError, require_material
 from physicsos_api.agent.search import SearxngSearchClient
 from physicsos_api.agent.visual_dispatch import explicit_handoff
@@ -33,6 +33,7 @@ from physicsos_api.conversations.pubsub import AGENT_RUNS_CHANNEL
 from physicsos_api.core.notify import listen
 from physicsos_api.db.repository import ClaimedRun, LeaseLost, RunConflict, RunRepository, canonical_digest
 from physicsos_api.db.session import Database
+from physicsos_api.identity.moderation_service import ModerationRunner
 from physicsos_api.identity.provider import NativeIdentityProvider
 from physicsos_api.knowledge.retrieval import KnowledgeRetriever
 from physicsos_api.physics.client import PhysicsRuntimeClient
@@ -174,7 +175,7 @@ class AgentWorker:
         if callable(refresh_pool):
             await refresh_pool(database=self.database)
         requested_context_window = claim.state.get("context_window_tokens")
-        if requested_context_window is not None:
+        if requested_context_window is not None and not is_public_search_run(claim.graph_name, claim.state):
             model_id = claim.state.get("model_id")
             model_resolver = getattr(models, "resolve_model_id", None)
             resolver = getattr(models, "context_window_tokens", None)
@@ -391,8 +392,10 @@ async def serve(settings: Settings) -> None:
             settings, database, auth, KnowledgeRetriever(settings), physics, graphs, search_client=search
         )
         outbox = OutboxRelay(database)
+        moderation = ModerationRunner(database, gateway)
         bg_tasks: list[asyncio.Task[None]] = [
-            asyncio.create_task(outbox.run_forever(stop, idle_seconds=5.0), name="outbox-relay")
+            asyncio.create_task(outbox.run_forever(stop, idle_seconds=5.0), name="outbox-relay"),
+            asyncio.create_task(moderation.run_forever(stop, idle_seconds=5.0), name="moderation-runner"),
         ]
         dsn = settings.resolved_database_url()
         if dsn.startswith("postgresql"):

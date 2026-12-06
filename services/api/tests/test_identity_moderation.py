@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from physicsos_api.app import create_app
 from physicsos_api.core.config import Settings
 from physicsos_api.core.db import Base, Database
+from physicsos_api.db.models import AgentEvent, AgentRun, AgentSession
 from physicsos_api.identity.models import (
     AuthAdminAudit,
     AuthApiToken,
@@ -23,6 +24,7 @@ from physicsos_api.identity.models import (
     ModerationCase,
     ModerationSettings,
 )
+from physicsos_api.identity.moderation_service import moderation_case_id
 from physicsos_api.identity.provider import SESSION_COOKIE_NAME, NativeIdentityProvider, sha256_hex
 
 BASE = "/physicsos/admin/moderation"
@@ -261,10 +263,11 @@ async def test_moderation_is_super_admin_cookie_only_and_checks_origin_and_json(
     assert absent.status_code == 404
 
 
-async def test_unavailable_actions_preserve_case_account_settings_and_audit(moderation):
+async def test_settings_retry_scan_and_ban_are_available_and_audited(moderation):
     client, db = moderation
     async with db.sessions() as session, session.begin():
         session.add(case_row("mc_open"))
+        session.add(case_row("mc_root", owner_key=ADMIN, user_id="user-root"))
         session.add(ModerationSettings(
             id="settings", version=8, enabled=True, capture_failures=2,
             last_capture_failure="CAPTURE_CAPACITY", updated_at=NOW,
@@ -273,24 +276,111 @@ async def test_unavailable_actions_preserve_case_account_settings_and_audit(mode
     assert before == {
         "version": 8, "enabled": True, "updatedAt": "2026-11-24T00:00:00Z", "captureFailures": 2,
         "lastCaptureFailure": "CAPTURE_CAPACITY",
-        "capabilities": {"automaticReview": False, "retry": False, "backfill": False, "ban": False},
+        "capabilities": {"automaticReview": True, "retry": True, "backfill": True, "ban": True},
     }
 
-    ban = {"version": 7, "decision": "ban", "reason": "Private input"}
-    for path, payload, code in [
-        ("/settings", {"version": 8, "enabled": False}, "AUTOMATIC_REVIEW_UNAVAILABLE"),
-        ("/scan", {}, "SCAN_UNAVAILABLE"),
-        ("/cases/mc_open/retry", {"version": 7}, "RETRY_UNAVAILABLE"),
-        ("/cases/mc_open/decision", ban, "BAN_UNAVAILABLE"),
-    ]:
-        denied = await client.post(BASE + path, headers={**cookie(), **ORIGIN}, json=payload)
-        assert denied.status_code == 503 and denied.json()["error"]["code"] == code
-        assert denied.headers["cache-control"] == "private, no-store"
-        assert "mc_open" not in denied.text and "Private input" not in denied.text
-    assert (await client.get(f"{BASE}/settings", headers=cookie())).json() == before
-    assert (await client.get("/physicsos/auth/me", headers=cookie("student"))).status_code == 200
+    stale_settings = await client.post(
+        f"{BASE}/settings", headers={**cookie(), **ORIGIN}, json={"version": 7, "enabled": False},
+    )
+    assert stale_settings.status_code == 409 and stale_settings.json()["error"]["code"] == "VERSION_CONFLICT"
+    paused = await client.post(
+        f"{BASE}/settings", headers={**cookie(), **ORIGIN}, json={"version": 8, "enabled": False},
+    )
+    assert paused.status_code == 200
+    assert (paused.json()["version"], paused.json()["enabled"]) == (9, False)
+    assert paused.json()["capabilities"]["automaticReview"] is True
+
+    retry_stale = await client.post(
+        f"{BASE}/cases/mc_open/retry", headers={**cookie(), **ORIGIN}, json={"version": 8},
+    )
+    assert retry_stale.status_code == 409
+    retry = await client.post(
+        f"{BASE}/cases/mc_open/retry", headers={**cookie(), **ORIGIN}, json={"version": 7},
+    )
+    assert retry.status_code == 200
+    retried = retry.json()
+    assert (retried["status"], retried["version"]) == ("pending", 8)
+    assert "review" not in retried and "error" not in retried
+    in_progress = await client.post(
+        f"{BASE}/cases/mc_open/retry", headers={**cookie(), **ORIGIN}, json={"version": 8},
+    )
+    assert in_progress.status_code == 409 and in_progress.json()["error"]["code"] == "REVIEW_IN_PROGRESS"
+
+    async with db.sessions() as session, session.begin():
+        session.add(AgentSession(
+            id="session-scan", account_id="user-student", owner_key=STUDENT, school_id=SCHOOL,
+            title="扫描会话", next_seq=1,
+        ))
+        session.add(AgentEvent(
+            id="event-scan", account_id="user-student", session_id="session-scan", seq=1,
+            event_type="user.message", payload={"content":"需要人工审核的扫描文本"}, created_at=NOW,
+        ))
+    scan = await client.post(f"{BASE}/scan", headers={**cookie(), **ORIGIN}, json={})
+    assert scan.status_code == 200 and scan.json() == {"scanned": 1, "captured": 1}
+    again = await client.post(f"{BASE}/scan", headers={**cookie(), **ORIGIN}, json={})
+    assert again.status_code == 200 and again.json() == {"scanned": 1, "captured": 0}
+    scan_detail = await client.get(f"{BASE}/cases/{moderation_case_id('event-scan')}", headers=cookie())
+    assert scan_detail.status_code == 200
+    assert scan_detail.json()["text"] == "需要人工审核的扫描文本"
+    assert scan_detail.json()["sessionTitle"] == "扫描会话"
+
+    async with db.sessions() as session, session.begin():
+        session.add(AgentSession(
+            id="session-ban", account_id="user-student", owner_key=STUDENT, school_id=SCHOOL,
+            title="封禁前会话", active_run_id="run-ban", next_seq=1,
+        ))
+        session.add(AgentRun(
+            id="run-ban", account_id="user-student", owner_key=STUDENT, school_id=SCHOOL,
+            role="STUDENT", session_id="session-ban", request_id="request-ban",
+            graph_name="physicsos.tutor", input_sha256="0" * 64, status="queued",
+            cursor="accepted", step_index=0, state_json={}, lease_epoch=0,
+        ))
+    forbidden = await client.post(
+        f"{BASE}/cases/mc_root/decision", headers={**cookie(), **ORIGIN},
+        json={"version": 7, "decision": "ban", "reason": "不能封禁超级管理员"},
+    )
+    assert forbidden.status_code == 403
+    ban = await client.post(
+        f"{BASE}/cases/mc_open/decision", headers={**cookie(), **ORIGIN},
+        json={"version": 8, "decision": "ban", "reason": "核对原文后确认封禁"},
+    )
+    assert ban.status_code == 200
+    banned = ban.json()
+    assert (banned["status"], banned["version"], banned["accountStatus"]) == ("banned", 9, "disabled")
+    assert banned["decision"]["decision"] == "ban"
+    assert (await client.get("/physicsos/auth/me", headers=cookie("student"))).status_code == 401
+
     async with db.sessions() as session:
+        user = await session.get(AuthUser, STUDENT)
+        assert user is not None and user.status == "disabled" and user.credential_version == 1
         row = await session.get(ModerationCase, "mc_open")
-        assert row is not None and (row.status, row.version) == ("flagged", 7)
-        assert "decision" not in row.payload_json
-        assert not (await session.scalars(select(AuthAdminAudit))).all()
+        assert (
+            row is not None and row.status == "banned"
+            and row.payload_json["decision"]["decision"] == "ban"
+        )
+        run = await session.get(AgentRun, "run-ban")
+        assert run is not None and run.status == "cancelled"
+        agent_session = await session.get(AgentSession, "session-ban")
+        assert agent_session is not None and agent_session.active_run_id is None
+        cancellation = (
+            await session.scalars(
+                select(AgentEvent).where(
+                    AgentEvent.session_id == "session-ban", AgentEvent.event_type == "run.cancelled",
+                )
+            )
+        ).one_or_none()
+        assert cancellation is not None
+        actions = [
+            (row.action, row.target)
+            for row in (
+                await session.scalars(select(AuthAdminAudit).order_by(AuthAdminAudit.created_at))
+            ).all()
+        ]
+        assert ("moderation.settings", "settings") in actions
+        assert ("moderation.retry", "mc_open") in actions
+        assert ("moderation.scan", "recent-user-messages") in actions
+        assert ("moderation.ban", "mc_open") in actions
+        assert all(
+            not (action == "moderation.ban" and "不能封禁超级管理员" in str(target))
+            for action, target in actions
+        )

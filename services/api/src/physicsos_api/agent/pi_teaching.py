@@ -22,9 +22,9 @@ from physicsos_api.agent.answer_verification import (
     question_text,
 )
 from physicsos_api.agent.collision_verification import is_collision_candidate, verify_collision
-from physicsos_api.agent.pi_contract import PI_TEACHING_POLICY, Draft
+from physicsos_api.agent.pi_contract import Draft
 from physicsos_api.agent.problem_context import RunInputError, TutorInput
-from physicsos_api.agent.search import SearxngSearchClient, sanitize_public_query
+from physicsos_api.agent.search import SearxngSearchClient, public_query
 from physicsos_api.agent.visual_dispatch import (
     ACCEPTED_TEXT,
     AUTHOR_ROLES,
@@ -40,35 +40,6 @@ from physicsos_api.generation.visual_problem_gate import VisualProblemGateError,
 from physicsos_api.physics.client import PhysicsRejected, PhysicsRuntimeClient, PhysicsUnavailable
 from physicsos_api.schemas import WebCitation
 
-_PUBLIC_SEARCH = re.compile(
-    r"(?:联网|上网|网上|网络|互联网|网页)\s*(?:帮我)?\s*(?:搜索|搜|检索|查)|"
-    r"(?:搜索|检索|查找|查询|查阅|搜一下).{0,12}(?:公开(?:的)?(?:资料|来源|网页|文献)|网上|互联网)|"
-    r"\b(?:web search|search (?:the )?(?:web|internet)|browse (?:the )?web|"
-    r"(?:search|look up)\b[^\n.!?]{0,60}\b(?:online|on the (?:web|internet)|public (?:sources|websites)))\b",
-    re.I,
-)
-_SEARCH_COMMAND = re.compile(r"^/search(?:\s+|$)", re.I)
-_PRIVATE_SEARCH = re.compile(
-    r"不要|不用|无需|不必|禁止|先别|别(?:再|去|用|联网|上网|搜|查)|不(?:联网|上网|搜索|检索)|"
-    r"隐私|保密|私密|私有|校内|内部|附件|笔记|记忆|聊天记录|历史对话|学生姓名|学号|成绩单|"
-    r"身份证|手机号|密码|密钥|令牌|[^\s@]+@[^\s@]+|(?<!\d)\d{7,}(?!\d)|"
-    r"\b(?:(?:no|not|never|without|don['’]?t)\s+(?:doing a )?(?:search|browse|look up|web search)|"
-    r"private|confidential|internal|attached|attachment|"
-    r"notes?|memory|chat history|student (?:name|id|record)|password|api[_ -]?key)\b|"
-    r"https?://|www\.|(?:data|file|ftp):|%PDF-|<[^>]+>",
-    re.I,
-)
-_PRIVATE_INPUT = (
-    "attachment_ids",
-    "problem_ref",
-    "context_items",
-    "selected_context",
-    "active_skill_ids",
-    "project_id",
-    "workspace_id",
-    "memory_refs",
-    "session_summary",
-)
 _COLLISION_FOLLOWUP = re.compile(
     r"(?:(?:请|帮我|再|重新|独立|把本题)\s*)*(?:求解|求出|计算|复核|核验|验算|重算|算|求)\s*"
     r"(?:(?:本题|这道题|碰后|碰撞后|两球|两物体)(?:的)?\s*)*(?:共同速度)?[。？?！!]?\s*$"
@@ -119,31 +90,7 @@ async def _reauthorize(tutor: TutorInput, *, check_blobs: bool = False) -> None:
 
 
 def _public_query(tutor: TutorInput) -> str:
-    state = tutor.claim.state
-    policy = state.get(PI_TEACHING_POLICY)
-    if (
-        state.get("search_enabled") is not True
-        or tutor.protected
-        or tutor.ids
-        or any(state.get(key) for key in _PRIVATE_INPUT)
-        or state.get("scene_id") is not None
-        or state.get("scene_revision") is not None
-        or state.get("context_scope") == "full"
-        or (isinstance(policy, dict) and policy.get("projectId") is not None)
-    ):
-        return ""
-    text = re.sub(r"\s+", " ", tutor.question.strip())
-    # Test the full text before truncation. Do not send partial private messages.
-    check = unicodedata.normalize("NFKC", text)
-    if _PRIVATE_SEARCH.search(check) or any(not ch.isprintable() for ch in text):
-        return ""
-    if not (
-        _SEARCH_COMMAND.match(check)
-        or str(state.get("slash_command") or "").strip().lower() == "/search"
-        or _PUBLIC_SEARCH.search(check)
-    ):
-        return ""
-    return sanitize_public_query(_SEARCH_COMMAND.sub("", text, count=1))
+    return public_query(tutor.question, tutor.claim.state, protected=tutor.protected or bool(tutor.ids))
 
 
 async def search_public(tutor: TutorInput, search: SearxngSearchClient) -> list[WebCitation]:

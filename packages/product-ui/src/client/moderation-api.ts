@@ -32,10 +32,10 @@ export interface ModerationCase {
   accountStatus: 'active' | 'disabled' | 'missing'
 }
 export interface ModerationCapabilities {
-  automaticReview: false
-  retry: false
-  backfill: false
-  ban: false
+  automaticReview: boolean
+  retry: boolean
+  backfill: boolean
+  ban: boolean
 }
 export interface ModerationSettings {
   version: number
@@ -109,7 +109,7 @@ function validSettings(value: unknown): value is ModerationSettings {
     && text(value.updatedAt) && integer(value.captureFailures, 0, 1_000_000_000)
     && (value.lastCaptureFailure === undefined || value.lastCaptureFailure === 'CAPTURE_CAPACITY')
     && (capabilities === undefined || (object(capabilities)
-      && ['automaticReview', 'retry', 'backfill', 'ban'].every(key => capabilities[key] === false)))
+      && ['automaticReview', 'retry', 'backfill', 'ban'].every(key => typeof capabilities[key] === 'boolean')))
 }
 function validScan(value: unknown): value is ModerationScan {
   return object(value) && integer(value.scanned, 0, 20) && integer(value.captured, 0, 20)

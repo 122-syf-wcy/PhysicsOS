@@ -34,6 +34,7 @@ from physicsos_api.agent.pi_contract import (
     PiFault,
     PiModel,
     RunTicket,
+    is_public_search_run,
     sign_ticket,
     ticket_key,
     turn_events,
@@ -312,6 +313,22 @@ async def pin_run_model(
     tutor: TutorInput, models: Any, state: PiState, *, text_only: bool = False
 ) -> PiModel:
     claim, settings = tutor.claim, tutor.settings
+    if is_public_search_run(claim.graph_name, claim.state):
+        pinned_data = claim.state.get("pi_model")
+        pinned_model = PiModel.model_validate(pinned_data, strict=True) if pinned_data is not None else None
+        model_id = pinned_model.id if pinned_model else models.resolve_model_id(claim.state.get("model_id"))
+        requested = pinned_model.context_window if pinned_model else claim.state.get("context_window_tokens")
+        capacity = models.public_search_context_window(
+            model_id, reasoning_effort=claim.state.get("reasoning_effort"), requested_window=requested,
+        )
+        if model_id is None or capacity is None:
+            raise PiFault("MODEL_ROUTE_UNAVAILABLE", 503)
+        if pinned_model is not None:
+            return await state.pin_model(pinned_model)
+        return await state.pin_model(PiModel(
+            id=model_id, context_window=requested or capacity,
+            max_output_tokens=settings.agent_max_output_tokens,
+        ))
     if (pinned := claim.state.get("pi_model")) is not None:
         return await state.pin_model(PiModel.model_validate(pinned, strict=True))
     model_id = models.resolve_model_id(claim.state.get("model_id"))

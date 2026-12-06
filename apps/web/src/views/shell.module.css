@@ -195,16 +195,75 @@
   margin-bottom: 6px;
   font-size: 12px;
 }
+.agentPlanCount {
+  color: var(--dsw-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
 .agentPlanList {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .agentPlanItem {
-  display: flex;
-  align-items: center;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
   line-height: 1.45;
+}
+.agentPlanTitle {
+  padding-block: 4px;
+}
+.agentPlanStatus {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 26px;
+  gap: 4px;
+  padding-inline: 5px 8px;
+  border: 1px solid transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.agentPlanMarker {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.agentPlanItem[data-step-status='failed'] .agentPlanMarker {
+  color: var(--dsw-alias-state-error-primary);
+}
+.agentPlanItem[data-step-status='in_progress'] .agentPlanStatus {
+  border-radius: 999px;
+  border-color: #364d43;
+  color: #edf6f2;
+  background: #17231f;
+  box-shadow: 0 2px 5px #0b1d171c;
+}
+.agentPlanMatrix {
+  display: block;
+  flex: none;
+}
+.agentPlanCard[data-live] .agentPlanMatrix [data-plan-orbit] {
+  animation: planPixelSweep 1.8s linear infinite;
+}
+@keyframes planPixelSweep {
+  0%, 100% { fill: #426b5e; }
+  12% { fill: #e4fff5; }
+  30% { fill: #8dd9bf; }
+  56% { fill: #426b5e; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agentPlanCard[data-live] .agentPlanMatrix [data-plan-orbit] {
+    animation: none;
+  }
 }
 .agentSubRow {
   display: flex;
@@ -259,6 +318,13 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.agentArtifactTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+}
+.agentArtifactTitle > svg { flex: none; }
 .agentArtifactBtn {
   height: 30px;
   padding: 0 12px;

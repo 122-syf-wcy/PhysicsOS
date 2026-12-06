@@ -79,10 +79,28 @@ class ModerationPageResponse(StrictModel):
 
 
 class ModerationCapabilities(StrictModel):
-    automatic_review: Literal[False]
-    retry: Literal[False]
-    backfill: Literal[False]
-    ban: Literal[False]
+    automatic_review: bool
+    retry: bool
+    backfill: bool
+    ban: bool
+
+
+class ModerationSettingsInput(StrictModel):
+    version: int = Field(strict=True, ge=1, le=2_147_483_646)
+    enabled: bool = Field(strict=True)
+
+
+class ModerationRetryInput(StrictModel):
+    version: int = Field(strict=True, ge=1, le=2_147_483_646)
+
+
+class ModerationScanResponse(StrictModel):
+    scanned: int = Field(ge=0, le=20)
+    captured: int = Field(ge=0, le=20)
+
+
+class ModerationEmptyInput(StrictModel):
+    pass
 
 
 class ModerationSettingsResponse(StrictModel):
@@ -105,7 +123,7 @@ class ModerationUnavailableResponse(StrictModel):
 
 
 MODERATION_CAPABILITIES = ModerationCapabilities(
-    automatic_review=False, retry=False, backfill=False, ban=False
+    automatic_review=True, retry=True, backfill=True, ban=True
 )
 _UNAVAILABLE_MESSAGES: dict[UnavailableCode, str] = {
     "BAN_UNAVAILABLE": "当前环境不支持封禁账号。",

@@ -29,7 +29,14 @@ from physicsos_api.agent.pi_contract import (
     PI_GRAPHS,
     PI_TEACHING_POLICY,
 )
-from physicsos_api.agent.turn_router import TeachingFeatures, TurnRoute, requires_legacy_tools, select_turn
+from physicsos_api.agent.turn_router import (
+    TeachingFeatures,
+    TurnRoute,
+    public_search_intent,
+    requires_legacy_tools,
+    select_public_search,
+    select_turn,
+)
 from physicsos_api.conversations import problems
 from physicsos_api.conversations.problem_models import ProblemSceneSource
 from physicsos_api.conversations.pubsub import AGENT_RUNS_CHANNEL, SESSION_EVENTS_CHANNEL, emit_pg_notify
@@ -56,6 +63,9 @@ from physicsos_api.schemas import (
     SessionRewindInput,
     SessionSummary,
 )
+
+
+_DEFAULT_TEACHING_FEATURES = TeachingFeatures()
 
 
 class RunConflict(Exception):
@@ -167,8 +177,8 @@ class RunRepository:
         pi_dialogue_enabled: bool = False,
         pi_author_enabled: bool = False,
         pi_goals_enabled: bool = False,
-        teaching_features: TeachingFeatures = TeachingFeatures(),
-        validate_admission: Callable[[AgentSession], str | None] | None = None,
+        teaching_features: TeachingFeatures = _DEFAULT_TEACHING_FEATURES,
+        validate_admission: Callable[[AgentSession, bool], str | None] | None = None,
         scheduled_study: bool = False,
         commit: bool = True,
     ) -> RunReceipt:
@@ -224,9 +234,10 @@ class RunRepository:
 
                 if (request.timeline_revision or 0) != session.timeline_revision:
                     raise ApiError("SESSION_TIMELINE_CHANGED", 409, "会话已回溯，请刷新后重试。")
+                search_only = not scheduled_study and public_search_intent(request, teaching_features)
                 admitted_model_id = None
-                if not pi_goals_enabled and validate_admission is not None:
-                    admitted_model_id = validate_admission(session)
+                if not (pi_goals_enabled or search_only) and validate_admission is not None:
+                    admitted_model_id = validate_admission(session, False)
                 in_process = in_process() if callable(in_process) else in_process
                 run_id = str(uuid4())
                 problem_request = request
@@ -266,7 +277,7 @@ class RunRepository:
                     self.session, actor, session, problem_request, run_id
                 )
                 goals = False
-                if pi_goals_enabled and not scheduled_study:
+                if pi_goals_enabled and not (scheduled_study or search_only):
                     from physicsos_api.agent.physics_goal_turn import goal_candidate
 
                     goals = goal_candidate(request, admission.version.stem if admission else request.content)
@@ -276,25 +287,32 @@ class RunRepository:
                             problem_request.model_copy(update={"problem_ref": NewProblemRef(new=True)}), run_id,
                         )
                     goals = goals and admission is not None
-                route = select_turn(
-                    request, graph_name, role=actor.role, workspace=session.workspace_id, admission=admission,
-                    collision=pi_collision_enabled, dialogue=pi_dialogue_enabled, author=pi_author_enabled,
-                    history=context_history_enabled, features=teaching_features, scheduled_study=scheduled_study,
-                )
-                if goals:
+                if search_only:
+                    route = select_public_search(request, workspace=session.workspace_id, bound=admission is not None)
+                elif goals:
                     route = TurnRoute(PI_GRAPH_V5)
-                elif pi_goals_enabled and validate_admission is not None:
-                    # V5 runs without a model. Preserve alias validation for every other route.
-                    admitted_model_id = validate_admission(session)
+                else:
+                    route = select_turn(
+                        request, graph_name, role=actor.role, workspace=session.workspace_id, admission=admission,
+                        collision=pi_collision_enabled, dialogue=pi_dialogue_enabled, author=pi_author_enabled,
+                        history=context_history_enabled, features=teaching_features, scheduled_study=scheduled_study,
+                    )
                 command = None
                 if route.teaching is not None and not scheduled_study:
                     from physicsos_api.agent.memory_turn import memory_command
 
                     command = memory_command(request.content, request.slash_command)
-                    if command is None and await requires_legacy_tools(
+                    if (search_only or command is None) and await requires_legacy_tools(
                         self.session, actor, request.content, session.workspace_id
                     ):
+                        if search_only:
+                            raise ApiError(
+                                "PUBLIC_SEARCH_NOT_ALLOWED", 422, "当前对话需要其他工具，不能同时检索公开网页。",
+                            )
                         route = TurnRoute(graph_name)
+                if not goals and (pi_goals_enabled or search_only) and validate_admission is not None:
+                    # V5 runs without a model. Validate only after pinning the route for other turns.
+                    admitted_model_id = validate_admission(session, search_only)
                 automatic_budget = (
                     route.snapshot
                     and request.context_window_tokens is None

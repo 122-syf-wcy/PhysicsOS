@@ -232,17 +232,32 @@ async def enqueue_run(
         )
     repo = RunRepository(session)
 
-    def validate_admission(owned_session: AgentSession) -> str | None:
+    def validate_admission(owned_session: AgentSession, public_search: bool) -> str | None:
         requested_window = body.context_window_tokens
-        if requested_window is None and body.model_id is None:
+        if not public_search and requested_window is None and body.model_id is None:
             return None
+
+        gateway = request.app.state.model_gateway
+        if public_search:
+            if not request.app.state.search_client.enabled:
+                raise ApiError("PUBLIC_SEARCH_UNAVAILABLE", 409, "公网搜索服务暂不可用，本轮未发起搜索。")
+            model_id = gateway.resolve_model_id(body.model_id or owned_session.model_id)
+            window = gateway.public_search_context_window
+            if model_id is None or window(model_id, reasoning_effort=body.reasoning_effort) is None:
+                raise ApiError(
+                    "MODEL_ROUTE_UNAVAILABLE", 409, "所选模型和推理档没有可用的工具通道，本轮未发起搜索。",
+                )
+            if requested_window is not None and window(
+                model_id, reasoning_effort=body.reasoning_effort, requested_window=requested_window,
+            ) is None:
+                raise ApiError("CONTEXT_WINDOW_EXCEEDED", 422, "所选上下文窗口超过公网搜索通道的容量。")
+            return model_id
 
         def model_unavailable(detail: str) -> ApiError | HTTPException:
             if requested_window is not None:
                 return ApiError("MODEL_CONTEXT_UNAVAILABLE", 422, "所选模型的上下文容量不可用。")
             return HTTPException(status_code=422, detail=detail)
 
-        gateway = request.app.state.model_gateway
         catalog = gateway.list_models()
         requested_model = body.model_id or owned_session.model_id
         target_model = requested_model or catalog.default_model

@@ -371,6 +371,41 @@ class ModelGateway:
         target = self.resolve_model_id(model_id)
         return next((m.context_window_tokens for m in self._catalog.models if m.id == target), None)
 
+    @staticmethod
+    def _public_search_routes(
+        routes: list[PoolRoute], target: str, effort: ReasoningEffort | None,
+    ) -> list[PoolRoute]:
+        # A text-only sibling must neither supply nor invalidate a tool binding's capacity.
+        eligible = []
+        for route in routes:
+            profile = route.profiles.get(target, _UNKNOWN)
+            if (
+                route.role == "main"
+                and route.key_id
+                and target in route.models
+                and route.context_windows.get(target, 0) >= 8_192
+                and profile.supports_tools
+                and (effort is None or (profile.reasoning_effort_map or {}).get(effort))
+            ):
+                eligible.append(route)
+        return eligible
+
+    def public_search_context_window(
+        self, model_id: str | None, *, reasoning_effort: ReasoningEffort | None,
+        requested_window: int | None = None,
+    ) -> int | None:
+        target = self.resolve_model_id(model_id)
+        if target is None:
+            return None
+        routes = self._pool_routes if self._native or self._pool_routes else self._static_routes()
+        return min(
+            (
+                route.context_windows[target] for route in self._public_search_routes(routes, target, reasoning_effort)
+                if requested_window is None or route.context_windows[target] >= requested_window
+            ),
+            default=None,
+        )
+
     def resolve_model_id(self, requested: str | None) -> str | None:
         # Never replace an explicit (including stale) choice. Admission/selection can reject it.
         return self._catalog.default_model if requested is None else requested
@@ -400,9 +435,10 @@ class ModelGateway:
         *,
         role: str = "main",
         routes: list[PoolRoute] | None = None,
+        check_catalog_window: bool = True,
     ) -> list[tuple[str, PoolRoute]]:
         # First item identifies the channel/model group, NOT the actual per-key attempt version.
-        if role == "main" and context_window_tokens is not None:
+        if check_catalog_window and role == "main" and context_window_tokens is not None:
             capacity = self.context_window_tokens(target)
             if capacity is None or context_window_tokens > capacity:
                 return []
@@ -488,6 +524,7 @@ class ModelGateway:
         task_class: str = "general",
         latency_preference: str = "balanced",
         role: str = "main",
+        public_search: bool = False,
     ) -> list[tuple[str, str, ChatOpenAI]]:
         if (
             role not in _ROLES
@@ -496,6 +533,7 @@ class ModelGateway:
             or (reasoning_effort is not None and reasoning_effort not in _EFFORTS)
             or type(requires_vision) is not bool
             or type(requires_tools) is not bool
+            or (public_search and role != "main")
             or (
                 context_window_tokens is not None
                 and (type(context_window_tokens) is not int or not 1 <= context_window_tokens <= 4_000_000)
@@ -511,8 +549,9 @@ class ModelGateway:
         options: list[tuple[tuple[Any, ...], str, PoolRoute, ModelExecutionProfile]] = []
         now = time.monotonic()
         for target in targets:
+            allowed = self._public_search_routes(routes, target, reasoning_effort) if public_search else routes
             for _, route in self._ordered_routes_for_model(
-                target, context_window_tokens, role=role, routes=routes
+                target, context_window_tokens, role=role, routes=allowed, check_catalog_window=not public_search,
             ):
                 profile = route.profiles.get(target, _UNKNOWN)
                 if (
