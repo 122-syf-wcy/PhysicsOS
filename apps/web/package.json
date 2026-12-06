@@ -48,9 +48,9 @@
     "idb": "8.0.4",
     "immer": "^10.1.1",
     "zustand": "^5.0.3",
-    "katex": "0.16.47",
-    "pdfjs-dist": "6.3.289",
-    "three": "0.180.0",
+    "katex": "0.19.1",
+    "pdfjs-dist": "6.5.438",
+    "three": "0.187.0",
     "zod": "4.6.7",
     "shiki": "^4.3.1",
     "@shikijs/langs": "^4.3.1",
@@ -68,13 +68,13 @@
     "mdast-util-math": "^3.0.0",
     "micromark-extension-gfm": "^3.0.0",
     "micromark-util-sanitize-uri": "^2.0.1",
-    "simple-icons": "16.31.0"
+    "simple-icons": "16.39.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.0",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
-    "@types/three": "0.180.0",
+    "@types/three": "0.187.0",
     "@types/mdast": "^4.0.4",
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "6.4.3",

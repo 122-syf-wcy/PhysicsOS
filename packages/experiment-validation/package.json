@@ -19,7 +19,7 @@
     "start": "node dist/server.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.62.1"
+    "@playwright/test": "^1.65.2"
   },
   "build": "tsc -p tsconfig.build.json",
   "start": "node dist/server.js"
