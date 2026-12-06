@@ -194,6 +194,8 @@ def select_turn(
     features: TeachingFeatures,
     scheduled_study: bool = False,
 ) -> TurnRoute:
+    if (request.slash_command or "").strip().lower().lstrip("/") == "search" and not request.search_enabled:
+        raise ApiError("PUBLIC_SEARCH_DISABLED", 422, "请开启联网后再检索公开资料。")
     if scheduled_study:
         if not (
             features.enabled and request.slash_command in STUDY_COMMANDS and request.mode == "tutor"

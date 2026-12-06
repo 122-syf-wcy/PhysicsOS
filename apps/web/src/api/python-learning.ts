@@ -325,10 +325,16 @@ export interface DeltaEvent {
 }
 
 const deltaPlanStep: z.ZodType<DeltaPlanStep> = z.object({
-  id: z.string(),
-  title: z.string(),
+  id: text,
+  title: text,
   status: z.enum(['pending', 'in_progress', 'done', 'failed']),
 })
+const planSnapshot = z.array(deltaPlanStep).max(8).refine(steps => new Set(steps.map(step => step.id)).size === steps.length)
+
+export function readPlan(value: unknown): readonly DeltaPlanStep[] | undefined {
+  const parsed = planSnapshot.safeParse(value)
+  return parsed.success ? parsed.data : undefined
+}
 
 const deltaArtifactEvent: z.ZodType<DeltaArtifactEvent> = z.object({
   id: z.string(),
@@ -367,7 +373,7 @@ const deltaEvent: z.ZodType<DeltaEvent> = z.object({
   statusText: z.string().optional(),
   resetContent: z.boolean().optional(),
   tool: deltaToolEvent.optional(),
-  plan: z.array(deltaPlanStep).optional(),
+  plan: planSnapshot.optional(),
   subagent: deltaSubagentEvent.optional(),
   artifact: deltaArtifactEvent.optional(),
   traceSpan: deltaTraceSpanEvent.optional(),
@@ -384,7 +390,7 @@ const receipt: z.ZodType<RunReceipt> = z.object({
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/)
 const problemRef = z.object({ problemId: id, revision: revision.positive(), digest: sha256.optional() })
 // A granted viewer gets a lesson, not the author's problem projection. Never infer a binding from canShare.
-const workCode = z.strictObject({ workId: id, parentVersionId: id.optional(), canReadSource: z.boolean() })
+const workCode = z.strictObject({ workId: id, parentVersionId: id.optional(), canReadSource: z.boolean(), viewProfile: z.literal('focus-overview-v1').optional() })
 const workFields = { versionId: id, jobId: id, title: z.string(), lesson: z.unknown().refine(value => value != null), canShare: z.boolean().default(false), code: workCode.optional() }
 const visualizationPlayback = z.strictObject({ launchUrl: z.string().min(1).max(8192), expiresAt: z.string().min(1).max(64) })
 const visualizationSource = z.strictObject({ workId: id, sourceSha256: sha256, files: z.record(z.string(), z.string()), parentVersionId: id.optional() })

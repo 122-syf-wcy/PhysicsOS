@@ -179,6 +179,10 @@ def serialize_automation(
         summary = {
             "OWNER_AUTHORIZATION_UNAVAILABLE": "运行失败：账号授权校验未通过",
             "AUTOMATION_STUDY_OUTPUT_UNAVAILABLE": "运行失败：未生成可发布的练习回复",
+            "MODEL_LENGTH": "运行失败：模型达到输出上限，未生成完整回复",
+            "MODEL_ROUTE_UNAVAILABLE": "运行失败：没有符合任务要求的模型线路",
+            "MODEL_CONNECTION_NOT_ESTABLISHED": "运行失败：未能连到模型，当前请求未发送",
+            "MODEL_OUTCOME_UNKNOWN": "结果未知：模型未返回确认结果，系统未自动重发",
         }.get(error_code, summary)
     return {
         "id": row.id,

@@ -296,6 +296,7 @@ class AgentWorker:
                     evidenceStatus=state["final_kind"],
                     citationEvidence=state.get("citation_evidence", {}),
                     verification=state.get("verification", {}),
+                    plan=state.get("plan", []),
                     subagents=state.get("subagents", []),
                     toolTrace=state.get("tool_trace", []),
                     citations=state.get("citations", []),
@@ -323,7 +324,9 @@ class AgentWorker:
         event["stage"] = next_cursor
         terminal = RunStatus.COMPLETED if next_cursor == "done" else None
         await tutor_input.recheck(check_blobs=handoff is None)
-        await require_material(context, state)
+        material = await require_material(context, state)
+        if event_type == "run.progress" and state.get("plan") and not (material or tutor_input.protected):
+            event["plan"] = state["plan"]
         if event_type == "assistant.message" and handoff is None:
             tutor_input.annotate(event)
         async with self.database.sessions() as session:

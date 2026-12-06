@@ -11,6 +11,7 @@ import {
   memoryContextError,
   readCitationEvidence,
   problemError,
+  readPlan,
   readProblemRef,
   readRecalledMemories,
   readSavedAdmission,
@@ -107,6 +108,18 @@ export interface LiveStageStep {
   readonly at: number
 }
 
+function appendStage(steps: readonly LiveStageStep[], stage: string, text: string, at: number): readonly LiveStageStep[] {
+  const last = steps.at(-1)
+  return !last || last.stage !== stage || (text && last.text !== text)
+    ? [...steps.slice(-5), { stage, text, at }] : steps
+}
+
+interface PlanProgress {
+  readonly runId: string
+  readonly plan: readonly DeltaPlanStep[]
+  readonly steps: readonly LiveStageStep[]
+}
+
 export interface LiveReply {
   readonly runId: string
   readonly revision: number
@@ -164,6 +177,7 @@ export interface SessionView {
   readonly problemChoice?: ProblemChoice
   readonly visualizationJobs: readonly VisualizationJob[]
   readonly visualizationSyncError?: string
+  readonly planProgress?: PlanProgress
   readonly checking?: { runId: string; at: number }
   readonly connection: 'connecting' | 'live' | 'reconnecting' | 'closed'
   readonly error?: string
@@ -364,6 +378,24 @@ function problemBindings(events: readonly SessionEvent[], problems: readonly Ses
   return { heads, bind }
 }
 
+const stageFromCheckpoint: Readonly<Record<string, string>> = {
+  model: 'thinking', tools: 'solving', answer: 'writing',
+  thinking: 'thinking', searching: 'searching', solving: 'solving', writing: 'writing',
+}
+const terminalRunEvents = new Set(['assistant.message', 'physics.question.result', 'run.failed', 'run.interrupted', 'run.cancelled'])
+
+const contextTooLarge = '本轮材料超出模型上下文容量。请缩小上下文范围、减少附件页数，或选择支持更大窗口的模型。'
+const runFailureExplanations: Readonly<Record<string, string>> = {
+  CONTEXT_WINDOW_EXCEEDED: contextTooLarge,
+  PROBLEM_CONTEXT_TOO_LARGE: contextTooLarge,
+  MODEL_CONTEXT_UNAVAILABLE: '模型上下文配置已变化。请检查窗口后再手动重试。',
+  MODEL_ROUTE_UNAVAILABLE: '没有符合本轮要求的模型线路。请切换支持所需能力的模型后重试。',
+  MODEL_CONNECTION_NOT_ESTABLISHED: '未能连到模型，本步请求未发送。请稍后重试。',
+  MODEL_OUTCOME_UNKNOWN: '上游可能已接收本轮请求，但未返回可确认的结果。系统没有自动重发。',
+  MODEL_LENGTH: '模型达到输出上限，未生成完整回复。请缩短问题或降低思考档位后重试。',
+  RUN_DEADLINE_EXCEEDED: '本轮执行超时，未取得最终回复。请稍后重试。',
+}
+
 function foldEvents(
   events: readonly SessionEvent[],
   sceneCache: ReadonlyMap<string, unknown>,
@@ -374,15 +406,18 @@ function foldEvents(
   const messages: ChatMessage[] = []
   const cards = new Map<string, SceneCard>()
   const activeRuns = new Set<string>(mainRun(activeRunHint) ? [activeRunHint] : [])
+  const plans = new Map<string, PlanProgress>()
   let checking: SessionView['checking']
   let failed = false
 
   for (const event of events) {
     const data = event.data
+    if (event.runId && terminalRunEvents.has(event.eventType)) plans.delete(event.runId)
     switch (event.eventType) {
       case 'session.rewound': {
         // A retained user message need not retain its run's terminal event.
         activeRuns.clear()
+        plans.clear()
         checking = undefined
         failed = false
         break
@@ -429,6 +464,13 @@ function foldEvents(
           if (data.stage === 'solving' && data.statusText === '正在核验' && data.superseded !== true) {
             checking = { runId: event.runId, at: Date.parse(event.at) }
           }
+          const plan = data.superseded !== true ? readPlan(data.plan) : undefined
+          if (plan) {
+            const stage = typeof data.stage === 'string' && Object.hasOwn(stageFromCheckpoint, data.stage) ? stageFromCheckpoint[data.stage] : undefined
+            const steps = plans.get(event.runId)?.steps ?? []
+            const text = typeof data.statusText === 'string' ? data.statusText : ''
+            plans.set(event.runId, { runId: event.runId, plan, steps: stage ? appendStage(steps, stage, text, Date.parse(event.at)) : steps })
+          }
         }
         break
       }
@@ -447,7 +489,7 @@ function foldEvents(
         const citations = available?.filter(c => citationEvidence.claimedChunkIds.includes(c.chunkId))
         const webCitations = readWebCitations(data.webCitations)
         const toolTrace = readSteps(data.toolTrace, deltaToolEvent)
-        const plan = Array.isArray(data.plan) && data.plan.length ? (data.plan as DeltaPlanStep[]) : undefined
+        const plan = readPlan(data.plan)
         const subagents = readSteps(data.subagents, deltaSubagentEvent)
         const artifacts = Array.isArray(data.artifacts) && data.artifacts.length ? (data.artifacts as DeltaArtifactEvent[]) : undefined
         const verification = readVerification(data.verification)
@@ -471,7 +513,7 @@ function foldEvents(
           ...(data.citationEvidence || available?.length ? { citationEvidence } : {}),
           ...(webCitations ? { webCitations } : {}),
           ...(toolTrace ? { toolTrace } : {}),
-          ...(plan ? { plan } : {}),
+          ...(plan?.length ? { plan } : {}),
           ...(subagents ? { subagents } : {}),
           ...(artifacts ? { artifacts } : {}),
           ...(!jobId && !data.jobId || data.verification ? { verification } : {}),
@@ -508,13 +550,7 @@ function foldEvents(
         if (event.runId) activeRuns.delete(event.runId)
         failed = true
         const code = typeof data.code === 'string' ? data.code : 'AGENT_STEP_FAILED'
-        const explanation = memoryContextError(code) ?? (code === 'CONTEXT_WINDOW_EXCEEDED' || code === 'PROBLEM_CONTEXT_TOO_LARGE'
-          ? '本轮材料超出模型上下文容量。请缩小上下文范围、减少附件页数，或选择支持更大窗口的模型。'
-          : code === 'MODEL_CONTEXT_UNAVAILABLE'
-            ? '模型上下文配置已变化。请检查窗口后再手动重试。'
-          : code === 'MODEL_OUTCOME_UNKNOWN'
-            ? '上游可能已接收本轮请求，但未返回可确认的结果。系统没有自动重发。'
-            : undefined)
+        const explanation = memoryContextError(code) ?? (Object.hasOwn(runFailureExplanations, code) ? runFailureExplanations[code] : undefined)
         messages.push({
           id: event.eventId,
           role: 'system',
@@ -560,6 +596,7 @@ function foldEvents(
     problemHeads: bindings.heads,
     cards: [...cards.values()].sort((a, b) => a.seq - b.seq),
     activeRuns,
+    planProgress: [...plans.values()].findLast(progress => activeRuns.has(progress.runId)),
     failed,
     checking: checking && activeRuns.has(checking.runId) ? checking : undefined,
   }
@@ -1096,6 +1133,7 @@ export class PythonSessionModel implements Observable<AgentState> {
       problemSyncError: previous?.problemSyncError,
       visualizationJobs: this.canAuthorVisualizations() ? mergeJobs(previous?.visualizationJobs ?? [], eventJobs(events, raw.id)) : [],
       checking: folded.checking,
+      planProgress: folded.planProgress,
       connection: raw.isLegacyArchive ? 'closed' : (previous?.connection ?? 'connecting'),
       pending: previous?.pending.filter(item => !admittedRequests.has(item.requestId))
         ?? (restored && !admittedRequests.has(restored.input.requestId)
@@ -1142,6 +1180,7 @@ export class PythonSessionModel implements Observable<AgentState> {
       ...ledger, problemHeads: folded.problemHeads,
       visualizationJobs: this.canAuthorVisualizations() ? mergeJobs(previous.visualizationJobs, eventJobs(incoming, sessionId)) : [],
       checking: folded.checking,
+      planProgress: folded.planProgress,
       pending: previous.pending.filter(item => !admittedRequests.has(item.requestId)),
     }
     this.publish({ views: { ...this.state.views, [sessionId]: nextView } })
@@ -1175,7 +1214,10 @@ export class PythonSessionModel implements Observable<AgentState> {
   acceptDelta = (delta: DeltaEvent): void => {
     if (!mainRun(delta.runId)) return
     this.updateView(delta.sessionId, view => {
-      if (view.timelineSyncing || (view.session.timelineRevision > 0 && !this.activeRuns.get(delta.sessionId)?.has(delta.runId))) return view
+      const active = this.activeRuns.get(delta.sessionId)?.has(delta.runId)
+      // A buffered delta cannot reopen a settled or rewound run.
+      if (view.timelineSyncing || (!active && (view.session.timelineRevision > 0
+        || view.events.some(event => event.runId === delta.runId && terminalRunEvents.has(event.eventType))))) return view
       const live = view.session.live
       const sameRun = live?.runId === delta.runId
       if (sameRun && delta.revision <= live.revision) return view
@@ -1186,14 +1228,8 @@ export class PythonSessionModel implements Observable<AgentState> {
       const nextStatusText = delta.statusText
         ?? (inferredStage !== prevStage ? undefined : sameRun ? live.statusText : undefined)
       const prevSteps = sameRun ? live.steps : []
-      let nextSteps = prevSteps
-      if (delta.stage || delta.statusText || inferredStage !== prevStage) {
-        const stepText = nextStatusText ?? ''
-        const last = prevSteps.at(-1)
-        if (!last || last.stage !== inferredStage || (stepText && last.text !== stepText)) {
-          nextSteps = [...prevSteps.slice(-5), { stage: inferredStage, text: stepText, at: now }]
-        }
-      }
+      const nextSteps = delta.stage || delta.statusText || inferredStage !== prevStage
+        ? appendStage(prevSteps, inferredStage, nextStatusText ?? '', now) : prevSteps
       const prevTools = sameRun ? live.tools : []
       let nextTools = prevTools
       if (delta.tool) {
@@ -1208,8 +1244,7 @@ export class PythonSessionModel implements Observable<AgentState> {
         }
       }
       const baseContent = delta.resetContent ? '' : (sameRun ? live.content : '')
-      const prevPlan = sameRun ? (live.plan ?? []) : []
-      const nextPlan = delta.plan ? delta.plan : prevPlan
+      const nextPlan = delta.plan ?? (sameRun ? live.plan : undefined)
       const prevSubagents = sameRun ? (live.subagents ?? []) : []
       let nextSubagents = prevSubagents
       if (delta.subagent) {

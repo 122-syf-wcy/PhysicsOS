@@ -109,8 +109,8 @@ async def _chat(
             await gateway.aclose()
 
 
-def _reply(text: str = REPLY) -> httpx.Response:
-    choice = {"index": 0, "delta": {"role": "assistant", "content": text}, "finish_reason": "stop"}
+def _reply(text: str = REPLY, *, finish_reason: str = "stop") -> httpx.Response:
+    choice = {"index": 0, "delta": {"role": "assistant", "content": text}, "finish_reason": finish_reason}
     return httpx.Response(
         200,
         headers={"Content-Type": "text/event-stream"},
@@ -198,6 +198,65 @@ async def test_pi_off_legacy_profiles_only_answer_optional_tool_text(
         assert all(value is None for value in attempt["usage"].values())
     else:
         assert sent == attempts == []
+
+
+@pytest.mark.parametrize("hot", [True, False], ids=["in-process", "worker"])
+@pytest.mark.parametrize("connects", [True, False], ids=["redial-succeeds", "still-offline"])
+async def test_one_binding_redials_only_once_after_a_definite_connect_failure(
+    db: Database, tmp_path: Path, hot: bool, connects: bool
+) -> None:
+    attempts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempts.append(str(request.url.host))
+        assert request.extensions["timeout"]["read"] >= 45
+        if len(attempts) == 1 or not connects:
+            raise httpx.ConnectTimeout("offline fixture never opened a socket", request=request)
+        return _reply()
+
+    async with _chat(db, tmp_path, hot, {"primary": {}}, handler) as (_, api, worker, sid):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "redial")
+    assert attempts == ["primary.invalid", "primary.invalid"]
+    assert [item["attemptIndex"] for item in receipts] == [0, 1]
+    assert [item["status"] for item in receipts] == ["not_sent", "succeeded" if connects else "not_sent"]
+    assert receipts[0]["errorCode"] == "MODEL_CONNECTION_NOT_ESTABLISHED"
+    if connects:
+        assert status == "completed" and events[-1]["data"]["content"] == REPLY
+    else:
+        assert status == "failed" and events[-1]["data"]["code"] == "MODEL_CONNECTION_NOT_ESTABLISHED"
+
+
+@pytest.mark.parametrize("hot", [True, False], ids=["in-process", "worker"])
+async def test_truncated_legacy_reply_is_never_committed_as_an_answer(db: Database, tmp_path: Path, hot: bool) -> None:
+    preview = "incomplete provider draft"
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return _reply(preview, finish_reason="length")
+
+    async with _chat(db, tmp_path, hot, {"primary": {}, "backup": {}}, handler) as (_, api, worker, sid):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "truncated")
+    assert status == "failed" and events[-1]["data"]["code"] == "MODEL_LENGTH"
+    assert preview not in str(events)
+    assert not any(item["eventType"] == "assistant.message" for item in events)
+    assert calls == len(receipts) == 1
+    assert receipts[0]["status"] == "failed" and receipts[0]["errorCode"] == "MODEL_LENGTH"
+
+
+async def test_explicit_search_without_consent_is_not_dispatched(db: Database, tmp_path: Path) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        pytest.fail("unauthorized search reached the model")
+
+    async with _chat(db, tmp_path, True, {"primary": {"supports_tools": True}}, handler) as (_, api, _, sid):
+        response = await api.post(f"{API}/sessions/{sid}/runs", json={
+            "sessionId": sid, "requestId": "search-off", "content": "请查找惯性资料",
+            "slashCommand": "/search", "searchEnabled": False,
+        })
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "PUBLIC_SEARCH_DISABLED"
+        assert (await api.get(f"{API}/sessions/{sid}/history")).raise_for_status().json() == []
 
 
 @pytest.mark.parametrize("hot", [True, False], ids=["in-process-image", "worker-pdf"])

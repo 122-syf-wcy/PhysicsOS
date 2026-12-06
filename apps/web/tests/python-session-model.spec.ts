@@ -403,6 +403,36 @@ describe('PythonSessionModel', () => {
     model.dispose()
   })
 
+  it('restores the matching plan from progress, keeps the committed outcome, and refuses stale activity', async () => {
+    const plan = [{ id: 'search', title: '查找惯性的公开资料', status: 'in_progress' },
+      { id: 'reply', title: '整理检索结果', status: 'pending' }] as const
+    const delta = { type: 'delta', sessionId: 's1', runId: 'research', revision: 1 } as const
+    const running = [ev(1, 'user.message', 'research', { content: '请搜索惯性的教学资料' }),
+      ev(2, 'run.progress', 'research', { stage: 'searching', statusText: '正在查找公开资料', plan })]
+    const model = new PythonSessionModel(makeStubApi({ history: vi.fn(async () => running) }))
+    await model.setAccount('teacher'); await model.open('s1')
+    const view = () => model.getSnapshot().views.s1!
+    expect(view().planProgress).toMatchObject({ runId: 'research', plan, steps: [{ stage: 'searching', text: '正在查找公开资料' }] })
+    model.acceptDelta({ ...delta, stage: 'connecting' })
+    expect(view().session.live?.plan).toBeUndefined()
+    const settled = [{ ...plan[0], status: 'failed' }, { ...plan[1], status: 'done' }]
+    model.acceptEvent(ev(3, 'assistant.message', 'research', { content: '未找到可用资料', plan: settled }))
+    expect(view().planProgress).toBeUndefined()
+    expect(view().session.live).toBeUndefined()
+    expect(view().session.messages.at(-1)?.plan).toEqual(settled)
+    model.acceptDelta({ ...delta, revision: 2, plan })
+    expect(view().session.live).toBeUndefined()
+
+    model.acceptEvent(ev(4, 'user.message', 'lab', { content: '打开单摆实验' }))
+    const lab = [{ id: 'lab', title: '匹配单摆实验', status: 'in_progress' }] as const
+    model.acceptDelta({ ...delta, runId: 'lab', plan: lab })
+    expect(view().session.live?.plan).toEqual(lab)
+    model.acceptEvent(ev(5, 'run.cancelled', 'lab', {}))
+    model.acceptDelta({ ...delta, runId: 'lab', revision: 2, plan: lab })
+    expect(view().session.live).toBeUndefined()
+    model.dispose()
+  })
+
   it('B: an idle run and PASS-looking output are not evidence for a scalar, even on replay', async () => {
     const claim = { status: 'verified', key: 'acceleration', label: '加速度', symbol: 'a', claimedValue: '3', claimedUnit: 'm/s²',
       expectedValue: '3', expectedUnit: 'm/s^2', source: 'physics_solve_question', sceneId: 'q1', sceneRevision: 1,

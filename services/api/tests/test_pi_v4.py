@@ -31,13 +31,16 @@ from physicsos_api.agent.pi_contract import (
 )
 from physicsos_api.agent.worker import AgentWorker
 from physicsos_api.agent.workflows import build_workflows
+from physicsos_api.agent.turn_router import TeachingFeatures
 from physicsos_api.agent_os.models import AgentMemory, AgentMemoryOperation, AgentMemoryUse, AgentRunTrace
+from physicsos_api.agent_os.scheduler import AutomationScheduler
 from physicsos_api.agent_os.service import AgentOsService
 from physicsos_api.app import create_app
 from physicsos_api.core.config import Settings
 from physicsos_api.core.db import Database
 from physicsos_api.db.models import AgentProject, AgentRun, AgentSession, AgentStepReceipt
 from physicsos_api.db.repository import RunRepository
+from physicsos_api.identity.models import AuthSchool, AuthUser
 from test_context_workflow import seed_dialogue
 from test_p2_platform import (
     OTHER_HEADERS,
@@ -166,6 +169,11 @@ async def _local_api(
             if callback_error is not None:
                 assert (first["type"], first.get("code")) == ("error", callback_error)
                 return httpx.Response(200, content=frame(1, "error", code=callback_error))
+            if first["type"] == "message" and first["stopReason"] == "length":
+                assert first["text"] == "" and first["toolCalls"] == []
+                replay = (await cb.post(url, json=body)).raise_for_status().json()
+                assert replay == first
+                return httpx.Response(200, content=frame(1, "error", code="MODEL_LENGTH"))
             assert first["type"] == "message" and first["stopReason"] == "stop", first
             replay = (await cb.post(url, json=body)).raise_for_status().json()
             assert replay == first
@@ -263,6 +271,66 @@ async def _uses(db: Database, rid: str) -> list[tuple[str, int]]:
             select(AgentMemoryUse.memory_id, AgentMemoryUse.version).where(AgentMemoryUse.run_id == rid)
         )
         return [(memory, version) for memory, version in rows.tuples()]
+
+
+@pytest.mark.parametrize("case", ["recovers", "length-twice", "unknown"])
+async def test_scheduled_practice_only_regenerates_a_known_truncation(
+    db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str,
+) -> None:
+    steering = "给一道简短原创题及答案"
+    config = _configured(tmp_path, True).model_copy(update={**ENABLED, "agent_max_run_seconds": RUN_BUDGET})
+
+    class PracticeModel(TeachingModel):
+        async def ainvoke(self, messages: list[Any]) -> AIMessage:
+            self.requests.append(messages)
+            if case == "unknown":
+                raise httpx.ReadTimeout("provider response not received")
+            if len(self.requests) == 1 or case == "length-twice":
+                return AIMessage(content="private truncated draft", response_metadata={"finish_reason": "length"})
+            assert steering in messages[0].content
+            return AIMessage(content="练习：为什么小车离开斜坡后仍会向前？答案：小车具有惯性。")
+
+    gateway = WindowGateway(config, None)
+    model = PracticeModel()
+    gateway.backends["primary"] = model
+    async with db.sessions.begin() as session:
+        session.add(AuthSchool(id=TEACHER.school_id, name="Study fixture"))
+        session.add(AuthUser(
+            id=TEACHER.account_id, owner_key=TEACHER.owner_key, school_id=TEACHER.school_id,
+            username=TEACHER.username, display_name="Teacher", password_hash="unused", role=TEACHER.role,
+        ))
+    app = create_app(config, database=db, auth_provider=MultiUserFakeAuth(), model_gateway=gateway)
+    async with _local_api(app, monkeypatch, callback_error="MODEL_OUTCOME_UNKNOWN" if case == "unknown" else None) as (api, turns):
+        async with db.sessions() as session:
+            job = await AgentOsService(session).create_automation(
+                TEACHER, name="Test practice recovery", cron_expr="0 20 * * *",
+                prompt="/quiz 请出惯性的练习题。", enabled=True,
+            )
+        scheduler = AutomationScheduler(
+            database=db, coordinator=app.state.run_coordinator, hub=app.state.event_hub,
+            teaching_features=TeachingFeatures(enabled=True),
+        )
+        admission = await scheduler.trigger_now(TEACHER, job["id"])
+        assert admission is not None
+        sid, rid = admission["sessionId"], admission["runId"]
+        error = {"length-twice": "MODEL_LENGTH", "unknown": "MODEL_OUTCOME_UNKNOWN"}.get(case)
+        data = await _finish(api, sid, rid, error=error)
+        attempts = (await api.get(f"{URL}/runs/{rid}/metering")).raise_for_status().json()["attempts"]
+        history = await _history(api, sid, rid)
+    assert turns == ["v4"]
+    assert "private truncated draft" not in str(history)
+    assert all(attempt["requestedEffort"] == "low" for attempt in attempts)
+    assert steering not in model.requests[0][0].content
+    if case == "unknown":
+        assert len(model.requests) == 1 and [row["status"] for row in attempts] == ["unknown"]
+    else:
+        assert len(model.requests) == 2
+        assert attempts[0]["errorCode"] == "MODEL_LENGTH" and attempts[0]["status"] == "failed"
+        assert attempts[0]["attemptId"] != attempts[1]["attemptId"]
+        if case == "recovers":
+            assert attempts[1]["status"] == "succeeded" and "答案" in data["content"]
+        else:
+            assert attempts[1]["errorCode"] == "MODEL_LENGTH"
 
 
 @pytest.mark.parametrize("version,capacity,expected", [("v2", 128_000, 128_000), ("v4", 1_000_000, 800_000)])
@@ -404,7 +472,10 @@ async def test_automatic_strategy_does_not_replace_prior_settings_or_explicit_wi
 async def test_pi_v4_switches_default_off_and_admission_is_pinned(
     db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    flags = (*ENABLED, "pi_tutor_research_enabled", "pi_tutor_problem_enabled", "pi_tutor_work_enabled")
+    flags = (
+        *ENABLED, "pi_tutor_research_enabled", "pi_tutor_public_search_enabled",
+        "pi_tutor_problem_enabled", "pi_tutor_work_enabled",
+    )
     for flag in flags:
         monkeypatch.delenv(f"PHYSICSOS_BACKEND_{flag.upper()}", raising=False)
     settings = _configured(tmp_path, False).model_copy(

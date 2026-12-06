@@ -74,9 +74,15 @@ describe('P0 evidence as rendered to the reader', () => {
     await act(async () => {
       agent!.acceptEvent({ ...event(1, { code: 'CONTEXT_WINDOW_EXCEEDED' }), eventType: 'run.failed' })
       agent!.acceptEvent({ ...event(2, { code: 'MODEL_OUTCOME_UNKNOWN' }), eventType: 'run.failed' })
+      agent!.acceptEvent({ ...event(3, { code: 'MODEL_ROUTE_UNAVAILABLE' }), eventType: 'run.failed' })
+      agent!.acceptEvent({ ...event(4, { code: 'MODEL_CONNECTION_NOT_ESTABLISHED' }), eventType: 'run.failed' })
+      agent!.acceptEvent({ ...event(5, { code: 'MODEL_LENGTH' }), eventType: 'run.failed' })
     })
     expect(document.body.textContent).toContain('请缩小上下文范围')
     expect(document.body.textContent).toContain('系统没有自动重发')
+    expect(document.body.textContent).toContain('没有符合本轮要求的模型线路')
+    expect(document.body.textContent).toContain('本步请求未发送')
+    expect(document.body.textContent).toContain('模型达到输出上限')
   })
 
   it('B: a completed answer shows the actual conflict, failed tool detail, timed-out subagent and non-success spans', async () => {
@@ -121,6 +127,37 @@ describe('P0 evidence as rendered to the reader', () => {
     for (const i of [2, 3, 4, 5]) { await openTrace(i); expect(verdict(pane()).dataset.verificationStatus).toBe('unverified') }
     await act(async () => { fireEvent.change(within(pane()).getByRole('combobox', { name: '选择追踪的运行' }), { target: { value: 'r1' } }) })
     expect(verdict(pane()).textContent).toContain('已核验数值'); expect(document.body.textContent).not.toMatch(/全答.*通过|物理核验通过/)
+  })
+
+  it('keeps this turn’s plan above public activity and only labels the fully completed plan as done', async () => {
+    await mount([])
+    const plan = [{ id: 'setup', title: '确定单摆的控制变量', status: 'done' },
+      { id: 'lab', title: '匹配单摆实验', status: 'in_progress' }] as const
+    const base = { type: 'delta', sessionId: 's1', runId: 'r1' } as const
+    await act(async () => {
+      agent!.acceptEvent({ ...event(1, { content: '安排单摆对照实验' }), eventType: 'user.message' })
+      agent!.acceptDelta({ ...base, revision: 1, stage: 'thinking', statusText: '正在梳理控制变量', plan })
+      agent!.acceptDelta({ ...base, revision: 2, stage: 'solving', statusText: '正在匹配单摆实验', reasoning: 'provider-private-marker' })
+    })
+    const live = document.querySelector<HTMLElement>('[data-streaming]')!
+    const card = live.querySelector('[data-agent-plan]')!
+    const progress = within(live).getByRole('list', { name: '本轮执行进展' })
+    expect(card.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(progress.textContent).toContain('正在梳理控制变量')
+    expect(live.textContent).toContain('正在匹配单摆实验')
+    expect(live.textContent).not.toContain('provider-private-marker')
+    expect(card.querySelector('[data-step-status="in_progress"] svg')).not.toBeNull()
+
+    await act(async () => {
+      agent!.acceptEvent({ ...event(2, { content: '已找到交互实验', plan: [plan[0], { ...plan[1], status: 'done' }], elapsedMs: 120 }), runId: 'r1' })
+      agent!.acceptEvent(event(3, { content: '另一轮未找到实验', plan: [{ ...plan[1], status: 'pending' }] }))
+    })
+    expect(document.querySelector('[data-streaming]')).toBeNull()
+    const finished = row(2).querySelector('[data-agent-plan]')!
+    expect(finished.textContent).toContain('计划已完成 · 2/2')
+    expect(finished.compareDocumentPosition(row(2).querySelector('[data-ai-status="done"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(row(3).textContent).not.toContain('计划已完成')
+    expect(row(3).textContent).toContain('未完成')
   })
 
   it('shows a new live failure without borrowing the preceding run’s positive trace or tools', async () => {

@@ -460,9 +460,10 @@ async def invoke_candidates(
     recheck: Callable[[], Awaitable[None]] | None = None,
     on_fallback: Callable[[], None] | None = None,
 ) -> tuple[AIMessage, dict[str, Any]]:
-    from physicsos_api.agent.models import candidate_metadata
+    from physicsos_api.agent.models import ModelGateway, candidate_metadata
 
-    for index, (route, _label, base) in enumerate(candidates):
+    attempts = list(candidates)
+    for index, (route, _label, base) in enumerate(attempts):
         dispatch = await prepare(base)  # binding/hydration are not provider calls
         info = candidate_metadata(base)
         attempt = None
@@ -508,7 +509,13 @@ async def invoke_candidates(
                 await attempt.finish(status=status, error_code=code)
             if route and callable(mark := getattr(models, "mark_route_failed", None)):
                 mark(route)
-            if not retry or index + 1 == len(candidates):
+            # A single binding can redial once only if the transport never sent the POST.
+            if (
+                status == "not_sent" and role == "main" and index == 0 and len(attempts) == 1
+                and isinstance(models, ModelGateway) and models.retry_count > 0
+            ):
+                attempts.append(attempts[0])
+            if not retry or index + 1 == len(attempts):
                 if recheck is not None:
                     await recheck()  # surface revoked input even when ambiguous failure precludes fallback
                 raise ModelCallError(code) from None
@@ -518,15 +525,17 @@ async def invoke_candidates(
         finally:
             _CURRENT.reset(token)
         meta = _map(reply.response_metadata)
+        length = meta.get("finish_reason") == "length"
         refused = (
             meta.get("finish_reason") == "content_filter"
             or meta.get("normalized_finish_reason") == "refusal"
             or bool(reply.additional_kwargs.get("refusal"))
         )
-        status = "rejected" if refused else "succeeded"
+        status = "rejected" if refused else "failed" if length else "succeeded"
         if attempt:
             result = await attempt.finish(
-                status=status, response=reply, error_code="MODEL_RESPONSE_REFUSED" if refused else None
+                status=status, response=reply,
+                error_code="MODEL_RESPONSE_REFUSED" if refused else "MODEL_LENGTH" if length else None,
             )
         else:
             observation.message(reply)
@@ -539,7 +548,7 @@ async def invoke_candidates(
             }
         if refused:
             raise ModelCallError("MODEL_RESPONSE_REFUSED")  # never route around a safety refusal
-        if route and callable(mark := getattr(models, "mark_route_succeeded", None)):
+        if not length and route and callable(mark := getattr(models, "mark_route_succeeded", None)):
             mark(route)
         result = {
             **result,

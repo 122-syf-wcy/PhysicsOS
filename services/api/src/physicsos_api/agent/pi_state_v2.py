@@ -26,7 +26,8 @@ from physicsos_api.agent.pi_contract import (
     is_public_search_run,
 )
 from physicsos_api.agent.pi_state import PiAction, PiState, model_step_key
-from physicsos_api.db.models import AgentRun, AgentStepReceipt
+from physicsos_api.conversations.pubsub import SESSION_EVENTS_CHANNEL, emit_pg_notify
+from physicsos_api.db.models import AgentEvent, AgentOutbox, AgentRun, AgentStepReceipt
 from physicsos_api.db.repository import canonical_digest
 from physicsos_api.schemas import Citation, Digest, OpaqueId, StrictModel
 
@@ -35,6 +36,16 @@ _MODEL_PENDING = "pending_model_step"  # Shared with worker recovery and final c
 _DIALOGUE_PENDING = "pi_pending_dialogue_v2"
 _TOOLS_PENDING = "pi_pending_tools_v2"
 _USED_CONTEXT = "pi_used_context_v4"
+_PUBLIC_PLAN = "pi_public_plan_v4"
+_PLAN_STEPS = {
+    "request": ("thinking", "梳理本轮教学请求"),
+    "lookup": ("searching", "检索教学资料"),
+    "search": ("searching", "查找本轮问题的公开资料"),
+    "read": ("searching", "读取选中的公开网页"),
+    "physics": ("solving", "核对本题的物理条件与结果"),
+    "submit": ("solving", "提交课堂演示任务"),
+    "reply": ("writing", "整理结果并答复"),
+}
 
 type _Trace = list[tuple[dict[str, Any], list[dict[str, Any]]]]
 type _SafeCount = Annotated[int, Field(ge=0, lt=2**53)]
@@ -419,6 +430,60 @@ class PiStateV4(PiStateV2):
     default_graph = PI_GRAPH_V4
     manifest_type = _TeachingManifest
     round_type = TeachingRound
+
+    @staticmethod
+    def _plan_rows(steps: dict[str, str]) -> list[dict[str, str]]:
+        return [
+            {"id": f"pi-{step}", "title": title, "status": steps[step]}
+            for step, (_, title) in _PLAN_STEPS.items() if step in steps
+        ]
+
+    async def plan_step(
+        self, step: str, status: Literal["in_progress", "done", "failed"], *, planned: tuple[str, ...] = ()
+    ) -> None:
+        # Persist only server-owned labels. The run lease fences stale callbacks and replay.
+        async with self._locked_run() as locked:
+            db, session, run = locked.db, locked.session, locked.run
+            previous = run.state_json.get(_PUBLIC_PLAN, {})
+            if step == "request":
+                if previous or not planned:
+                    return
+                steps = {key: "pending" for key in (*planned, "reply")}
+            elif previous:
+                steps = {**previous, "request": "done"}
+                if step != "reply" and status == "in_progress":
+                    steps["reply"] = "pending"
+            else:
+                return
+            steps[step] = status
+            if steps == previous:
+                return
+            run.state_json = {**run.state_json, _PUBLIC_PLAN: steps}
+            stage, title = _PLAN_STEPS[step]
+            prefix = {"in_progress": "正在", "done": "已完成：", "failed": "未完成："}[status]
+            session.next_seq += 1
+            event_id = str(uuid4())
+            notice = {"session_id": session.id, "seq": session.next_seq}
+            db.add_all([
+                AgentEvent(
+                    id=event_id, run_id=run.id, account_id=run.account_id, session_id=session.id,
+                    seq=session.next_seq, event_type="run.progress",
+                    payload={"stage": stage, "statusText": prefix + title, "plan": self._plan_rows(steps)},
+                ),
+                AgentOutbox(
+                    id=str(uuid4()), event_id=event_id, run_id=run.id, message_type="agent.event.committed",
+                    payload={**notice, "run_id": run.id, "event_id": event_id},
+                ),
+            ])
+            await emit_pg_notify(db, SESSION_EVENTS_CHANNEL, notice)
+
+    async def final_plan(self) -> list[dict[str, str]]:
+        async with self._locked() as (_, run, _):
+            steps = run.state_json.get(_PUBLIC_PLAN, {})
+            if not steps:
+                return []
+            settled = {key: "pending" if status == "in_progress" else status for key, status in steps.items()}
+            return self._plan_rows({**settled, "request": "done", "reply": "done"})
 
     async def used_context(self) -> list[str]:
         async with self._locked() as (_, run, _):

@@ -131,29 +131,33 @@ function PlanActivityGlyph() {
 function AgentPlanBlock({ steps, live = false }: { steps: readonly DeltaPlanStep[]; live?: boolean }) {
   if (!steps.length) return null
   const doneCount = steps.filter(s => s.status === 'done').length
+  const complete = !live && doneCount === steps.length
   return (
     <div className={css.agentPlanCard} data-agent-plan data-live={live ? '' : undefined}>
       <div className={css.agentPlanHead}>
         <span>执行规划</span>
         <span className={css.agentPlanCount} aria-label={`已完成 ${doneCount} 项，共 ${steps.length} 项`}>
-          {doneCount}/{steps.length}
+          {complete ? '计划已完成 · ' : ''}{doneCount}/{steps.length}
         </span>
       </div>
       <ol className={css.agentPlanList} role="list" aria-label="执行步骤">
-        {steps.map(step => (
-          <li key={step.id} className={css.agentPlanItem} data-step-status={step.status}>
-            <span className={css.agentPlanStatus}>
-              {step.status === 'in_progress' ? <PlanActivityGlyph /> : (
-                <span className={css.agentPlanMarker} aria-hidden="true">
-                  {step.status === 'failed' ? <IconCloseOutlineMedium size={14} />
-                    : <StateDot state={step.status === 'done' ? 'done' : 'idle'} size={13} appearance="step" />}
-                </span>
-              )}
-              {planStepLabels[step.status]}
-            </span>
-            <span className={css.agentPlanTitle}>{step.title}</span>
-          </li>
-        ))}
+        {steps.map(step => {
+          const status = !live && step.status === 'in_progress' ? 'pending' : step.status
+          return (
+            <li key={step.id} className={css.agentPlanItem} data-step-status={status}>
+              <span className={css.agentPlanStatus}>
+                {status === 'in_progress' ? <PlanActivityGlyph /> : (
+                  <span className={css.agentPlanMarker} aria-hidden="true">
+                    {status === 'failed' ? <IconCloseOutlineMedium size={14} />
+                      : <StateDot state={status === 'done' ? 'done' : 'idle'} size={13} appearance="step" />}
+                  </span>
+                )}
+                {!live && status === 'pending' ? '未完成' : planStepLabels[status]}
+              </span>
+              <span className={css.agentPlanTitle}>{step.title}</span>
+            </li>
+          )
+        })}
       </ol>
     </div>
   )
@@ -283,10 +287,10 @@ function Message({
   return (
     <article className={`${css.message} ${css.assistantMessage}`} data-message-id={message.id} data-role="assistant">
       {problemLink}
+      {message.plan && <AgentPlanBlock steps={message.plan} />}
       {(message.toolTrace?.length || message.elapsedMs) ? (
         <ChatAgentStatus mode="done" elapsedMs={message.elapsedMs} tools={message.toolTrace} />
       ) : null}
-      {message.plan && <AgentPlanBlock steps={message.plan} />}
       {message.subagents && <AgentSubagentsBlock subagents={message.subagents} />}
       {(message.verification || message.problemStatus) && <PhysicsVerification verification={message.verification} problemStatus={message.problemStatus} />}
       {onRecalculate && <button type="button" className={css.msgActionBtn} onClick={onRecalculate} disabled={recalculateDisabled}>
@@ -301,12 +305,6 @@ function Message({
           ))}
         </div>
       )}
-      {message.reasoning ? (
-        <details className={css.reasoningBlock}>
-          <summary>思考过程</summary>
-          <MarkdownText text={message.reasoning} labels={labels} variant="compact" />
-        </details>
-      ) : null}
       <MarkdownText text={message.content} labels={labels} />
       {message.artifacts && (
         <AgentArtifactsBlock artifacts={message.artifacts} onLaunchLab={onLaunchLab} onInspectLab={onInspectLab} />
@@ -510,6 +508,11 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
     return runtime.regenerateQuestionCode(sceneId)
   }, [runtime, selected, canWriteNow])
   const blank = composerAvailable && !timelineBusy && (!view || (view.session.messages.length === 0 && !view.session.live && view.pending.length === 0 && view.visualizationJobs.length === 0))
+  const live = view?.session.live
+  const checkpoint = !live || view?.planProgress?.runId === live.runId ? view?.planProgress : undefined
+  const livePlan = live?.plan ?? checkpoint?.plan
+  const activity = live?.stage && live.stage !== 'connecting' ? live.steps : checkpoint?.steps ?? live?.steps
+  const currentActivity = activity?.at(-1)
   const running = view?.session.status === 'running'
   const hasPending = view?.pending.some(item => !item.uncertain) ?? false
   const hasUnconfirmed = view?.pending.some(item => item.uncertain) ?? false
@@ -1047,21 +1050,17 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
 
               {showActiveStatus ? (
                 <article className={`${css.message} ${css.assistantMessage} ${css.streamingMessage}`} data-role="assistant" data-streaming="true" aria-live="polite">
+                  {livePlan && <AgentPlanBlock steps={livePlan} live />}
                   <ChatAgentStatus
                     mode="active"
-                    stage={view.session.live?.stage ?? (view.checking ? 'solving' : 'connecting')}
-                    statusText={view.session.live?.statusText ?? (view.checking ? '正在核验' : running || view.pending.some(item => item.queued) ? '已接收，等待 Agent 开始' : '正在发送问题…')}
-                    startedAt={view.session.live?.startedAt ?? view.checking?.at}
+                    stage={currentActivity?.stage ?? (view.checking ? 'solving' : 'connecting')}
+                    statusText={currentActivity?.text || (currentActivity && currentActivity.stage !== 'connecting' ? undefined : view.checking ? '正在核验'
+                      : running || view.pending.some(item => item.queued) ? '已接收，等待 Agent 开始' : '正在发送问题…')}
+                    startedAt={live?.startedAt ?? checkpoint?.steps[0]?.at ?? view.checking?.at}
+                    steps={activity}
                     tools={view.session.live?.tools}
                   />
-                  {view.session.live?.plan?.length ? <AgentPlanBlock steps={view.session.live.plan} live /> : null}
                   {view.session.live?.subagents?.length ? <AgentSubagentsBlock subagents={view.session.live.subagents} /> : null}
-                  {view.session.live?.reasoning ? (
-                    <details className={css.reasoningBlock} open={!view.session.live.content}>
-                      <summary>思考过程</summary>
-                      <MarkdownText text={view.session.live.reasoning} streaming labels={labels} variant="compact" />
-                    </details>
-                  ) : null}
                   {view.session.live?.content ? <MarkdownText text={view.session.live.content} streaming labels={labels} /> : null}
                   {view.session.live?.artifacts?.length ? (
                     <AgentArtifactsBlock

@@ -360,8 +360,6 @@ button.sessionTitle:hover { color: var(--physics-accent-strong); }
 .pendingTag { margin-inline-start: 8px; color: var(--physics-ink-muted); font-size: 12px; }
 .assistantMessage { color: var(--dsw-alias-label-primary); line-height: 1.72; }
 .assistantMessage :global(p:first-child) { margin-block-start: 0; }
-.reasoningBlock { margin-bottom: 10px; padding: 8px 12px; border-inline-start: 2px solid var(--physics-glass-border-soft); color: var(--dsw-alias-label-secondary); font-size: 13px; }
-.reasoningBlock > summary { cursor: pointer; user-select: none; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
 .systemMessage { width: fit-content; max-width: min(92%, 680px); padding: 6px 12px; border-radius: 10px; background: var(--physics-glass-fill); border: 1px solid var(--physics-glass-border-soft); color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .streamingMessage { min-height: 26px; }
 .streamPulse { display: inline-flex; align-items: center; gap: 5px; height: 22px; }

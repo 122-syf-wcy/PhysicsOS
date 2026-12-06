@@ -7,7 +7,7 @@ import json
 import os
 import socket
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -27,6 +27,7 @@ from physicsos_api.agent.pi_contract import (
     PI_GRAPH_AUTHOR,
     PI_GRAPH_V2,
     PI_GRAPH_V4,
+    PI_TEACHING_POLICY,
 )
 from physicsos_api.agent.search import SearxngSearchClient
 from physicsos_api.agent.visual_worker import VisualWorker
@@ -34,13 +35,16 @@ from physicsos_api.agent.worker import AgentWorker
 from physicsos_api.agent.workflows import build_workflows
 from physicsos_api.app import create_app
 from physicsos_api.core.config import Settings
+from physicsos_api.core.crypto import derive_pool_cipher_key, seal_pool_secret
 from physicsos_api.core.db import Database
 from physicsos_api.db.models import AgentRun, AgentSession, AgentStepReceipt, KnowledgeDocument
 from physicsos_api.experiments.models import GenerationChannel, QuestionCodeJob
 from physicsos_api.generation import visual_author, visual_jobs
 from physicsos_api.identity.models import AuthSchool, AuthUser
+from physicsos_api.ops.models import ModelPoolChannel, ModelPoolKey
 from physicsos_api.physics.client import PhysicsRuntimeClient
-from physicsos_api.schemas import WebCitation
+from physicsos_api.schemas import ReasoningEffort, WebCitation
+from physicsos_api.teaching.models import UsageReceipt
 from test_context_workflow import seed_dialogue
 from test_model_attempt_metering import chunk
 from test_p2_platform import TEACHER, TEACHER_HEADERS, MultiUserFakeAuth
@@ -396,6 +400,238 @@ async def test_real_pi_v4_search_discloses_only_current_query_and_server_selecte
     finally:
         async with database.sessions.begin() as db:
             await db.execute(delete(AgentSession).where(AgentSession.account_id == TEACHER.account_id))
+
+
+@pytest.fixture
+def tavily_fixture_key(tmp_path: Path) -> Path:
+    path = tmp_path / "tavily-key"
+    path.write_text("synthetic-pi-search-key\n", encoding="ascii")
+    path.chmod(0o400)
+    return path
+
+
+@pytest.mark.parametrize(
+    "hot,question,slash_command,effort,wire_effort",
+    [
+        # This public search also contains a recognizable physics goal.
+        (True, "搜索一道高考物理题：一个物块从静止沿光滑斜面滑下，求加速度。", None, "medium", "medium"),
+        (False, "高考物理力学练习题", "/search", "extra_high", "xhigh"),
+    ],
+    ids=["hot-medium", "cold-extra-high"],
+)
+async def test_real_pi_v4_narrow_public_search_with_native_binding(
+    postgres_engine,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tavily_fixture_key: Path,
+    hot: bool,
+    question: str,
+    slash_command: str | None,
+    effort: ReasoningEffort,
+    wire_effort: str,
+) -> None:
+    if os.getenv("PHYSICSOS_TEST_PI_URL") != "http://pi-agent:8100":
+        pytest.skip("requires the isolated Pi verification sidecar")
+
+    search_key = "synthetic-pi-search-key"
+    pool_secret = "isolated-pi-search-fixture-pool-secret"
+    settings = Settings(
+        environment="test",
+        trusted_hosts=("127.0.0.1", "pi-tests"),
+        blob_storage_dir=tmp_path,
+        in_process_chat_streaming=hot,
+        pi_goals_enabled=True,
+        pi_tutor_enabled=True,
+        pi_tutor_public_search_enabled=True,
+        pi_tutor_research_enabled=False,
+        pi_agent_url="http://pi-agent:8100",
+        pi_agent_token_file=Path("/run/configs/pi-service"),
+        pi_ticket_key_file=Path("/run/configs/pi-ticket"),
+        agent_max_run_seconds=120,
+        model_name=MODEL,
+        model_pool_secret=SecretStr(pool_secret),
+        model_pool_secret_file=None,
+        web_search_provider="tavily",
+        tavily_api_key_file=tavily_fixture_key,
+    )
+    database = Database(settings, engine=postgres_engine)
+    material = derive_pool_cipher_key(pool_secret)
+    prefix = f"pi-search-{uuid4().hex}"
+    channels = (f"{prefix}-text", f"{prefix}-tools")
+    window = 8_192
+    requested_window = None if hot else window
+    model_url = "https://pi-search-tools.invalid/v1/chat/completions"
+    search_url = "https://api.tavily.com/search"
+    tool_name, call_id = "research_search_public", "call_public_search"
+    answer_text = "可以参考这道关于斜面受力分析的公开练习题。"
+    hit = {"url": "https://example.org/physics/gaokao", "title": "公开物理练习", "content": "斜面受力分析。"}
+    citation = WebCitation(
+        url=hit["url"], title=hit["title"], snippet=hit["content"], engine="tavily"
+    ).model_dump(mode="json", by_alias=True)
+    oversized = [
+        {"url": f"https://example.org/{i}/" + "x" * 1_000,
+         "title": "高考物理" * 100, "content": "受力分析" * 250}
+        for i in range(5)
+    ]
+    first_long = oversized[0]
+    sent: list[tuple[str, dict[str, Any]]] = []
+
+    async def public_page(_client: SearxngSearchClient, url: str, *, max_chars: int) -> dict[str, str]:
+        pytest.fail("Public-search-only turns consume Tavily summaries without fetching pages")
+
+    monkeypatch.setattr(SearxngSearchClient, "fetch_public_page", public_page)
+
+    def upstream(request: httpx.Request) -> httpx.Response:
+        url, payload = str(request.url), json.loads(request.content)
+        sent.append((url, payload))
+        assert request.method == "POST"
+        if url == search_url:
+            assert request.headers["authorization"] == f"Bearer {search_key}"
+            # Keep the first long reference, but leave enough context for the reply.
+            return httpx.Response(200, json={"results": [hit, *oversized]})
+        assert url == model_url, "The text-only sibling must never receive either model round"
+        if any(message["role"] == "tool" for message in payload["messages"]):
+            delta: dict[str, Any] = {"role": "assistant", "content": answer_text}
+            reason = "stop"
+        else:
+            delta = {"role": "assistant", "tool_calls": [{
+                "index": 0, "id": call_id, "type": "function",
+                "function": {"name": tool_name, "arguments": "{}"},
+            }]}
+            reason = "tool_calls"
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/event-stream"},
+            content=chunk([{"index": 0, "delta": delta, "finish_reason": reason}])
+            + chunk([], usage={"prompt_tokens": 17, "completion_tokens": 9, "total_tokens": 26})
+            + b"data: [DONE]\n\n",
+        )
+
+    sid = None
+    try:
+        async with database.sessions.begin() as db:
+            for priority, (kind, channel_id) in enumerate(zip(("text", "tools"), channels, strict=True)):
+                # Both bindings share the public model ID, but only one declares tools and a window.
+                db.add(ModelPoolChannel(
+                    id=channel_id,
+                    name=channel_id,
+                    base_url=f"https://pi-search-{kind}.invalid/v1",
+                    priority=priority,
+                    models_json=[MODEL],
+                    context_windows_json={MODEL: window} if kind == "tools" else {},
+                    model_profiles_json={MODEL: {
+                        "provider": f"pi-search-{kind}",
+                        "supports_tools": kind == "tools",
+                        "reasoning_effort_map": {"medium": "medium", "extra_high": "xhigh"},
+                        "stream_usage": True,
+                    }},
+                ))
+                db.add(ModelPoolKey(
+                    id=f"{channel_id}-key",
+                    channel_id=channel_id,
+                    sealed_secret_json=seal_pool_secret(material, f"synthetic-model-key-{kind}"),
+                ))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(upstream), trust_env=False) as http:
+            models = ModelGateway(settings, http_async_client=http)
+            auth = MultiUserFakeAuth()
+            search = SearxngSearchClient(settings, client=http)
+            app = create_app(
+                settings, database=database, auth_provider=auth, model_gateway=models, search_client=search,
+            )
+            async with (
+                aclosing(models),
+                _listen(app),
+                httpx.AsyncClient(
+                    base_url="http://127.0.0.1:8000", timeout=90, trust_env=False,
+                    headers={**TEACHER_HEADERS, "origin": "http://127.0.0.1:8000"},
+                ) as api,
+            ):
+                assert models.context_window_tokens(MODEL) is None
+                assert models.public_search_context_window(
+                    MODEL, reasoning_effort=effort, requested_window=requested_window,
+                ) == window
+                sid = (await api.post(f"{URL}/sessions", json={})).raise_for_status().json()["id"]
+                await seed_dialogue(database, sid, turns=1)
+                rid = await _submit(
+                    api, sid, "pi-v4-narrow-search", question, modelId=MODEL, searchEnabled=True,
+                    slashCommand=slash_command, reasoningEffort=effort, contextWindowTokens=requested_window,
+                )
+                if not hot:
+                    worker = AgentWorker(
+                        settings, database, auth, app.state.knowledge_retriever, app.state.physics_runtime,
+                        build_workflows(settings, models), search_client=search,
+                    )
+                    assert await worker.run_once()
+                await _completed(api, rid, observation_seconds=120)
+                history = (await api.get(f"{URL}/sessions/{sid}/history")).raise_for_status().json()
+                answer = _answer(history, rid)
+                assert answer["content"] == answer_text
+                citations = answer["webCitations"]
+                assert [item["url"] for item in citations] == [citation["url"], first_long["url"]]
+                assert citations[0] == citation
+                assert citations[1]["title"] == first_long["title"][:160]
+                assert 0 < len(citations[1]["snippet"]) < 320 and first_long["content"].startswith(citations[1]["snippet"])
+                progress = [item["data"] for item in history if item["eventType"] == "run.progress" and item["runId"] == rid]
+                assert any(item["stage"] == "searching" and any(
+                    step["id"] == "pi-search" and step["status"] == "in_progress" for step in item["plan"]
+                ) for item in progress)
+                assert [item["id"] for item in answer["plan"]] == ["pi-request", "pi-search", "pi-reply"]
+                assert all(item["status"] == "done" for item in answer["plan"])
+                assert answer["citationEvidence"]["status"] == "unverified"
+                meter = (await api.get(f"{URL}/runs/{rid}/metering")).raise_for_status().json()["attempts"]
+
+        assert [url for url, _ in sent] == [model_url, search_url, model_url]
+        (_, first), (_, search_body), (_, synthesis) = sent
+        assert search_body["query"] == question and "第0轮老师提问" not in str(search_body)
+        assert all("第0轮老师提问" not in (message["content"] or "") for message in first["messages"])
+        assert first["messages"][-1]["content"] == question
+        (tool,) = first["tools"]
+        assert tool["function"]["name"] == tool_name
+        assert tool["function"]["parameters"] == {
+            "type": "object", "properties": {}, "additionalProperties": False,
+        }
+        assert "tools" not in synthesis
+        (tool_result,) = (message for message in synthesis["messages"] if message["role"] == "tool")
+        assert tool_result["tool_call_id"] == call_id
+        assert json.loads(tool_result["content"])["searchSummaries"] == citations
+        for payload in (first, synthesis):
+            assert payload["model"] == MODEL and payload["reasoning_effort"] == wire_effort
+
+        async with database.sessions() as db:
+            run = await db.get(AgentRun, rid)
+            assert run and run.graph_name == PI_GRAPH_V4
+            assert bool(run.state_json.get("in_process")) is hot
+            assert run.state_json["pi_model"]["contextWindow"] == (requested_window or window)
+            policy = run.state_json[PI_TEACHING_POLICY]
+            assert policy["publicSearch"] is True
+            assert all(policy[key] is False for key in ("lookup", "physics", "work"))
+            rows = list(await db.scalars(select(AgentStepReceipt).where(AgentStepReceipt.run_id == rid)))
+        tool_step = f"pi.tool:{call_id}"
+        steps = {row.step_key: row.result for row in rows}
+        assert len(rows) == 4 and steps.keys() == {"pi.model:1", tool_step, "pi.model:2", "pi.final"}
+        assert steps["pi.model:1"]["toolCalls"] == [{"id": call_id, "name": tool_name, "arguments": {}}]
+        receipt = steps[tool_step]
+        assert (receipt["name"], receipt["toolCallId"], receipt["result"]) == (
+            tool_name, call_id, tool_result["content"],
+        )
+        assert steps["pi.model:2"]["stopReason"] == "stop" and not steps["pi.model:2"]["toolCalls"]
+        assert steps["pi.final"]["backend"] == PI_GRAPH_V4
+        assert len(meter) == len({attempt["attemptId"] for attempt in meter}) == 2
+        for attempt in meter:
+            assert attempt["status"] == "succeeded" and attempt["provider"] == "pi-search-tools"
+            assert attempt["attemptIndex"] == 0 and attempt["requestedModel"] == attempt["sentModel"] == MODEL
+            assert (attempt["requestedEffort"], attempt["effectiveEffort"], attempt["effortStatus"]) == (
+                effort, wire_effort, "applied",
+            )
+            assert attempt["usage"]["totalTokens"] == 26
+    finally:
+        async with database.sessions.begin() as db:
+            if sid is not None:
+                await db.execute(delete(UsageReceipt).where(UsageReceipt.session_id == sid))
+                await db.execute(delete(AgentSession).where(AgentSession.id == sid))
+            await db.execute(delete(ModelPoolKey).where(ModelPoolKey.channel_id.in_(channels)))
+            await db.execute(delete(ModelPoolChannel).where(ModelPoolChannel.id.in_(channels)))
 
 
 async def test_real_pi_plain_chat_with_search_toggle_and_unknown_model_capabilities(

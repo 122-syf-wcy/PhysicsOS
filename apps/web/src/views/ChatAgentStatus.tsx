@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { LiveToolStep } from '../agent/python-model.ts'
+import type { LiveStageStep, LiveToolStep } from '../agent/python-model.ts'
 import type { ExecutionStatus } from '../api/python-learning.ts'
 import css from './ChatAgentStatus.module.css'
 
@@ -51,6 +51,7 @@ export interface ChatAgentStatusProps {
   readonly statusText?: string
   readonly startedAt?: number
   readonly elapsedMs?: number
+  readonly steps?: readonly LiveStageStep[]
   readonly tools?: readonly LiveToolStep[]
   readonly failedMessage?: string
   readonly onRetry?: () => void
@@ -66,6 +67,7 @@ export function ChatAgentStatus({
   statusText,
   startedAt,
   elapsedMs,
+  steps = [],
   tools = [],
   failedMessage,
   onRetry,
@@ -133,8 +135,16 @@ export function ChatAgentStatus({
   }
 
   const hasTrace = tools.length > 0
+  const previousSteps = steps.slice(0, -1).filter(step => step.stage !== 'connecting' && (step.text || STAGE_SPEC[step.stage]))
   return (
     <div className={css.activeWrap} role="status" aria-live="polite" data-ai-status={stage ?? 'connecting'} data-mood={mood}>
+      {previousSteps.length > 0 && <ol className={css.traceList} aria-label="本轮执行进展" role="list">
+        {previousSteps.map(({ stage, text, at }, idx) => (
+          <li className={css.traceItem} key={`${at}:${stage}:${idx}`}>
+            <span className={css.traceDetail}>{(text || STAGE_SPEC[stage]!.defaultText).replace(/[….]+$/, '')}</span>
+          </li>
+        ))}
+      </ol>}
       <div className={css.inlineRow}>
         <picture className={css.avatarWrap} data-mood={mood} aria-hidden="true">
           <source type="image/webp" srcSet={`${iconBase}.webp`} />

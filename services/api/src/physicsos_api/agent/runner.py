@@ -134,15 +134,16 @@ class InProcessRunCoordinator:
         delta_revision = 0
         started_at = time.monotonic()
 
-        def emit_delta(content: str, reasoning: str) -> None:
+        def emit_delta(content: str, _reasoning: str) -> None:
             nonlocal delta_revision
+            if not content:
+                return
             delta_revision += 1
             self._hub.publish_delta(
                 session_id,
                 run_id,
                 delta_revision,
                 content=content,
-                reasoning=reasoning,
             )
 
         def emit_status(stage: str, status_text: str) -> None:
@@ -739,7 +740,9 @@ class InProcessRunCoordinator:
         terminal = RunStatus.COMPLETED if next_cursor == "done" else None
 
         await tutor_input.recheck(check_blobs=handoff is None)
-        await require_material(context, state)
+        material = await require_material(context, state)
+        if event_type == "run.progress" and state.get("plan") and not (material or tutor_input.protected):
+            event["plan"] = state["plan"]
         if event_type == "assistant.message" and handoff is None:
             tutor_input.annotate(event)
 

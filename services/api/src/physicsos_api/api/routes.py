@@ -44,6 +44,7 @@ from physicsos_api.schemas import (
     ProjectCreate,
     ProjectSummary,
     ProjectUpdate,
+    ReasoningEffort,
     RunReceipt,
     SceneRegenerateRequest,
     SessionCreate,
@@ -244,8 +245,23 @@ async def enqueue_run(
             model_id = gateway.resolve_model_id(body.model_id or owned_session.model_id)
             window = gateway.public_search_context_window
             if model_id is None or window(model_id, reasoning_effort=body.reasoning_effort) is None:
+                choices: tuple[tuple[ReasoningEffort, str], ...] = (
+                    ("low", "低"), ("medium", "中"), ("high", "高"), ("extra_high", "超高"),
+                )
+                available = [
+                    (effort, label) for effort, label in choices
+                    if model_id is not None and window(
+                        model_id, reasoning_effort=effort, requested_window=requested_window,
+                    ) is not None
+                ]
+                hint = (
+                    f"当前模型在此窗口可用的搜索思考档：{'、'.join(label for _, label in available)}。"
+                    if available else "请改用支持联网工具的模型，或选择更小的上下文窗口。"
+                )
                 raise ApiError(
-                    "MODEL_ROUTE_UNAVAILABLE", 409, "所选模型和推理档没有可用的工具通道，本轮未发起搜索。",
+                    "MODEL_ROUTE_UNAVAILABLE", 409,
+                    f"所选模型和思考档没有匹配的工具通道，本轮未发起搜索。{hint}",
+                    {"availableReasoningEfforts": [effort for effort, _ in available]},
                 )
             if requested_window is not None and window(
                 model_id, reasoning_effort=body.reasoning_effort, requested_window=requested_window,

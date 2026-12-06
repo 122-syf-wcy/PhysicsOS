@@ -367,6 +367,10 @@ class ModelGateway:
     def list_models(self) -> ModelCatalogResponse:
         return self._catalog
 
+    @property
+    def retry_count(self) -> int:
+        return self._retry_count
+
     def context_window_tokens(self, model_id: str | None) -> int | None:
         target = self.resolve_model_id(model_id)
         return next((m.context_window_tokens for m in self._catalog.models if m.id == target), None)
@@ -486,7 +490,8 @@ class ModelGateway:
                 "http_async_client": self._http_async_client,
                 "timeout": httpx.Timeout(
                     connect=min(8.0, self._settings.request_timeout_seconds),
-                    read=max(25, self._settings.request_timeout_seconds),
+                    # Wait for a reasoning stream without extending the deadline of the run.
+                    read=max(45 if route.role == "main" else 25, self._settings.request_timeout_seconds),
                     write=10.0,
                     pool=8.0,
                 ),
