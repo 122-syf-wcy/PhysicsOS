@@ -14,6 +14,7 @@ from sqlalchemy import select
 
 from physicsos_api.agent.answer_citations import evaluate_citations, material_references
 from physicsos_api.agent.context_budget import count_context_tokens
+from physicsos_api.agent.pi_contract import is_narrow_tool_run
 from physicsos_api.agent.state import decode_workflow_state, encode_workflow_state
 from physicsos_api.core.config import Settings
 from physicsos_api.core.db import Database
@@ -322,11 +323,18 @@ class TutorInput:
                 raise RunInputError(exc.code) from exc
 
     def _context_window(self, models: Any) -> int | None:
-        capacity = getattr(models, "context_window_tokens", None)
         requested = self.claim.state.get("context_window_tokens")
-        window = requested if requested is not None else (
-            capacity(self.claim.state.get("model_id")) if callable(capacity) else None
-        )
+        if requested is not None:
+            return requested if type(requested) is int and requested > 0 else None
+        model_id = self.claim.state.get("model_id")
+        window = None
+        if is_narrow_tool_run(self.claim.graph_name, self.claim.state):
+            narrow = getattr(models, "public_search_context_window", None)
+            if callable(narrow):
+                window = narrow(model_id, reasoning_effort=self.claim.state.get("reasoning_effort"))
+        if window is None:
+            capacity = getattr(models, "context_window_tokens", None)
+            window = capacity(model_id) if callable(capacity) else None
         return window if type(window) is int and window > 0 else None
 
     def configure(self, context: AgentContext, models: Any) -> None:

@@ -15,7 +15,7 @@ from physicsos_api.agent.compaction import build_compaction_summary
 from physicsos_api.agent.execute_turn import execute_pi, prepare_turn
 from physicsos_api.agent.model_metering import ModelCallError, ModelMeter
 from physicsos_api.agent.models import ChatModels
-from physicsos_api.agent.pi_contract import PI_GRAPH_V5, is_public_search_run
+from physicsos_api.agent.pi_contract import PI_GRAPH_V5, is_narrow_tool_run
 from physicsos_api.agent.problem_context import (
     RunInputError,
     require_material,
@@ -375,7 +375,7 @@ class InProcessRunCoordinator:
         if callable(refresh_pool):
             await refresh_pool(database=self._database)
         requested_context_window = claim.state.get("context_window_tokens")
-        if requested_context_window is not None and not is_public_search_run(claim.graph_name, claim.state):
+        if requested_context_window is not None and not is_narrow_tool_run(claim.graph_name, claim.state):
             model_id = claim.state.get("model_id")
             model_resolver = getattr(self._models, "resolve_model_id", None)
             resolver = getattr(self._models, "context_window_tokens", None)

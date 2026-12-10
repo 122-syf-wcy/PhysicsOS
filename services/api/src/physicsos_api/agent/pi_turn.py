@@ -34,7 +34,7 @@ from physicsos_api.agent.pi_contract import (
     PiFault,
     PiModel,
     RunTicket,
-    is_public_search_run,
+    is_narrow_tool_run,
     sign_ticket,
     ticket_key,
     turn_events,
@@ -313,7 +313,7 @@ async def pin_run_model(
     tutor: TutorInput, models: Any, state: PiState, *, text_only: bool = False
 ) -> PiModel:
     claim, settings = tutor.claim, tutor.settings
-    if is_public_search_run(claim.graph_name, claim.state):
+    if is_narrow_tool_run(claim.graph_name, claim.state):
         pinned_data = claim.state.get("pi_model")
         pinned_model = PiModel.model_validate(pinned_data, strict=True) if pinned_data is not None else None
         model_id = pinned_model.id if pinned_model else models.resolve_model_id(claim.state.get("model_id"))
