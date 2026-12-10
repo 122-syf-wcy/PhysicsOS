@@ -53,12 +53,27 @@ def test_generic_lookup_is_public_search_only(question: str, query: str) -> None
 
 
 @pytest.mark.parametrize("question", [
-    "物理大题一般考什么？", "帮我出一道物理大题", "搜索一道物理大题并解答",
+    "物理大题一般考什么？", "帮我出一道物理大题",
     "搜索一道物理大题，只用本地题库。", "搜索一道物理大题。带上我的笔记",
 ])
 def test_generic_lookup_does_not_extend_to_appended_or_other_intents(question: str) -> None:
     assert not public_search_intent(_request(question), FEATURES)
     assert public_query(question, PUBLIC, protected=False, generic=True) == ""
+
+
+@pytest.mark.parametrize("question", [
+    "搜索一道物理大题并解答",
+    "帮我找一下2023年全国甲卷第25题",
+    "搜一下2022湖南卷压轴题",
+    "找一道带电粒子在复合场中运动的真题",
+    "查一下最近几年的电磁感应计算题",
+])
+def test_natural_web_search_routes_to_pi_v4_when_search_enabled(question: str) -> None:
+    request = _request(question)
+    assert public_search_intent(request, FEATURES)
+    assert not public_search_intent(_request(question, searchEnabled=False), FEATURES)
+    route = select_public_search(request, workspace=None, bound=False)
+    assert route.graph == PI_GRAPH_V4 and route.teaching["publicSearch"] is True
 
 
 @pytest.mark.parametrize(("overrides", "workspace", "bound", "code"), [

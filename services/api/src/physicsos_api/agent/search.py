@@ -261,12 +261,21 @@ def requests_exam_lookup(question: str, slash_command: str | None) -> bool:
     return not (slash_command or "").strip() and bool(_EXAM_LOOKUP.match(text) or _EXAM_TOPIC.fullmatch(text))
 
 
+_NATURAL_WEB_SEARCH = re.compile(
+    r"^(?:请\s*)?(?:帮我\s*)?(?:联网\s*|上网\s*|网上\s*)?"
+    r"(?:搜索|搜一下|搜|检索|查找|查一下|查询|找一下|找\s*[一两三1-3]\s*道)[^\n]{1,140}\Z"
+)
+_NON_SEARCH_ASK = re.compile(r"一般考什么|考什么|怎么考|帮我出|帮我编|自编|命制")
+
+
 def requests_generic_lookup(question: str, slash_command: str | None) -> bool:
-    """A bare generic physics-question discovery, not an exam-scoped lookup."""
+    """A natural public search/discovery request (bare or with modifiers), not a private/local-only turn."""
     if (slash_command or "").strip():
         return False
     text = unicodedata.normalize("NFKC", " ".join(question.split()))
-    return bool(_GENERIC_LOOKUP.fullmatch(text))
+    if _PRIVATE_SEARCH.search(text) or _NON_SEARCH_ASK.search(text):
+        return False
+    return bool(_GENERIC_LOOKUP.fullmatch(text) or _NATURAL_WEB_SEARCH.fullmatch(text))
 
 
 def _exam_kind(phrase: str) -> str:
@@ -298,9 +307,11 @@ def exam_public_query(text: str) -> str:
 
 
 def generic_public_query(text: str) -> str:
-    """Reduce a bare generic discovery request to a bounded physics-only query."""
+    """Reduce a generic discovery request to a bounded public query fallback."""
     match = _GENERIC_LOOKUP.fullmatch(text)
     if match is None:
+        if _NATURAL_WEB_SEARCH.fullmatch(text) and not _NON_SEARCH_ASK.search(text):
+            return sanitize_public_query(text)[:160]
         return ""
     tail = match[1]
     for key, norm in (

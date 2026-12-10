@@ -485,12 +485,11 @@ class ModelGateway:
             self._http_client = httpx.Client(follow_redirects=False, trust_env=False)
         route_window = route.context_windows.get(target)
         max_output = self._settings.agent_max_output_tokens
-        if (
-            reasoning_effort in {"high", "extra_high"}
-            and isinstance(route_window, int)
-            and route_window >= 32_768
-        ):
-            max_output = max(max_output, 16_384)
+        if isinstance(route_window, int) and route_window >= 32_768 and reasoning_effort is not None:
+            max_output = max(
+                max_output,
+                16_384 if reasoning_effort in {"high", "extra_high"} else 8_192,
+            )
         client = MeteredChatOpenAI.model_validate(
             {
                 "base_url": route.base_url,
