@@ -82,8 +82,9 @@ _EXAM_LOOKUP_LEGACY = re.compile(
 # A generic physics request is only the bare, tightly anchored discovery phrase. It is
 # deliberately not an exam lookup: no year, region, or gaokao label is inferred from it.
 _GENERIC_LOOKUP = re.compile(
-    r"^(?:请\s*)?(?:帮我\s*)?(?:搜索|搜一下|搜|检索|查找|找)\s*(?:[一1]\s*道\s*)?"
-    r"物理\s*(计算大题|计算题|大题|题目|题)[\s。.!！?？]*\Z"
+    r"^(?:请\s*)?(?:帮我\s*)?(?:搜索|搜一下|搜|检索|查找|找)\s*(?:[一两三1-3]\s*道\s*)?"
+    r"(?:[^\s，。！？,.;；:：\n]{0,20}?)物理\s*"
+    r"([^\s，。！？,.;；:：\n]{0,8}?(?:计算大题|计算题|大题|真题|原题|题目|题))[\s。.!！?？]*\Z"
 )
 _EXAM_END = re.compile(r"[\s。.!！?？]*\Z")
 _EXAM_REGION_RE = re.compile(_EXAM_REGION)
@@ -301,8 +302,19 @@ def generic_public_query(text: str) -> str:
     match = _GENERIC_LOOKUP.fullmatch(text)
     if match is None:
         return ""
-    kind = match[1]
-    return "物理" + {"计算大题": "计算题", "题目": "题"}.get(kind, kind)
+    tail = match[1]
+    for key, norm in (
+        ("计算大题", "计算题"),
+        ("计算题", "计算题"),
+        ("大题", "大题"),
+        ("真题", "真题"),
+        ("原题", "原题"),
+        ("题目", "题"),
+        ("题", "题"),
+    ):
+        if tail.endswith(key):
+            return "物理" + norm
+    return "物理大题"
 
 
 def exam_substantive(text: str, *, minimum: int = 16) -> bool:
@@ -403,7 +415,7 @@ def public_query(question: str, state: Mapping[str, Any], *, protected: bool, ge
     if _PRIVATE_SEARCH.search(check) or any(not ch.isprintable() for ch in check):
         return ""
     command = (state.get("slash_command") or "").strip()
-    if generic and not command and (query := generic_public_query(check)):
+    if generic and not command and not requests_exam_lookup(check, command) and (query := generic_public_query(check)):
         return query
     if not (requests_public_search(check, command) or requests_exam_lookup(check, command)):
         return ""

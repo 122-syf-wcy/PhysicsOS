@@ -325,9 +325,13 @@ async def pin_run_model(
             raise PiFault("MODEL_ROUTE_UNAVAILABLE", 503)
         if pinned_model is not None:
             return await state.pin_model(pinned_model)
+        eff_window = requested or capacity
+        max_out = settings.agent_max_output_tokens
+        if claim.state.get("reasoning_effort") in {"high", "extra_high"} and eff_window >= 32_768:
+            max_out = max(max_out, 16_384)
         return await state.pin_model(PiModel(
-            id=model_id, context_window=requested or capacity,
-            max_output_tokens=settings.agent_max_output_tokens,
+            id=model_id, context_window=eff_window,
+            max_output_tokens=min(eff_window // 2, max_out),
         ))
     if (pinned := claim.state.get("pi_model")) is not None:
         return await state.pin_model(PiModel.model_validate(pinned, strict=True))
@@ -347,8 +351,11 @@ async def pin_run_model(
     window = requested or capacity
     if model_id is None or type(window) is not int or capacity is None or window > capacity:
         raise PiFault("MODEL_CONTEXT_UNAVAILABLE")
+    max_out = settings.agent_max_output_tokens
+    if claim.state.get("reasoning_effort") in {"high", "extra_high"} and window >= 32_768:
+        max_out = max(max_out, 16_384)
     return await state.pin_model(
-        PiModel(id=model_id, context_window=window, max_output_tokens=settings.agent_max_output_tokens)
+        PiModel(id=model_id, context_window=window, max_output_tokens=min(window // 2, max_out))
     )
 
 

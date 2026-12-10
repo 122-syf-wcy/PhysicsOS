@@ -33,6 +33,8 @@ def _request(question: str, **overrides: object) -> AgentRequest:
     (QUESTION, "物理大题"),
     ("请帮我搜一下 １ 道物理大题！", "物理大题"),
     ("查找一道物理计算题", "物理计算题"),
+    ("搜索一道带图的物理大题", "物理大题"),
+    ("找一道电磁学物理压轴大题", "物理大题"),
 ])
 def test_generic_lookup_is_public_search_only(question: str, query: str) -> None:
     request = _request(question)

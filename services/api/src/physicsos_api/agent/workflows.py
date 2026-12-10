@@ -108,6 +108,7 @@ class TutorState(TypedDict, total=False):
     cursor: Literal["model", "tools", "answer", "done"]
     llm_steps: int
     length_recovered: bool
+    length_recovered_steps: list[str]
     tool_calls: int
     final: str
     final_kind: str
@@ -1895,11 +1896,17 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             requested_effort=reasoning_effort, prepare=prepare_provider, recheck=context.get("recheck_input"),
             on_fallback=(lambda: status_cb("retrying", "正在重新连接模型…")) if status_cb and not held else None,
         )
+        recovered_steps = list(state.get("length_recovered_steps") or ())
         if reply.response_metadata.get("finish_reason") == "length":
             if not held and (reset := context.get("reset_content_callback")):
                 reset()
             pinned = [candidate for candidate in candidates if candidate[2] is dispatched_base][:1]
-            if state.get("length_recovered") or not pinned or not isinstance(dispatched_base, ChatOpenAI):
+            if (
+                step_key in recovered_steps
+                or len(recovered_steps) >= 2
+                or not pinned
+                or not isinstance(dispatched_base, ChatOpenAI)
+            ):
                 raise ModelCallError("MODEL_LENGTH")
             recovering = True
             if llm_steps:
@@ -1993,6 +2000,7 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             "cursor": cursor,
             "llm_steps": llm_steps + 1,
             "length_recovered": recovering or state.get("length_recovered", False),
+            "length_recovered_steps": [*recovered_steps, step_key] if recovering else recovered_steps,
             "plan": existing_plan,
             "trace_spans": existing_spans[-40:],
             **({"tool_trace": (state.get("tool_trace", []) + [

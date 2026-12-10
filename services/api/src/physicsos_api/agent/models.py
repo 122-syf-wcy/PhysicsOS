@@ -483,6 +483,14 @@ class ModelGateway:
             self._http_async_client = httpx.AsyncClient(follow_redirects=False, trust_env=False)
         if self._http_client is None:
             self._http_client = httpx.Client(follow_redirects=False, trust_env=False)
+        route_window = route.context_windows.get(target)
+        max_output = self._settings.agent_max_output_tokens
+        if (
+            reasoning_effort in {"high", "extra_high"}
+            and isinstance(route_window, int)
+            and route_window >= 32_768
+        ):
+            max_output = max(max_output, 16_384)
         client = MeteredChatOpenAI.model_validate(
             {
                 "base_url": route.base_url,
@@ -498,7 +506,7 @@ class ModelGateway:
                     pool=8.0,
                 ),
                 "max_retries": 0,
-                "max_completion_tokens": self._settings.agent_max_output_tokens,
+                "max_completion_tokens": max_output,
                 "streaming": True,
                 "stream_usage": p.stream_usage,
                 "use_responses_api": False,

@@ -108,7 +108,7 @@ def _public_query(tutor: TutorInput) -> str:
     return public_query(
         tutor.question, tutor.claim.state, protected=tutor.protected or bool(tutor.ids),
         generic=requests_generic_lookup(tutor.question, tutor.claim.state.get("slash_command"))
-        and is_public_search_run(tutor.claim.graph_name, tutor.claim.state),
+        and is_public_search_run(getattr(tutor.claim, "graph_name", ""), tutor.claim.state),
     )
 
 
