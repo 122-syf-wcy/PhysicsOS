@@ -38,6 +38,7 @@ from physicsos_api.agent.search import (
     public_query,
     requests_exam_lookup,
     requests_generic_lookup,
+    validate_model_public_query,
 )
 from physicsos_api.agent.visual_dispatch import (
     ACCEPTED_TEXT,
@@ -111,14 +112,21 @@ def _public_query(tutor: TutorInput) -> str:
     )
 
 
-async def search_public(tutor: TutorInput, search: SearxngSearchClient) -> list[WebCitation]:
-    """Use only explicit current-turn consent and the authorized query, never a page URL."""
-    query = _public_query(tutor)
-    if not query or not search.enabled:
+async def search_public(
+    tutor: TutorInput, search: SearxngSearchClient, *, requested_query: str | None = None,
+) -> list[WebCitation]:
+    """Use explicit current-turn consent and either Pi's validated query or the authorized fallback."""
+    authorized = _public_query(tutor)
+    if not authorized or not search.enabled:
         return []
     await _reauthorize(tutor)
+    model_query = validate_model_public_query(requested_query) if isinstance(requested_query, str) else ""
+    query = model_query or authorized
     exam = requests_exam_lookup(tutor.question, tutor.claim.state.get("slash_command"))
     generic = not exam and requests_generic_lookup(tutor.question, tutor.claim.state.get("slash_command"))
+    if model_query:
+        hits = list(await search.search(query, limit=8 if (exam or generic) else 6))
+        return exam_candidates(hits) if (exam or generic) else hits
     if generic:
         return exam_candidates(await search.search(query, limit=8, allow_fallback=False))
     # Extra slots absorb subject-based filtering for exam lookups.

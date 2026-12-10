@@ -122,3 +122,48 @@ def test_generic_page_excerpt_rejects_secondary_or_recollection_pages() -> None:
     assert pi_teaching._generic_page_excerpt("2025物理试题点评", STEM) == ""
     assert pi_teaching._generic_page_excerpt(TITLE, f"考生回忆版：{STEM}") == ""
     assert pi_teaching._generic_page_excerpt(TITLE, STEM) == STEM
+
+
+async def test_pi_model_query_drives_public_search_with_guardrails(monkeypatch) -> None:
+    from physicsos_api.agent.pi_contract import PiFault
+    from physicsos_api.agent.search import validate_model_public_query
+
+    assert validate_model_public_query("高中物理 力学 计算大题 原题及解析") == "高中物理 力学 计算大题 原题及解析"
+    assert validate_model_public_query("https://evil.example/secret") == ""
+    assert validate_model_public_query("只用本地题库 物理题") == ""
+
+    assert pi_tutor._arguments("research_search_public", {}, {"research_search_public"}) == {}
+    assert pi_tutor._arguments(
+        "research_search_public", {"query": "高中物理电磁学计算题 原题"}, {"research_search_public"},
+    ) == {"query": "高中物理电磁学计算题 原题"}
+    with pytest.raises(PiFault):
+        pi_tutor._arguments("research_search_public", {"query": "   "}, {"research_search_public"})
+    with pytest.raises(PiFault):
+        pi_tutor._arguments("research_search_public", {"url": "https://example.org"}, {"research_search_public"})
+
+    async def no_recheck(_tutor):
+        pass
+
+    monkeypatch.setattr(pi_teaching, "_reauthorize", no_recheck)
+    route = select_public_search(_request(QUESTION), workspace=None, bound=False)
+    tutor = SimpleNamespace(
+        question=QUESTION, protected=False, ids=[],
+        claim=SimpleNamespace(graph_name=route.graph, state={**PUBLIC, PI_TEACHING_POLICY: route.teaching}),
+    )
+    queries = []
+
+    class Search:
+        enabled = True
+
+        async def search(self, query, *, limit, allow_fallback=True):
+            queries.append((query, allow_fallback))
+            return [WebCitation(url=URL, title=TITLE, snippet=STEM)]
+
+    hits = await pi_teaching.search_public(tutor, Search(), requested_query="高中物理 力学计算大题 原题")
+    assert len(hits) == 1
+    assert queries == [("高中物理 力学计算大题 原题", True)]
+
+    # Disallowed model query falls back to authorized query instead of sending URLs outbound.
+    queries.clear()
+    await pi_teaching.search_public(tutor, Search(), requested_query="https://evil.example/leak")
+    assert queries == [("物理大题", False)]

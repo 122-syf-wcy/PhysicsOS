@@ -235,6 +235,17 @@ def sanitize_public_query(query: str) -> str:
     return " ".join(cleaned.split())[:256]
 
 
+def validate_model_public_query(raw: str) -> str:
+    """Validate a model-proposed public search query before sending it outbound."""
+    cleaned = sanitize_public_query(raw)[:160]
+    if not cleaned:
+        return ""
+    check = unicodedata.normalize("NFKC", cleaned)
+    if _PRIVATE_SEARCH.search(check) or re.search(r"https?\s*:|www\.", check, re.I):
+        return ""
+    return cleaned
+
+
 def requests_public_search(question: str, slash_command: str | None) -> bool:
     if slash_command and (command := slash_command.strip().lower()):
         return command == "/search"
