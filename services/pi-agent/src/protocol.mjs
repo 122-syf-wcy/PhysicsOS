@@ -144,7 +144,7 @@ export function validateTurn(input) {
 
 const V2_TOOLS = new Set(['physics_list_experiments', 'knowledge_retrieve'])
 const V4_NO_ARG_TOOLS = new Set(['research_search_public', 'physics_verify_problem', 'viz_submit'])
-const V4_TOOLS = new Set([...V2_TOOLS, ...V4_NO_ARG_TOOLS])
+const V4_TOOLS = new Set([...V2_TOOLS, ...V4_NO_ARG_TOOLS, 'show_approved_original'])
 const V2_CONTEXT_KINDS = new Set(['turn', 'summary'])
 const V4_CONTEXT_KINDS = new Set([...V2_CONTEXT_KINDS, 'memory', 'material'])
 const V2_MAX_CONTEXT_ITEMS = 256

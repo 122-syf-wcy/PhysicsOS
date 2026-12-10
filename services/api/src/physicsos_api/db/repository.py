@@ -21,6 +21,7 @@ from physicsos_api.agent.context_budget import (
 )
 from physicsos_api.agent.context_history_models import AgentContextCompaction
 from physicsos_api.agent.pi_contract import (
+    EXAM_SOURCE_PIN,
     PI_DIALOGUE_TEXT_ONLY,
     PI_GRAPH,
     PI_GRAPH_V2,
@@ -32,12 +33,23 @@ from physicsos_api.agent.pi_contract import (
 from physicsos_api.agent.turn_router import (
     TeachingFeatures,
     TurnRoute,
+    explicit_public_search_intent,
+    original_intent,
     public_search_intent,
     requires_legacy_tools,
+    select_exam_original,
     select_public_search,
     select_turn,
 )
 from physicsos_api.conversations import problems
+from physicsos_api.conversations.exam_references import (
+    ORIGINAL_CARD,
+    ORIGINAL_EVENT,
+    ORIGINAL_RESULT,
+    ORIGINAL_STEP,
+    exam_sources,
+    parse_original,
+)
 from physicsos_api.conversations.problem_models import ProblemSceneSource
 from physicsos_api.conversations.pubsub import AGENT_RUNS_CHANNEL, SESSION_EVENTS_CHANNEL, emit_pg_notify
 from physicsos_api.conversations.timeline import retained_prompt, visible_event
@@ -63,7 +75,6 @@ from physicsos_api.schemas import (
     SessionRewindInput,
     SessionSummary,
 )
-
 
 _DEFAULT_TEACHING_FEATURES = TeachingFeatures()
 
@@ -178,7 +189,7 @@ class RunRepository:
         pi_author_enabled: bool = False,
         pi_goals_enabled: bool = False,
         teaching_features: TeachingFeatures = _DEFAULT_TEACHING_FEATURES,
-        validate_admission: Callable[[AgentSession, bool], str | None] | None = None,
+        validate_admission: Callable[[AgentSession, bool, bool], str | None] | None = None,
         scheduled_study: bool = False,
         commit: bool = True,
     ) -> RunReceipt:
@@ -192,6 +203,8 @@ class RunRepository:
             payload.pop("memoryMode", None)
         if request.timeline_revision is None:
             payload.pop("timelineRevision", None)
+        if request.exam_source_event_id is None:
+            payload.pop("examSourceEventId", None)
         for context_item in payload.get("contextItems", ()):
             if context_item.get("memoryVersion") is None:
                 context_item.pop("memoryVersion", None)
@@ -234,10 +247,15 @@ class RunRepository:
 
                 if (request.timeline_revision or 0) != session.timeline_revision:
                     raise ApiError("SESSION_TIMELINE_CHANGED", 409, "会话已回溯，请刷新后重试。")
-                search_only = not scheduled_study and public_search_intent(request, teaching_features)
+                exam = None if scheduled_study else original_intent(request, teaching_features)
+                search_only = not scheduled_study and exam is None and public_search_intent(
+                    request, teaching_features, workspace=session.workspace_id,
+                )
                 admitted_model_id = None
-                if not (pi_goals_enabled or search_only) and validate_admission is not None:
-                    admitted_model_id = validate_admission(session, False)
+                admission_validated = False
+                if not (pi_goals_enabled or search_only or exam) and validate_admission is not None:
+                    admitted_model_id = validate_admission(session, False, False)
+                    admission_validated = True
                 in_process = in_process() if callable(in_process) else in_process
                 run_id = str(uuid4())
                 problem_request = request
@@ -276,8 +294,12 @@ class RunRepository:
                 admission = None if scheduled_study else await problems.prepare_problem(
                     self.session, actor, session, problem_request, run_id
                 )
+                if search_only and admission is not None and not explicit_public_search_intent(
+                    request, teaching_features
+                ):
+                    search_only = False
                 goals = False
-                if pi_goals_enabled and not (scheduled_study or search_only):
+                if pi_goals_enabled and not (scheduled_study or search_only or exam):
                     from physicsos_api.agent.physics_goal_turn import goal_candidate
 
                     goals = goal_candidate(request, admission.version.stem if admission else request.content)
@@ -287,7 +309,23 @@ class RunRepository:
                             problem_request.model_copy(update={"problem_ref": NewProblemRef(new=True)}), run_id,
                         )
                     goals = goals and admission is not None
-                if search_only:
+                exam_pin = None
+                if exam is not None:
+                    route = select_exam_original(
+                        request, exam, workspace=session.workspace_id, bound=admission is not None,
+                        web_enabled=teaching_features.public_search,
+                    )
+                    if exam.followup:
+                        before = session.next_seq + 1
+                        source = await exam_sources(
+                            self.session, actor, session.id, before_seq=before,
+                            event_id=request.exam_source_event_id,
+                        )
+                        if source is not None:
+                            exam_pin = source.pin(before).model_dump(mode="json", by_alias=True)
+                        elif request.exam_source_event_id is not None:
+                            raise ApiError("EXAM_SOURCE_CHANGED", 409, "该来源在当前对话中已不可用。")
+                elif search_only:
                     route = select_public_search(request, workspace=session.workspace_id, bound=admission is not None)
                 elif goals:
                     route = TurnRoute(PI_GRAPH_V5)
@@ -302,17 +340,23 @@ class RunRepository:
                     from physicsos_api.agent.memory_turn import memory_command
 
                     command = memory_command(request.content, request.slash_command)
-                    if (search_only or command is None) and await requires_legacy_tools(
+                    if (search_only or exam or command is None) and await requires_legacy_tools(
                         self.session, actor, request.content, session.workspace_id
                     ):
-                        if search_only:
+                        if exam:
                             raise ApiError(
-                                "PUBLIC_SEARCH_NOT_ALLOWED", 422, "当前对话需要其他工具，不能同时检索公开网页。",
+                                "EXAM_SOURCE_NOT_ALLOWED", 422, "请在不需要其他工具的独立对话中查看原题。",
                             )
+                        if search_only:
+                            if explicit_public_search_intent(request, teaching_features):
+                                raise ApiError(
+                                    "PUBLIC_SEARCH_NOT_ALLOWED", 422, "当前对话需要其他工具，不能同时检索公开网页。",
+                                )
+                            search_only = False
                         route = TurnRoute(graph_name)
-                if not goals and (pi_goals_enabled or search_only) and validate_admission is not None:
+                if not goals and not admission_validated and validate_admission is not None:
                     # V5 runs without a model. Validate only after pinning the route for other turns.
-                    admitted_model_id = validate_admission(session, search_only)
+                    admitted_model_id = validate_admission(session, search_only, exam is not None)
                 automatic_budget = (
                     route.snapshot
                     and request.context_window_tokens is None
@@ -328,7 +372,9 @@ class RunRepository:
                         (route.graph == PI_GRAPH_V2 and route.text_only and session.workspace_id is None)
                         or (
                             route.graph == PI_GRAPH_V4 and command is None and route.teaching is not None
-                            and not any(route.teaching[k] for k in ("lookup", "publicSearch", "physics", "work"))
+                            and not any(route.teaching.get(k) for k in (
+                                "lookup", "publicSearch", "physics", "work", "examOriginal",
+                            ))
                         )
                     )
                 )
@@ -401,6 +447,7 @@ class RunRepository:
                         **({"context_policy": "snapshot-v1"} if route.snapshot else {}),
                         **({"context_budget_strategy": AUTOMATIC_CONTEXT_STRATEGY} if automatic_budget else {}),
                         **({PI_TEACHING_POLICY: route.teaching} if route.teaching is not None else {}),
+                        **({EXAM_SOURCE_PIN: exam_pin} if exam_pin else {}),
                     },
                     lease_epoch=0,
                 )
@@ -897,7 +944,19 @@ class RunRepository:
                     raise LeaseLost("run lease expired during publication checks")
 
             # Never trust a model/worker supplied binding. Its outputs belong to the admission-time revision.
-            event_payload = {k: v for k, v in event_payload.items() if k not in ("problemRef", "superseded")}
+            internal = {"problemRef", "superseded", ORIGINAL_CARD, ORIGINAL_RESULT, ORIGINAL_STEP, ORIGINAL_EVENT}
+            event_payload = {k: v for k, v in event_payload.items() if k not in internal}
+            event_id = str(uuid4())
+            if run.graph_name == PI_GRAPH_V4 and step_key == "pi.final" and ORIGINAL_RESULT in output:
+                ref = parse_original(output[ORIGINAL_RESULT])
+                if (
+                    ref is None or event_type != "assistant.message"
+                    or terminal_status != RunStatus.COMPLETED or bound is not None
+                ):
+                    raise RunConflict("invalid original publication")
+                # Older APIs replay the stored payload verbatim. The source binding is private.
+                event_payload[ORIGINAL_CARD] = {"version": 1, "kind": ref.kind, "status": "unavailable"}
+                output = {**output, ORIGINAL_EVENT: event_id}
             if bound:
                 event_payload.update(bound.stamp())
 
@@ -938,7 +997,6 @@ class RunRepository:
             else:
                 run.status = RunStatus.QUEUED.value
                 session.active_run_id = run.id
-            event_id = str(uuid4())
             self.session.add_all(
                 [
                     receipt,

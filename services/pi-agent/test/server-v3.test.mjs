@@ -59,7 +59,7 @@ async function fixture(t, reply) {
     selectContext: () => assert.fail('v3 must not select a v2 context manifest') }))
   const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }
   const body = overrides => ({
-    runTicket: ticket, deadlineAt: new Date(Date.now() + 4000).toISOString(), prompt: 'Create a new animation of a pendulum.',
+    runTicket: ticket, deadlineAt: new Date(Date.now() + 25000).toISOString(), prompt: 'Create a new animation of a pendulum.',
     problemRef: null, model: { id: 'fixture:model', contextWindow: 8192, maxOutputTokens: 512 },
     limits: { maxModelRounds: 1, maxToolCalls: 1 }, ...overrides,
   })
@@ -152,13 +152,13 @@ test('v3 fails closed on invalid or incomplete model terminals', async t => {
   assert.deepEqual(f.calls, Array(cases.length).fill(f.modelCall))
 })
 
-test('the v3 deadline aborts a model response that has not finished and records no proposal', { timeout: 5000 }, async t => {
+test('the v3 deadline aborts a model response that has not finished and records no proposal', { timeout: 25000 }, async t => {
   const closed = Promise.withResolvers()
   const f = await fixture(t, res => {
     res.once('close', closed.resolve)
     res.writeHead(200, modelHeaders).write(ndjson(offer(proposal)))
   })
-  const input = f.body({ deadlineAt: new Date(Date.now() + 500).toISOString() })
+  const input = f.body({ deadlineAt: new Date(Date.now() + 15000).toISOString() })
   await assertStream(await f.send({ input }), modelProgress, failure('RUN_DEADLINE_EXCEEDED'))
   await closed.promise
   assert.deepEqual(f.calls, [f.modelCall])

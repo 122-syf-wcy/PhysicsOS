@@ -80,6 +80,7 @@ class Settings(BaseSettings):
     pi_tutor_memory_enabled: bool = False
     pi_tutor_research_enabled: bool = False
     pi_tutor_public_search_enabled: bool = False
+    pi_tutor_originals_enabled: bool = False
     pi_tutor_problem_enabled: bool = False
     pi_tutor_work_enabled: bool = False
     pi_agent_url: str | None = None

@@ -82,6 +82,35 @@ const session: z.ZodType<PythonSession> = z.object({
 })
 
 export type SessionEvent = Omit<Schemas['SessionEvent'], 'runId'> & { runId: string | null }
+const examOriginalDescriptor = z.object({
+  version: z.literal(1),
+  kind: z.enum(['question', 'paper']),
+  status: z.enum(['available', 'unavailable']),
+})
+export type ExamOriginalDescriptor = z.infer<typeof examOriginalDescriptor>
+export type ExamOriginalRef = Pick<SessionEvent, 'sessionId' | 'eventId'>
+
+export function readExamOriginal(event: SessionEvent): ExamOriginalDescriptor | undefined {
+  if (event.eventType !== 'assistant.message') return
+  const parsed = examOriginalDescriptor.safeParse(event.data.examOriginal)
+  return parsed.success ? parsed.data : undefined
+}
+
+// Durable events, including the chat export, must never retain extra original data.
+const examPrivateKeys = ['examOriginalRef', 'examOriginalStep', 'examOriginalEventId', 'originUrl', 'storagePath', 'digest', 'sourceId', 'excerpt'] as const
+function projectExamOriginalEvent(event: SessionEvent): SessionEvent {
+  if (!Object.hasOwn(event.data, 'examOriginal') && !Object.hasOwn(event.data, 'examFollowupAvailable')) return event
+  const { examOriginal: _raw, examFollowupAvailable, ...rest } = event.data
+  const data = { ...rest }
+  for (const key of examPrivateKeys) delete data[key]
+  const descriptor = readExamOriginal(event)
+  return { ...event, data: {
+    ...data,
+    ...(descriptor ? { examOriginal: descriptor } : {}),
+    ...(event.eventType === 'assistant.message' && descriptor?.status !== 'unavailable' && examFollowupAvailable === true ? { examFollowupAvailable: true } : {}),
+  } }
+}
+
 const sessionEvent: z.ZodType<SessionEvent> = z.object({
   sessionId: id,
   seq: revision.positive(),
@@ -91,6 +120,7 @@ const sessionEvent: z.ZodType<SessionEvent> = z.object({
   at: z.string(),
   data: z.record(z.string(), z.unknown()),
 }).refine(event => event.eventType !== 'session.rewound' || readSessionRewind(event) !== undefined)
+  .transform(projectExamOriginalEvent)
 
 const rewindInput = z.object({ requestId: id, eventId: id, expectedSeq: revision.positive(), timelineRevision: revision })
 export type SessionRewindInput = z.infer<typeof rewindInput>
@@ -145,6 +175,31 @@ export function visualizationError(reason: unknown): string {
     if (reason.code === 'INVALID_RESPONSE') return '服务返回的演示数据不完整，请重新加载。'
   }
   return '暂时无法连接演示服务，请稍后重试。'
+}
+
+const examOriginalDetail = z.object({
+  title: z.string().min(1),
+  year: revision.positive().nullish(),
+  edition: z.string().nullish(),
+  synthetic: z.boolean(),
+  originUrl: z.string().nullish(),
+  pageCount: revision.nullish(),
+  canPreviewPdf: z.boolean(),
+  question: z.object({
+    number: z.union([revision.positive(), z.string().min(1)]),
+    page: revision.positive(),
+    stem: z.string().min(1),
+    choices: z.array(z.object({ label: z.string().min(1), text: z.string() })),
+    figures: z.array(z.object({ id: id.refine(value => value !== 'paper'), alt: z.string() })),
+  }).nullish(),
+})
+export type ExamOriginalDetail = z.infer<typeof examOriginalDetail>
+
+const examOriginalPath = ({ sessionId, eventId }: ExamOriginalRef): string =>
+  `${sessionPath(decode(id, sessionId))}/originals/${encodeURIComponent(decode(id, eventId))}`
+
+export function isExamOriginalUnavailable(reason: unknown): boolean {
+  return reason instanceof ProductHttpError && [401, 403, 404, 410, 451].includes(reason.status)
 }
 
 export type ContextScope = 'auto' | 'full' | 'single'
@@ -502,6 +557,7 @@ export type RunInput = Pick<Schemas['AgentRequest'], 'requestId' | 'sessionId' |
   activeSkillIds?: readonly string[]
   projectId?: string
   problemRef?: ProblemChoice
+  examSourceEventId?: string
   timelineRevision?: number
 }
 
@@ -514,7 +570,7 @@ const savedAdmission = z.strictObject({
     contextScope: z.enum(['auto', 'full', 'single']).optional(), contextWindowTokens: revision.min(8_192).max(4_000_000).optional(),
     autonomyMode: z.enum(['auto', 'plan', 'turbo', 'fast']).optional(),
     reasoningEffort: z.enum(['low', 'medium', 'high', 'extra_high']).optional(), slashCommand: z.string().max(64).optional(),
-    activeSkillIds: z.array(id).max(8).optional(), projectId: id.optional(), timelineRevision: revision.optional(),
+    activeSkillIds: z.array(id).max(8).optional(), projectId: id.optional(), timelineRevision: revision.optional(), examSourceEventId: id.optional(),
     problemRef: z.union([z.strictObject({ new: z.literal(true) }), z.strictObject({ problemId: id, revision: revision.positive() })]).optional(),
   }).strict(),
 })
@@ -598,6 +654,10 @@ async function readEventStream(
 export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?: AbortSignal) {
   const scopedSignal = (lifetime: AbortSignal, operation?: AbortSignal): AbortSignal =>
     anySignal([lifetime, operation, accountSignal])
+  const originalReadOptions = (operation: AbortSignal): RequestInit => ({
+    signal: scopedSignal(timeoutSignal(30_000), operation), credentials: 'same-origin', mode: 'same-origin',
+    cache: 'no-store', redirect: 'error',
+  })
   const problemTransport: Fetcher = async (path, init) => {
     const response = await fetcher(path, init)
     if (response.status === 409) {
@@ -678,6 +738,28 @@ export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?
     },
     problem: (sid: string, pid: string, version?: number, signal?: AbortSignal) => readProblem(sid, pid, version, signal),
     reviseProblem: (sid: string, pid: string, patch: ProblemCorrection, signal?: AbortSignal) => readProblem(sid, pid, undefined, signal, patch),
+    examOriginal: async (ref: ExamOriginalRef, operation: AbortSignal): Promise<ExamOriginalDetail> => {
+      const options = originalReadOptions(operation)
+      throwIfAborted(options.signal ?? undefined)
+      const value = await request<unknown>(examOriginalPath(ref), options, fetcher)
+      throwIfAborted(options.signal ?? undefined)
+      return decode(examOriginalDetail, value)
+    },
+    examOriginalFile: async (ref: ExamOriginalRef, asset: string, operation: AbortSignal): Promise<Blob> => {
+      const options = originalReadOptions(operation)
+      throwIfAborted(options.signal ?? undefined)
+      const response = await fetcher(`${examOriginalPath(ref)}/files/${encodeURIComponent(decode(id, asset))}`, options)
+      throwIfAborted(options.signal ?? undefined)
+      if (!response.ok) throw new ProductHttpError(response.status, `HTTP_${response.status}`, '原件文件不可用。')
+      const mediaType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase()
+      if (asset === 'paper' ? mediaType !== 'application/pdf' : !/^image\/(png|jpeg|webp)$/.test(mediaType ?? '')) throw invalidResponse()
+      const maxBytes = (asset === 'paper' ? 20 : 4) * 1024 * 1024
+      if (Number(response.headers.get('content-length')) > maxBytes) throw invalidResponse()
+      const file = await response.blob()
+      throwIfAborted(options.signal ?? undefined)
+      if (!file.size || file.size > maxBytes) throw invalidResponse()
+      return file
+    },
     create: (
       input: string | { title?: string; mode?: string; workspaceId?: string; modelId?: string; parentSessionId?: string },
       signal?: AbortSignal,
@@ -717,7 +799,8 @@ export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?
     history: async (sessionId: string, after: number, signal: AbortSignal) => {
       const events = (await json(z.array(sessionEvent), `${sessionPath(sessionId)}/history?after=${after}&limit=${HISTORY_PAGE_SIZE}`, signal)).sort((a, b) => a.seq - b.seq)
       // A rewind retires ranges without recycling sequence numbers.
-      if (events.some((event, index) => event.sessionId !== sessionId || event.seq <= (events[index - 1]?.seq ?? after))
+      if (events.some((event, index) => event.sessionId !== sessionId || event.seq <= (events[index - 1]?.seq ?? after)
+        || (event.seq <= after && readExamOriginal(event)?.status !== 'unavailable'))
         || new Set(events.map(event => event.eventId)).size !== events.length) throw invalidResponse()
       return events
     },
@@ -734,6 +817,7 @@ export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?
       receive: (event: SessionEvent) => void,
       connected: () => void,
       onDelta?: (delta: DeltaEvent) => void,
+      onOriginalRedaction?: (event: SessionEvent) => void,
     ) => {
       const connection = new AbortController()
       const streamSignal = scopedSignal(connection.signal, signal)
@@ -754,7 +838,10 @@ export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?
           streamSignal,
           event => {
             if (event.sessionId !== sessionId) throw invalidResponse()
-            if (event.seq <= cursor) return
+            if (event.seq <= cursor) {
+              if (readExamOriginal(event)?.status === 'unavailable') onOriginalRedaction?.(event)
+              return
+            }
             receive(event)
             cursor = event.seq
           },
@@ -772,6 +859,9 @@ export function createPythonLearningApi(fetcher: Fetcher = fetch, accountSignal?
     },
     enqueue: async (input: RunInput, signal: AbortSignal) => {
       const { memoryMode, contextItems, timelineRevision, ...turn } = input
+      if (turn.examSourceEventId !== undefined && !id.safeParse(turn.examSourceEventId).success) {
+        throw new ProductHttpError(422, 'INVALID_EXAM_SOURCE_EVENT', '题源引用无效。')
+      }
       const context = runContextInput.safeParse({ memoryMode, contextItems })
       if (!context.success) throw new ProductHttpError(422, 'INVALID_CONTEXT_INPUT', '本轮上下文引用无效，请重新选择。')
       if (timelineRevision !== undefined && !revision.safeParse(timelineRevision).success) {

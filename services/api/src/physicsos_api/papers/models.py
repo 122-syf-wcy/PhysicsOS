@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import DateTime, Index, Integer, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import JSON
@@ -33,6 +34,69 @@ class PaperSource(Base):
     verified_by: Mapped[str | None] = mapped_column(String(200))
     payload_json: Mapped[dict[str, Any]] = mapped_column(JsonValue, nullable=False, default=dict)
     entered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+
+
+class OriginalStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    WITHDRAWN = "withdrawn"
+
+
+class PaperOriginalRevision(Base):
+    __tablename__ = "paper_original_revisions"
+    __table_args__ = (
+        CheckConstraint("revision >= 1", name="revision_positive"),
+        CheckConstraint("status IN ('pending', 'approved', 'withdrawn')", name="status_valid"),
+        CheckConstraint("(approved_at IS NULL) = (approved_by IS NULL)", name="approval_record_complete"),
+        CheckConstraint(
+            "(status = 'withdrawn') = (withdrawn_at IS NOT NULL AND withdrawn_by IS NOT NULL) "
+            "AND (withdrawn_at IS NULL) = (withdrawn_by IS NULL)",
+            name="withdrawal_record_complete",
+        ),
+        CheckConstraint(
+            "(status <> 'approved' OR approved_at IS NOT NULL) AND "
+            "(status <> 'pending' OR approved_at IS NULL)",
+            name="approval_status_consistent",
+        ),
+        Index("ix_paper_original_revisions_status_approval", "status", "approved_at"),
+        Index(
+            "uq_paper_original_revisions_current", "source_id", unique=True,
+            sqlite_where=text("status = 'approved'"), postgresql_where=text("status = 'approved'"),
+        ),
+    )
+
+    source_id: Mapped[str] = mapped_column(
+        String(160), ForeignKey("physicsos_product.paper_sources.id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    school_id: Mapped[str | None] = mapped_column(String(128))
+    digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default=OriginalStatus.PENDING)
+    edition: Mapped[str] = mapped_column(String(120), nullable=False)
+    manifest_json: Mapped[dict[str, Any]] = mapped_column(JsonValue, nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    imported_by: Mapped[str] = mapped_column(String(200), nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utcnow)
+    approved_by: Mapped[str | None] = mapped_column(String(200))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    withdrawn_by: Mapped[str | None] = mapped_column(String(200))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PaperOriginalUrl(Base):
+    __tablename__ = "paper_original_urls"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["source_id", "revision"],
+            [f"physicsos_product.paper_original_revisions.{name}" for name in ("source_id", "revision")],
+            ondelete="CASCADE",
+        ),
+        Index("ix_paper_original_urls_url", "url"),
+    )
+
+    source_id: Mapped[str] = mapped_column(String(160), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    url: Mapped[str] = mapped_column(String(2048), primary_key=True)
 
 
 class PaperAnnotation(Base):

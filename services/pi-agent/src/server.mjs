@@ -6,6 +6,7 @@ import {
   readServiceTokenDigest, validateTurn, validateTurnV2, validateTurnV3, validateTurnV4,
 } from './protocol.mjs'
 import { runTurn, runTurnV2, runTurnV3, runTurnV4 } from './turn.mjs'
+import { createCliPool } from './cli-agent.mjs'
 
 const TURN_V1_PATH = /^\/internal\/pi\/v1\/runs\/([^/?#]+)\/turn$/
 const TURN_V2_PATH = /^\/internal\/pi\/v2\/runs\/([^/?#]+)\/turn$/
@@ -13,7 +14,7 @@ const TURN_V3_PATH = /^\/internal\/pi\/v3\/runs\/([^/?#]+)\/turn$/
 const TURN_V4_PATH = /^\/internal\/pi\/v4\/runs\/([^/?#]+)\/turn$/
 const DEFAULT_PORT = 8100
 const MAX_RUN_MS = 600_000
-const MAX_ACTIVE_RUNS = 32
+const MAX_ACTIVE_RUNS = 8
 
 function json(response, status, body, headers = {}) {
   if (response.destroyed || response.writableEnded) return
@@ -25,10 +26,17 @@ function json(response, status, body, headers = {}) {
   response.end(data)
 }
 
-export async function createPiServer({ tokenFile, callbackUrl, selectContext }) {
+export async function createPiServer({ tokenFile, callbackUrl, selectContext, warmSize = 0 }) {
   const origin = callbackOrigin(callbackUrl)
   const expectedToken = await readServiceTokenDigest(tokenFile)
   const activeRuns = new Set()
+  const cliPool = createCliPool(warmSize)
+  try {
+    await cliPool.waitReady()
+  } catch {
+    await cliPool.close()
+    throw new Fault('PI_CLI_STARTUP_FAILED')
+  }
 
   async function handle(request, response, expectContinue = false) {
     try {
@@ -87,7 +95,7 @@ export async function createPiServer({ tokenFile, callbackUrl, selectContext }) 
         response.flushHeaders()
         const run = v4 ? runTurnV4 : v3 ? runTurnV3 : v2 ? runTurnV2 : runTurn
         const result = await run({
-          origin, runId, input, signal: controller.signal, selectContext,
+          origin, runId, input, signal: controller.signal, selectContext, cliPool,
           // The only streamed progress is the dispatch phase, never a model delta or tool result.
           progress(status) {
             sendFrame({ type: 'progress', status })
@@ -115,6 +123,7 @@ export async function createPiServer({ tokenFile, callbackUrl, selectContext }) 
   }, (request, response) => { void handle(request, response) })
   server.on('checkContinue', (request, response) => { void handle(request, response, true) })
   server.maxConnections = 128
+  server.once('close', () => { void cliPool.close() })
   return server
 }
 
@@ -130,6 +139,7 @@ async function main() {
     server = await createPiServer({
       tokenFile: process.env.PHYSICSOS_PI_SERVICE_TOKEN_FILE,
       callbackUrl: process.env.PHYSICSOS_PI_CALLBACK_URL,
+      warmSize: 2,
     })
   } catch (error) {
     console.error(error.message)

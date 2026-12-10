@@ -74,7 +74,7 @@ async function fixture(t, handle) {
   }))
   const origin = await listen(t, await createPiServer({ tokenFile, callbackUrl: callback }))
   const body = (overrides = {}) => ({
-    runTicket: ticket, deadlineAt: new Date(Date.now() + 4000).toISOString(), prompt: 'Find the common velocity.',
+    runTicket: ticket, deadlineAt: new Date(Date.now() + 25000).toISOString(), prompt: 'Find the common velocity.',
     problemRef: { problemId: 'prob_fixture', revision: 1, digest: 'a'.repeat(64) },
     model: { id: 'fixture:model', contextWindow: 8192, maxOutputTokens: 512 },
     limits: { maxModelRounds: 2, maxToolCalls: 1 }, ...overrides,
@@ -326,14 +326,14 @@ test('a concurrent request for the same run returns 409 without another callback
   assert.equal(f.calls.length, 1)
 })
 
-test('the run deadline aborts a live model request and writes one error terminal', { timeout: 5000 }, async t => {
+test('the run deadline aborts a live model request and writes one error terminal', { timeout: 25000 }, async t => {
   const closed = Promise.withResolvers()
   const f = await fixture(t, (_call, res) => {
     res.once('close', closed.resolve)
     res.writeHead(200, { 'content-type': 'application/x-ndjson' })
     res.write(frames(delta('never publish this')))
   })
-  const input = f.body({ deadlineAt: new Date(Date.now() + 500).toISOString() })
+  const input = f.body({ deadlineAt: new Date(Date.now() + 15000).toISOString() })
   await assertStream(await f.send({ input }), progress('model'), failure('RUN_DEADLINE_EXCEEDED'))
   await closed.promise
   assert.equal(f.calls.length, 1)

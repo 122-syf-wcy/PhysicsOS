@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import re
 import unicodedata
 from collections.abc import Sequence
 from decimal import Decimal
 from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
 
 from physicsos_api.agent.answer_citations import strip_markers
 from physicsos_api.agent.answer_verification import (
@@ -22,9 +26,19 @@ from physicsos_api.agent.answer_verification import (
     question_text,
 )
 from physicsos_api.agent.collision_verification import is_collision_candidate, verify_collision
-from physicsos_api.agent.pi_contract import Draft
+from physicsos_api.agent.pi_contract import Draft, is_public_search_run
 from physicsos_api.agent.problem_context import RunInputError, TutorInput
-from physicsos_api.agent.search import SearxngSearchClient, public_query
+from physicsos_api.agent.search import (
+    SearxngSearchClient,
+    exam_candidates,
+    exam_needs_paper_query,
+    exam_original_query,
+    exam_public_query,
+    exam_substantive,
+    public_query,
+    requests_exam_lookup,
+    requests_generic_lookup,
+)
 from physicsos_api.agent.visual_dispatch import (
     ACCEPTED_TEXT,
     AUTHOR_ROLES,
@@ -90,16 +104,45 @@ async def _reauthorize(tutor: TutorInput, *, check_blobs: bool = False) -> None:
 
 
 def _public_query(tutor: TutorInput) -> str:
-    return public_query(tutor.question, tutor.claim.state, protected=tutor.protected or bool(tutor.ids))
+    return public_query(
+        tutor.question, tutor.claim.state, protected=tutor.protected or bool(tutor.ids),
+        generic=requests_generic_lookup(tutor.question, tutor.claim.state.get("slash_command"))
+        and is_public_search_run(tutor.claim.graph_name, tutor.claim.state),
+    )
 
 
 async def search_public(tutor: TutorInput, search: SearxngSearchClient) -> list[WebCitation]:
-    """Use only explicit current-turn consent and the raw user text, never a page URL."""
+    """Use only explicit current-turn consent and the authorized query, never a page URL."""
     query = _public_query(tutor)
     if not query or not search.enabled:
         return []
     await _reauthorize(tutor)
-    return list(await search.search(query, limit=6))
+    exam = requests_exam_lookup(tutor.question, tutor.claim.state.get("slash_command"))
+    generic = not exam and requests_generic_lookup(tutor.question, tutor.claim.state.get("slash_command"))
+    if generic:
+        return exam_candidates(await search.search(query, limit=8, allow_fallback=False))
+    # Extra slots absorb subject-based filtering for exam lookups.
+    hits = list(await search.search(query, limit=8 if exam else 6))
+    if not exam:
+        return hits
+    candidates = exam_candidates(hits)
+    if not hits:
+        # An empty first call may be an outage; a second paid call is not distinguishable.
+        return candidates
+    check = unicodedata.normalize("NFKC", " ".join(tutor.question.split()))
+    original = exam_original_query(check)
+    # Only the reduced exam lookup may retry, and only with the same explicit scope.
+    if (
+        not original
+        or original == query
+        or query != exam_public_query(check)
+        or (candidates and not exam_needs_paper_query(candidates))
+    ):
+        return candidates
+    await _reauthorize(tutor)
+    more = list(await search.search(original, limit=8))
+    # Consolidate and dedupe; a miss keeps the first result set with its provenance.
+    return exam_candidates([*candidates, *more])[:8]
 
 
 async def read_search_excerpt(
@@ -112,6 +155,88 @@ async def read_search_excerpt(
     if not (excerpt := page.get("content", "").strip()):
         return None
     return {"url": page["url"], "title": page["title"], "excerpt": excerpt[:800]}
+
+
+_EXAM_PAGE = re.compile(r"高考|选择性考试|学业水平")
+_SECONDARY_PAGE = re.compile(r"考生回忆|回忆版|回忆稿|部分真题示例|试题点评|点评教师|仿真题|模拟试卷|模拟题|押题卷|适应性演练")
+_QUESTION_NO = re.compile(r"第\s*\d{1,2}\s*题\s*[:：、.]?|(?<![\d.])\d{1,2}\s*[.．、]\s*(?=[（(\u4e00-\u9fff])")
+_QUESTION_ASK = re.compile(r"求(?:出|解|:|：)|求.{1,60}(?:大小|速度|时间|距离|位移|方向|功率|电流|电压)|(?:问|多少)[？?]")
+_FIGURE_REFERENCE = re.compile(
+    r"如图|如[甲乙丙丁]图|见图|图略|见附图|图中|图示|图像显示|(?:上|下|左|右)图|图\s*[甲乙丙丁\d]+\s*所示"
+)
+
+
+def _exam_page_excerpt(question: str, title: str, content: str) -> str:
+    body = " ".join(content.split())
+    heading = unicodedata.normalize("NFKC", title)
+    if not _EXAM_PAGE.search(heading) or "物理" not in heading or _SECONDARY_PAGE.search(f"{heading} {body}"):
+        return ""
+    scope = exam_public_query(unicodedata.normalize("NFKC", " ".join(question.split())))
+    prefix = scope.partition("高考")[0]
+    year, _, region = prefix.partition("年") if "年" in prefix else ("", "", prefix)
+    if (year and year not in heading) or (region and region.removesuffix("省").removesuffix("市") not in heading):
+        return ""
+    return _numbered_question_excerpt(body)
+
+
+def _numbered_question_excerpt(body: str) -> str:
+    numbers = list(_QUESTION_NO.finditer(body))
+    for index, marker in enumerate(numbers):
+        stop = numbers[index + 1].start() if index + 1 < len(numbers) else len(body)
+        block = body[marker.start():stop]
+        # The HTML fallback carries text only. Figure-dependent questions need an approved original.
+        if _FIGURE_REFERENCE.search(unicodedata.normalize("NFKC", block)):
+            continue
+        excerpt = block[:320].strip()
+        if exam_substantive(excerpt, minimum=40) and _QUESTION_ASK.search(excerpt) and trusted_teaching_prose(excerpt):
+            return excerpt
+    return ""
+
+
+def _generic_page_excerpt(title: str, content: str) -> str:
+    heading = unicodedata.normalize("NFKC", title)
+    body = " ".join(content.split())
+    if "物理" not in heading or _SECONDARY_PAGE.search(f"{heading} {body}"):
+        return ""
+    return _numbered_question_excerpt(body)
+
+
+async def read_exam_pages(
+    tutor: TutorInput, search: SearxngSearchClient, hits: Sequence[WebCitation],
+) -> dict[str, str]:
+    """Read at most two URLs from the authorized search, never a model-supplied URL."""
+    if not hits or not _public_query(tutor):
+        return {}
+    generic = requests_generic_lookup(tutor.question, tutor.claim.state.get("slash_command"))
+    targets: dict[str, WebCitation] = {}
+    for hit in hits:
+        host = urlsplit(hit.url).hostname
+        relevant = ("物理" in hit.title and not _SECONDARY_PAGE.search(hit.title)) if generic else (
+            _EXAM_PAGE.search(hit.title) and not _SECONDARY_PAGE.search(hit.title)
+        )
+        if host and relevant:
+            targets.setdefault(host.lower().rstrip("."), hit)
+        if len(targets) == 2:
+            break
+    if not targets:
+        return {}
+    await _reauthorize(tutor)
+
+    async def read(hit: WebCitation) -> tuple[str, str]:
+        try:
+            async with asyncio.timeout(5):
+                page = await search.fetch_public_page(hit.url, max_chars=6_000, follow_redirects=False)
+        except (TimeoutError, httpx.HTTPError, OSError, ValueError):
+            return hit.url, ""
+        if page["url"] != hit.url:
+            return hit.url, ""
+        if generic:
+            return hit.url, _generic_page_excerpt(page["title"], page["content"])
+        return hit.url, _exam_page_excerpt(tutor.question, page["title"], page["content"])
+
+    pages = await asyncio.gather(*(read(hit) for hit in targets.values()))
+    await _reauthorize(tutor)
+    return {url: excerpt for url, excerpt in pages if excerpt}
 
 
 def trusted_teaching_prose(text: str) -> bool:

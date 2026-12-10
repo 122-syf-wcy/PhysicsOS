@@ -1,0 +1,117 @@
+.card {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin-block: 10px 16px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  line-height: 1.65;
+}
+
+.cardHeader, .identity, .question, .cardFooter, .card > .notice, .card > .actions {
+  min-width: 0;
+  padding-inline: 16px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--physics-glass-border-soft);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.cardHeader > svg, .action > svg { flex: none; }
+.cardHeader h3, .question h4 { margin: 0; font-size: 14px; font-weight: 650; }
+.identity { padding-block: 12px; }
+.paperTitle { display: block; font-size: 16px; font-weight: 650; }
+.card .metadata, .card .source, .card .notice { margin: 0; }
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.question { display: grid; gap: 8px; padding-block: 3px 16px; }
+.originalText { min-width: 0; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
+.displayMath { display: block; max-width: 100%; margin-block: 5px; overflow-x: auto; }
+.choices { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.choices li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.choices strong { max-width: 8ch; color: var(--dsw-alias-label-secondary); }
+.figures { display: grid; gap: 8px; }
+.figure { margin: 0; min-width: 0; }
+.figure img { display: block; max-width: 100%; max-height: 380px; object-fit: contain; background: white; }
+.figure p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.cardFooter, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-block: 9px; }
+.cardFooter { justify-content: space-between; border-top: 1px solid var(--physics-glass-border-soft); }
+.source { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.source, .notice { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.card > .notice { padding-block: 10px; }
+
+.action, .pdfToolbar select {
+  box-sizing: border-box;
+  min-height: 34px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--physics-glass-border-soft);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; }
+.action:hover:not(:disabled), .pdfToolbar select:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.action:disabled { opacity: 0.5; cursor: default; }
+.previewButton { color: var(--physics-ink-link); }
+.card :focus-visible, .pdfDialog :focus-visible { outline: 2px solid var(--physics-accent-strong); outline-offset: 2px; }
+
+.pdfDialog {
+  box-sizing: border-box;
+  width: min(880px, 100%);
+  height: min(790px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+}
+
+.pdfDialogContent { flex: 1 1 auto; min-height: 0; }
+.pdfDialogContent > :last-child { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; }
+.pdfTitle { flex: none; margin: 0; padding: 0 16px 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.pdfToolbar, .pdfControl { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.pdfToolbar { flex: none; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 6px 16px; border-block: 1px solid var(--physics-glass-border-soft); }
+.pdfControl { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.pdfControl .action { width: 34px; padding-inline: 0; }
+.pageCount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdfReader {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 12px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.pdfReader:focus-visible { outline-offset: -2px; }
+.pdfCanvas { margin-inline: auto; background: white; box-shadow: var(--dsw-elevation-prominent); }
+.pdfCanvas:not([hidden]) { display: block; }
+.pdfNotice, .pdfWaiting { color: var(--dsw-alias-label-secondary); text-align: center; font-size: 13px; }
+
+@media (max-width: 600px) {
+  .cardHeader, .identity, .question, .cardFooter, .card > .notice, .card > .actions { padding-inline: 12px; }
+  .pdfToolbar { padding-inline: 8px; }
+}
+
+@media (pointer: coarse) {
+  .action, .pdfToolbar select { min-height: 44px; }
+  .pdfControl .action { width: 44px; }
+}

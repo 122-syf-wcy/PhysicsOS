@@ -1,6 +1,6 @@
-import { isDeepStrictEqual } from 'node:util'
-import { Agent } from '@earendil-works/pi-agent-core'
+import { createCliAgent } from './cli-agent.mjs'
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream'
+import { createActionRuntime } from './action-runtime.mjs'
 import { pythonCallbacks, pythonCallbacksV2, pythonModelRoundV3 } from './callback.mjs'
 import {
   Fault, hasFields, isBoundedText, isDecimal, isId, matchesToolArguments, MAX_MODEL_ROUNDS, MAX_TOOL_CALLS, TOOL_NAME,
@@ -76,7 +76,7 @@ function draft(text, receiptId) {
   return { text: prose, claims: [] }
 }
 
-export async function runTurn({ origin, runId, input, signal, progress }) {
+export async function runTurn({ origin, runId, input, signal, progress, cliPool }) {
   const callbacks = pythonCallbacks(origin, runId, input.runTicket)
   const model = callbackModel(input.model)
   let rounds = 0
@@ -113,7 +113,7 @@ export async function runTurn({ origin, runId, input, signal, progress }) {
     },
   }
 
-  const agent = new Agent({
+  const agent = createCliAgent({
     initialState: { model, tools: [tool] },
     toolExecution: 'sequential',
     beforeToolCall: async ({ toolCall, args, assistantMessage }) => {
@@ -142,12 +142,7 @@ export async function runTurn({ origin, runId, input, signal, progress }) {
           }
 
           progress('model')
-          let partialText = ''
-          const result = await callbacks.model(++rounds, afterToolCallId, actionSignal, delta => {
-            partialText += delta
-            events.push({ type: 'text_delta', contentIndex: 0, delta,
-              partial: { ...message, content: [{ type: 'text', text: partialText }] } })
-          })
+          const result = await callbacks.model(++rounds, afterToolCallId, actionSignal)
           actionSignal.throwIfAborted()
           if (result.stopReason === 'length') throw new Fault('MODEL_LENGTH')
           if (result.stopReason === 'refusal') throw new Fault('MODEL_REFUSAL')
@@ -176,7 +171,7 @@ export async function runTurn({ origin, runId, input, signal, progress }) {
       void bridge()
       return events
     },
-  })
+  }, signal, cliPool)
 
   const result = draft(await promptForDraft(agent, input.prompt, signal, () => failure), receiptId)
   if (!isBoundedText(result.text)) throw new Fault('PI_DRAFT_TOO_LARGE')
@@ -220,17 +215,33 @@ function checkedContextIds(ids, items, remaining, version) {
   return ordered
 }
 
-export async function runTurnV2({ origin, runId, input, signal, progress, selectContext }, version = 2) {
+export async function runTurnV2({ origin, runId, input, signal, progress, selectContext, cliPool }, version = 2) {
   const { manifest } = input
   const items = new Map(manifest.items.map(item => [item.id, item]))
   const select = selectContext === undefined ? offered => selectRecentContext(offered, version) : selectContext
   const callbacks = pythonCallbacksV2(origin, runId, input.runTicket, version)
   const model = callbackModel(input.model)
-  const schemas = new Map(input.tools.map(tool => [tool.name, tool.parameters]))
-  const seen = new Set()
+  const actions = createActionRuntime({
+    signal, progress, limits: { model: V2_MAX_MODEL_ROUNDS, tool: V2_MAX_TOOL_CALLS },
+    capabilities: {
+      model: new Map([['dialogue', {
+        validate: ({ arguments: args }) => hasFields(args, 'round', 'contextIds', 'afterToolCallIds'),
+        invoke: ({ arguments: { round, contextIds, afterToolCallIds } }, actionSignal) => callbacks.model(
+          round, { afterToolCallIds, manifestId: manifest.manifestId, contextIds }, actionSignal,
+        ),
+        accept(result) {
+          if (result.stopReason === 'length') throw new Fault('MODEL_LENGTH')
+          if (result.stopReason === 'refusal') throw new Fault('MODEL_REFUSAL')
+          return result
+        },
+      }]]),
+      tool: new Map(input.tools.map(({ name, parameters }) => [name, {
+        validate: ({ arguments: args }) => matchesToolArguments(args, parameters),
+        invoke: callbacks.tool,
+      }])),
+    },
+  })
   let rounds = 0
-  let batch = []
-  let completed = 0
   let prepared
   let failure
   const recordFailure = error => {
@@ -242,17 +253,9 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
     ...definition, label: definition.name,
     async execute(id, args, agentSignal) {
       try {
-        const actionSignal = agentSignal ? AbortSignal.any([signal, agentSignal]) : signal
-        actionSignal.throwIfAborted()
         if (failure) throw failure
-        const call = batch[completed]
-        if (call?.id !== id || call.name !== definition.name || !isDeepStrictEqual(call.arguments, args)) {
-          throw new Fault('PI_TOOL_CALL_REJECTED')
-        }
-        progress('tool')
-        const text = await callbacks.tool(call, actionSignal)
-        actionSignal.throwIfAborted()
-        completed++
+        const actionSignal = agentSignal ? AbortSignal.any([signal, agentSignal]) : signal
+        const text = await actions.execute('tool', { id, name: definition.name, arguments: args }, actionSignal)
         return { content: [{ type: 'text', text }], details: {} }
       } catch (error) {
         return { content: [{ type: 'text', text: recordFailure(error).code }], details: {}, isError: true, terminate: true }
@@ -262,9 +265,10 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
 
   function completedBatchIds(messages) {
     if (rounds === 0) return []
+    const batch = actions.completed('tool')
     const start = messages.length - batch.length
     const assistant = messages[start - 1]
-    if (!batch.length || completed !== batch.length || assistant?.role !== 'assistant' || assistant.stopReason !== 'toolUse') {
+    if (assistant?.role !== 'assistant' || assistant.stopReason !== 'toolUse') {
       throw new Fault('PI_TOOL_CALL_REJECTED')
     }
     return batch.map(({ id, name }, index) => {
@@ -276,21 +280,22 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
     })
   }
 
-  const agent = new Agent({
+  const spec = {
     initialState: { model, tools },
     toolExecution: 'sequential',
-    async prepareRequest() {
+    async prepareRequest(actionSignal) {
       try {
-        signal.throwIfAborted()
+        actionSignal.throwIfAborted()
+        if (failure) throw failure
         if (rounds >= V2_MAX_MODEL_ROUNDS) throw new Fault('MODEL_LIMIT_EXCEEDED')
         const round = rounds + 1
         let ids
         try {
-          ids = await select(manifest, { round, signal })
+          ids = await select(manifest, { round, signal: actionSignal })
         } catch {
           throw new Fault('PI_CONTEXT_SELECTION_FAILED')
         }
-        signal.throwIfAborted()
+        actionSignal.throwIfAborted()
         prepared = { round, contextIds: checkedContextIds(ids, items, manifest.tokenBudget, version) }
       } catch (error) {
         recordFailure(error)
@@ -310,34 +315,19 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
           const { round, contextIds } = prepared
           prepared = undefined
           const afterToolCallIds = completedBatchIds(context.messages)
-
-          progress('model')
+          const call = { id: `round-${round}`, name: 'dialogue', arguments: { round, contextIds, afterToolCallIds } }
+          actions.offer('model', [call], afterToolCallIds)
           rounds = round
           // Python resolves the chosen IDs and its own saved tool results; no transcript leaves Pi.
-          const result = await callbacks.model(round, { afterToolCallIds, manifestId: manifest.manifestId, contextIds }, actionSignal)
-          actionSignal.throwIfAborted()
-          if (result.stopReason === 'length') throw new Fault('MODEL_LENGTH')
-          if (result.stopReason === 'refusal') throw new Fault('MODEL_REFUSAL')
+          const result = await actions.execute('model', call, actionSignal)
           const content = result.text ? [{ type: 'text', text: result.text }] : []
           let stopReason = 'stop'
           if (result.stopReason === 'tool_use') {
-            if (version === 4 && schemas.size === 0) throw new Fault('PI_TOOL_CALL_REJECTED')
+            if (version === 4 && tools.length === 0) throw new Fault('PI_TOOL_CALL_REJECTED')
             if (rounds >= V2_MAX_MODEL_ROUNDS) throw new Fault('MODEL_LIMIT_EXCEEDED')
-            if (result.toolCalls.length > V2_MAX_TOOL_CALLS - seen.size) throw new Fault('PI_TOOL_LIMIT_EXCEEDED')
-            if (!result.toolCalls.length) throw new Fault('PI_TOOL_CALL_REJECTED')
-            // Validate the whole batch before Pi can execute even the first call. Pi's own schema parser coerces.
-            const batchIds = new Set()
-            for (const call of result.toolCalls) {
-              if (!hasFields(call, 'id', 'name', 'arguments') || !isId(call.id) || seen.has(call.id) || batchIds.has(call.id)
-                || !schemas.has(call.name) || !matchesToolArguments(call.arguments, schemas.get(call.name))) {
-                throw new Fault('PI_TOOL_CALL_REJECTED')
-              }
-              batchIds.add(call.id)
-            }
-            for (const id of batchIds) seen.add(id)
-            batch = result.toolCalls
-            completed = 0
-            content.push(...batch.map(call => ({ type: 'toolCall', ...call })))
+            // Pi Core may coerce tool inputs; offer the untouched batch for validation.
+            actions.offer('tool', result.toolCalls, [call.id])
+            content.push(...result.toolCalls.map(tool => ({ type: 'toolCall', ...tool })))
             stopReason = 'toolUse'
           } else {
             if (result.toolCalls.length !== 0) throw new Fault('MODEL_PROTOCOL_ERROR')
@@ -355,7 +345,8 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
       void bridge()
       return events
     },
-  })
+  }
+  const agent = createCliAgent(spec, signal, cliPool)
 
   const text = await promptForDraft(agent, input.prompt, signal, () => failure)
   if (!isBoundedText(text)) throw new Fault('PI_DRAFT_TOO_LARGE')
@@ -368,7 +359,7 @@ export function runTurnV4(options) {
 
 const VIZ_SUBMIT = 'viz_submit'
 
-export async function runTurnV3({ origin, runId, input, signal, progress }) {
+export async function runTurnV3({ origin, runId, input, signal, progress, cliPool }) {
   const model = callbackModel(input.model)
   let modelRounds = 0
   let offeredId
@@ -399,7 +390,7 @@ export async function runTurnV3({ origin, runId, input, signal, progress }) {
     },
   }
 
-  const agent = new Agent({
+  const agent = createCliAgent({
     initialState: { model, tools: [tool] },
     toolExecution: 'sequential',
     beforeToolCall: ({ toolCall, args, assistantMessage }) => {
@@ -452,7 +443,7 @@ export async function runTurnV3({ origin, runId, input, signal, progress }) {
       void bridge()
       return events
     },
-  })
+  }, signal, cliPool)
 
   return promptForResult(agent, input.prompt, signal, () => failure, final => {
     if (proposedId && final?.role === 'toolResult' && final.isError === false

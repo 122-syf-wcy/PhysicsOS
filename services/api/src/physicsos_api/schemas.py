@@ -104,6 +104,7 @@ class AgentRequest(StrictModel):
     slash_command: str | None = Field(default=None, max_length=64)
     active_skill_ids: tuple[str, ...] = Field(default=(), max_length=8)
     project_id: OpaqueId | None = None
+    exam_source_event_id: OpaqueId | None = None
 
     @model_validator(mode="after")
     def bind_scene_revision(self) -> AgentRequest:

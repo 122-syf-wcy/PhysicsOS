@@ -37,6 +37,7 @@ from langchain_core.messages import (
 )
 from langchain_core.tools import BaseTool
 from langchain_core.utils.function_calling import convert_to_openai_tool
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -106,6 +107,7 @@ class TutorState(TypedDict, total=False):
     messages: Annotated[list[BaseMessage], add_messages]
     cursor: Literal["model", "tools", "answer", "done"]
     llm_steps: int
+    length_recovered: bool
     tool_calls: int
     final: str
     final_kind: str
@@ -1798,7 +1800,12 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
 
         raw_delta_cb = context.get("delta_callback")
 
+        dispatched_base: Any = None
+        recovering = False
+
         async def prepare_provider(base_model: Any) -> Callable[[], Awaitable[AIMessage]]:
+            nonlocal dispatched_base
+            dispatched_base = base_model
             if not active_tools and (hasattr(base_model, "ainvoke") or hasattr(base_model, "astream")):
                 bound = base_model
             else:
@@ -1822,18 +1829,57 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             # are not provider failures and must never be retried via another route.
             prepare = context.get("prepare_model_messages")
             prepare_selected = context.get("prepare_selected_model_messages")
-            selected_model = candidate_metadata(base_model).get("modelId") if prepare_selected else None
+            meta = candidate_metadata(base_model)
+            selected_model = meta.get("modelId")
             if prepare_selected is not None and isinstance(selected_model, str):
                 outgoing = await prepare_selected(selected_model, prompt_messages)
             else:
                 outgoing = await prepare(prompt_messages) if prepare is not None else prompt_messages
-            if context.get("history_snapshot") and requested_context_window is not None:
+            resolver = getattr(models, "context_window_tokens", None)
+            catalog_window = (
+                resolver(selected_model)
+                if callable(resolver) and isinstance(selected_model, str)
+                else None
+            )
+            window_candidates = [
+                w
+                for w in (requested_context_window, meta.get("contextWindowTokens"), catalog_window)
+                if isinstance(w, int) and w > 0
+            ]
+            effective_window = min(window_candidates) if window_candidates else None
+            need_estimate = (
+                (context.get("history_snapshot") and requested_context_window is not None)
+                or (recovering and effective_window is not None)
+            )
+            estimated = 0
+            if need_estimate:
                 estimated = sum(count_context_tokens(m.model_dump_json()) + 4 for m in outgoing)
                 estimated += sum(
                     count_context_tokens(json.dumps(convert_to_openai_tool(t), ensure_ascii=False))
                     for t in active_tools
                 )
-                if estimated + settings.agent_max_output_tokens + 256 > requested_context_window:
+            output_budget = settings.agent_max_output_tokens
+            if recovering:
+                if not isinstance(base_model, ChatOpenAI):
+                    raise ModelCallError("MODEL_LENGTH")
+                current_budget = (
+                    getattr(base_model, "max_completion_tokens", None) or settings.agent_max_output_tokens
+                )
+                target_budget = min(16_384, 2 * current_budget)
+                max_output = meta.get("maxOutputTokens")
+                if isinstance(max_output, int) and max_output > 0:
+                    target_budget = min(target_budget, max_output)
+                if effective_window is not None:
+                    target_budget = min(target_budget, effective_window // 2, effective_window - estimated - 256)
+                if target_budget <= current_budget:
+                    raise ModelCallError("MODEL_LENGTH")
+                output_budget = target_budget
+                if hasattr(bound, "kwargs") and active_tools:
+                    bound = base_model.bind(**{**bound.kwargs, "max_completion_tokens": output_budget})
+                else:
+                    bound = base_model.bind(max_completion_tokens=output_budget)
+            elif context.get("history_snapshot") and requested_context_window is not None:
+                if estimated + output_budget + 256 > requested_context_window:
                     from physicsos_api.agent.problem_context import RunInputError
 
                     raise RunInputError("CONTEXT_WINDOW_EXCEEDED")
@@ -1842,16 +1888,41 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             )
             return lambda: _invoke_or_stream_model(bound, outgoing, callback)
 
+        step_key = context.get("model_step_key", f"main:{llm_steps}")
         reply, actual = await invoke_candidates(
             models, candidates, meter=context.get("model_meter"), role="main",
-            step_key=context.get("model_step_key", f"main:{llm_steps}"), requested_model=requested_model,
+            step_key=step_key, requested_model=requested_model,
             requested_effort=reasoning_effort, prepare=prepare_provider, recheck=context.get("recheck_input"),
             on_fallback=(lambda: status_cb("retrying", "正在重新连接模型…")) if status_cb and not held else None,
         )
         if reply.response_metadata.get("finish_reason") == "length":
             if not held and (reset := context.get("reset_content_callback")):
                 reset()
-            raise ModelCallError("MODEL_LENGTH")
+            pinned = [candidate for candidate in candidates if candidate[2] is dispatched_base][:1]
+            if state.get("length_recovered") or not pinned or not isinstance(dispatched_base, ChatOpenAI):
+                raise ModelCallError("MODEL_LENGTH")
+            recovering = True
+            if llm_steps:
+                # Synthesize from completed tools; never replay a truncated tool proposal.
+                allow_tools = False
+                active_tools = []
+            compact_system = system_text + "\n\n请简洁作答，先给结论，再写必要依据。"
+            prompt_messages = (
+                _build_synthesis_messages(compact_system, messages)
+                if not allow_tools and llm_steps else [SystemMessage(content=compact_system), *messages]
+            )
+            if status_cb is not None and not held:
+                status_cb("retrying", "上次输出被截断，正在重新整理回复…")
+            reply, actual = await invoke_candidates(
+                models, pinned, meter=context.get("model_meter"), role="main",
+                step_key=f"{step_key}:length-recovery", requested_model=requested_model,
+                requested_effort=reasoning_effort, prepare=prepare_provider, recheck=context.get("recheck_input"),
+                allow_redial=False,
+            )
+            if reply.response_metadata.get("finish_reason") == "length":
+                if not held and (reset := context.get("reset_content_callback")):
+                    reset()
+                raise ModelCallError("MODEL_LENGTH")
         llm_span = {
             "id": actual.get("attemptId") or f"llm-{llm_steps + 1}",
             "kind": "llm",
@@ -1921,6 +1992,7 @@ def build_tutor_graph(settings: Settings, models: ChatModels) -> Any:
             "messages": [reply],
             "cursor": cursor,
             "llm_steps": llm_steps + 1,
+            "length_recovered": recovering or state.get("length_recovered", False),
             "plan": existing_plan,
             "trace_spans": existing_spans[-40:],
             **({"tool_trace": (state.get("tool_trace", []) + [

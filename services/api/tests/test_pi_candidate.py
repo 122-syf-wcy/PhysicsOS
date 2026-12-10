@@ -411,13 +411,22 @@ def tavily_fixture_key(tmp_path: Path) -> Path:
 
 
 @pytest.mark.parametrize(
-    "hot,question,slash_command,effort,wire_effort",
+    "hot,question,slash_command,effort,wire_effort,outcome",
     [
         # This public search also contains a recognizable physics goal.
-        (True, "搜索一道高考物理题：一个物块从静止沿光滑斜面滑下，求加速度。", None, "medium", "medium"),
-        (False, "高考物理力学练习题", "/search", "extra_high", "xhigh"),
+        (True, "搜索一道高考物理题：一个物块从静止沿光滑斜面滑下，求加速度。", None, "medium", "medium", "stop"),
+        (False, "高考物理力学练习题", "/search", "extra_high", "xhigh", "stop"),
+        (True, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "stop"),
+        (True, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "unconfirmed"),
+        (True, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "titles"),
+        (True, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "discover"),
+        (True, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "empty"),
+        (False, "搜索一道贵州高考大题", None, "extra_high", "xhigh", "length"),
     ],
-    ids=["hot-medium", "cold-extra-high"],
+    ids=[
+        "hot-medium", "cold-extra-high", "exam-turbo", "exam-unconfirmed", "exam-titles-only",
+        "exam-discovery", "exam-no-results", "exam-truncated",
+    ],
 )
 async def test_real_pi_v4_narrow_public_search_with_native_binding(
     postgres_engine,
@@ -429,6 +438,7 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
     slash_command: str | None,
     effort: ReasoningEffort,
     wire_effort: str,
+    outcome: str,
 ) -> None:
     if os.getenv("PHYSICSOS_TEST_PI_URL") != "http://pi-agent:8100":
         pytest.skip("requires the isolated Pi verification sidecar")
@@ -463,10 +473,19 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
     model_url = "https://pi-search-tools.invalid/v1/chat/completions"
     search_url = "https://api.tavily.com/search"
     tool_name, call_id = "research_search_public", "call_public_search"
+    is_exam = slash_command is None
     answer_text = "可以参考这道关于斜面受力分析的公开练习题。"
-    hit = {"url": "https://example.org/physics/gaokao", "title": "公开物理练习", "content": "斜面受力分析。"}
+    stem = "第 15 题：质量为 2 kg 的物块从光滑斜面由静止下滑，斜面距地面高 2 m。求离开斜面时的速度。"
+    fabricated = "贵州高考第 17 题，质量为 5 kg 的物块压缩弹簧。"
+    hit = {"url": "https://example.org/physics/gaokao", "title": "贵州高考物理试题", "content": "公开试卷。"}
+    title_only = {"url": "https://example.org/physics/titles", "title": "2024年贵州高考物理真题及答案汇总", "content": ""}
+    composition = {
+        "url": "https://example.org/chinese/composition",
+        "title": "2024年贵州高考语文作文题",
+        "content": "作文题：以坚持为题，写一篇不少于 800 字的文章。",
+    }
     citation = WebCitation(
-        url=hit["url"], title=hit["title"], snippet=hit["content"], engine="tavily"
+        url=hit["url"], title=hit["title"], snippet=stem if is_exam else hit["content"], engine="tavily"
     ).model_dump(mode="json", by_alias=True)
     oversized = [
         {"url": f"https://example.org/{i}/" + "x" * 1_000,
@@ -475,9 +494,18 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
     ]
     first_long = oversized[0]
     sent: list[tuple[str, dict[str, Any]]] = []
+    opened: list[str] = []
 
-    async def public_page(_client: SearxngSearchClient, url: str, *, max_chars: int) -> dict[str, str]:
-        pytest.fail("Public-search-only turns consume Tavily summaries without fetching pages")
+    async def public_page(
+        _client: SearxngSearchClient, url: str, *, max_chars: int, follow_redirects: bool,
+    ) -> dict[str, str]:
+        assert is_exam and outcome != "empty" and max_chars == 6_000 and not follow_redirects
+        opened.append(url)
+        if url == title_only["url"]:
+            assert outcome in {"titles", "discover"}
+            return {"url": url, "title": title_only["title"], "content": f"据考生回忆，{stem}"}
+        assert url == hit["url"]
+        return {"url": url, "title": hit["title"], "content": f"试题正文 {stem}"}
 
     monkeypatch.setattr(SearxngSearchClient, "fetch_public_page", public_page)
 
@@ -488,21 +516,30 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
         if url == search_url:
             assert request.headers["authorization"] == f"Bearer {search_key}"
             # Keep the first long reference, but leave enough context for the reply.
-            return httpx.Response(200, json={"results": [hit, *oversized]})
-        assert url == model_url, "The text-only sibling must never receive either model round"
-        if any(message["role"] == "tool" for message in payload["messages"]):
-            delta: dict[str, Any] = {"role": "assistant", "content": answer_text}
-            reason = "stop"
+            if outcome == "discover":
+                # The first page lists only a collection; the retry finds the paper page.
+                searches = sum(1 for address, _ in sent if address == search_url)
+                results = [title_only] if searches == 1 else [hit]
+            else:
+                results = {"empty": [], "titles": [title_only, *oversized]}.get(outcome, [hit, *oversized])
+            if is_exam and outcome not in {"empty", "titles"}:
+                # A different subject must never reach an exam lookup's citations.
+                results = [composition, *results]
+            return httpx.Response(200, json={"results": results})
+        assert url == model_url, "The text-only sibling must not receive the model request"
+        assert outcome not in {"empty", "titles"}
+        assert "tools" not in payload
+        if outcome == "length":
+            text = "被截断的标记"
+        elif is_exam:
+            text = json.dumps({"source": 1, "excerpt": fabricated if outcome == "unconfirmed" else stem})
         else:
-            delta = {"role": "assistant", "tool_calls": [{
-                "index": 0, "id": call_id, "type": "function",
-                "function": {"name": tool_name, "arguments": "{}"},
-            }]}
-            reason = "tool_calls"
+            text = answer_text
         return httpx.Response(
             200,
             headers={"Content-Type": "text/event-stream"},
-            content=chunk([{"index": 0, "delta": delta, "finish_reason": reason}])
+            content=chunk([{"index": 0, "delta": {"role": "assistant", "content": text},
+                            "finish_reason": "length" if outcome == "length" else "stop"}])
             + chunk([], usage={"prompt_tokens": 17, "completion_tokens": 9, "total_tokens": 26})
             + b"data: [DONE]\n\n",
         )
@@ -556,6 +593,7 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
                 rid = await _submit(
                     api, sid, "pi-v4-narrow-search", question, modelId=MODEL, searchEnabled=True,
                     slashCommand=slash_command, reasoningEffort=effort, contextWindowTokens=requested_window,
+                    autonomyMode="turbo",
                 )
                 if not hot:
                     worker = AgentWorker(
@@ -566,37 +604,77 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
                 await _completed(api, rid, observation_seconds=120)
                 history = (await api.get(f"{URL}/sessions/{sid}/history")).raise_for_status().json()
                 answer = _answer(history, rid)
-                assert answer["content"] == answer_text
-                citations = answer["webCitations"]
-                assert [item["url"] for item in citations] == [citation["url"], first_long["url"]]
-                assert citations[0] == citation
-                assert citations[1]["title"] == first_long["title"][:160]
-                assert 0 < len(citations[1]["snippet"]) < 320 and first_long["content"].startswith(citations[1]["snippet"])
+                if outcome == "empty":
+                    assert "没有取得可用的公开来源" in answer["content"] and not answer.get("webCitations")
+                elif outcome == "titles":
+                    citations = answer["webCitations"]
+                    assert [item["url"] for item in citations][:2] == [title_only["url"], first_long["url"]]
+                    assert citations[0]["title"] == title_only["title"] and citations[0]["snippet"] == ""
+                    assert "未能从公开网页正文核对题面" in answer["content"]
+                    assert composition["url"] not in str(citations)
+                elif outcome == "discover":
+                    citations = answer["webCitations"]
+                    assert [item["url"] for item in citations][:2] == [hit["url"], title_only["url"]]
+                    assert citations[0]["snippet"] == stem
+                    assert stem in answer["content"] and "网页的题面摘录" in answer["content"]
+                    assert composition["url"] not in str(citations)
+                else:
+                    citations = answer["webCitations"]
+                    assert [item["url"] for item in citations][:2] == [citation["url"], first_long["url"]]
+                    assert citations[0] == citation
+                    assert citations[1]["title"] == first_long["title"][:160]
+                    snippet = citations[1]["snippet"]
+                    assert len(snippet) <= 320 and first_long["content"].startswith(snippet)
+                    assert composition["url"] not in str(citations)
+                if outcome == "length":
+                    assert "模型达到输出上限" in answer["content"]
+                    assert "被截断的标记" not in str(history)
+                elif outcome == "unconfirmed":
+                    assert "未能从公开网页正文核对题面" in answer["content"] and fabricated not in str(history)
+                elif is_exam and outcome == "stop":
+                    assert stem in answer["content"] and "第 1 条网页的题面摘录" in answer["content"]
+                elif outcome == "stop":
+                    assert answer["content"] == answer_text
+                assert not answer.get("verification") and not answer.get("subagents")
                 progress = [item["data"] for item in history if item["eventType"] == "run.progress" and item["runId"] == rid]
                 assert any(item["stage"] == "searching" and any(
                     step["id"] == "pi-search" and step["status"] == "in_progress" for step in item["plan"]
                 ) for item in progress)
-                assert [item["id"] for item in answer["plan"]] == ["pi-request", "pi-search", "pi-reply"]
-                assert all(item["status"] == "done" for item in answer["plan"])
-                assert answer["citationEvidence"]["status"] == "unverified"
+                read = is_exam and outcome != "empty"
+                assert [item["id"] for item in answer["plan"]] == [
+                    "pi-request", "pi-search", *(["pi-read"] if read else []), "pi-reply",
+                ]
+                search_status = "failed" if outcome == "empty" else "done"
+                reply_status = "failed" if outcome in {"empty", "unconfirmed", "titles", "length"} else "done"
+                assert [item["status"] for item in answer["plan"]] == [
+                    "done", search_status, *(["failed" if outcome == "titles" else "done"] if read else []), reply_status,
+                ]
+                if outcome != "empty":
+                    assert answer["citationEvidence"]["status"] == "unverified"
                 meter = (await api.get(f"{URL}/runs/{rid}/metering")).raise_for_status().json()["attempts"]
 
-        assert [url for url, _ in sent] == [model_url, search_url, model_url]
-        (_, first), (_, search_body), (_, synthesis) = sent
-        assert search_body["query"] == question and "第0轮老师提问" not in str(search_body)
-        assert all("第0轮老师提问" not in (message["content"] or "") for message in first["messages"])
-        assert first["messages"][-1]["content"] == question
-        (tool,) = first["tools"]
-        assert tool["function"]["name"] == tool_name
-        assert tool["function"]["parameters"] == {
-            "type": "object", "properties": {}, "additionalProperties": False,
-        }
-        assert "tools" not in synthesis
-        (tool_result,) = (message for message in synthesis["messages"] if message["role"] == "tool")
-        assert tool_result["tool_call_id"] == call_id
-        assert json.loads(tool_result["content"])["searchSummaries"] == citations
-        for payload in (first, synthesis):
-            assert payload["model"] == MODEL and payload["reasoning_effort"] == wire_effort
+        assert opened == ([title_only["url"] if outcome == "titles" else hit["url"]] if is_exam and outcome != "empty" else [])
+        if outcome == "empty":
+            expected_urls = [search_url]
+        elif outcome == "titles":
+            # A collection-only first result earns exactly one targeted original-paper retry.
+            expected_urls = [search_url, search_url]
+        elif outcome == "discover":
+            expected_urls = [search_url, search_url, model_url]
+        else:
+            expected_urls = [search_url, model_url]
+        assert [url for url, _ in sent] == expected_urls
+        expected_query = "贵州高考物理计算题" if question == "搜索一道贵州高考大题" else question
+        assert sent[0][1]["query"] == expected_query and "第0轮老师提问" not in str(sent[0][1])
+        if outcome in {"titles", "discover"}:
+            assert sent[1][1]["query"] == "贵州高考物理真题试卷"
+        if outcome not in {"empty", "titles"}:
+            synthesis = sent[-1][1]
+            assert all("第0轮老师提问" not in (message["content"] or "") for message in synthesis["messages"])
+            assert [message["role"] for message in synthesis["messages"]] == ["system", "user"]
+            (payload,) = (message["content"] for message in synthesis["messages"] if message["role"] == "user")
+            assert json.loads(payload) == {"question": question, "searchSummaries": citations}
+            assert synthesis["model"] == MODEL and synthesis["reasoning_effort"] == wire_effort
 
         async with database.sessions() as db:
             run = await db.get(AgentRun, rid)
@@ -612,14 +690,15 @@ async def test_real_pi_v4_narrow_public_search_with_native_binding(
         assert len(rows) == 4 and steps.keys() == {"pi.model:1", tool_step, "pi.model:2", "pi.final"}
         assert steps["pi.model:1"]["toolCalls"] == [{"id": call_id, "name": tool_name, "arguments": {}}]
         receipt = steps[tool_step]
-        assert (receipt["name"], receipt["toolCallId"], receipt["result"]) == (
-            tool_name, call_id, tool_result["content"],
-        )
+        assert (receipt["name"], receipt["toolCallId"]) == (tool_name, call_id)
+        assert json.loads(receipt["result"])["searchSummaries"] == answer.get("webCitations", [])
         assert steps["pi.model:2"]["stopReason"] == "stop" and not steps["pi.model:2"]["toolCalls"]
         assert steps["pi.final"]["backend"] == PI_GRAPH_V4
-        assert len(meter) == len({attempt["attemptId"] for attempt in meter}) == 2
+        assert len(meter) == (0 if outcome in {"empty", "titles"} else 1)
         for attempt in meter:
-            assert attempt["status"] == "succeeded" and attempt["provider"] == "pi-search-tools"
+            assert attempt["provider"] == "pi-search-tools"
+            assert attempt["status"] == ("failed" if outcome == "length" else "succeeded")
+            assert attempt["errorCode"] == ("MODEL_LENGTH" if outcome == "length" else None)
             assert attempt["attemptIndex"] == 0 and attempt["requestedModel"] == attempt["sentModel"] == MODEL
             assert (attempt["requestedEffort"], attempt["effectiveEffort"], attempt["effortStatus"]) == (
                 effort, wire_effort, "applied",

@@ -44,6 +44,8 @@ _METADATA_FIELDS = (
     "requestedEffort",
     "effectiveEffort",
     "effortStatus",
+    "contextWindowTokens",
+    "maxOutputTokens",
 )
 
 
@@ -511,6 +513,7 @@ class ModelGateway:
                         "requestedEffort": reasoning_effort,
                         "effectiveEffort": wire,
                         "effortStatus": status,
+                        "contextWindowTokens": route.context_windows.get(target),
                     }
                 },
             }

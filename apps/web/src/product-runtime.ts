@@ -279,10 +279,13 @@ export function createProductRuntime() {
         readonly slashCommand?: string
         readonly activeSkillIds?: readonly string[]
         readonly projectId?: string
+        readonly examSourceEventId?: string
       },
     ): Promise<void> {
       if (!accountKey()) throw new Error('请先登录。')
-      const principal = generation, projectId = contextOptions?.projectId ?? selectedProject.getSnapshot()
+      const principal = generation
+      const projectId = contextOptions?.examSourceEventId ? undefined : contextOptions?.projectId ?? selectedProject.getSnapshot()
+      if (contextOptions?.examSourceEventId && !agent.getSnapshot().selected) throw new Error('题源已不在当前对话中。')
       const sessionId = agent.getSnapshot().selected ?? await createConversation(projectId)
       if (principal !== generation || agent.getSnapshot().selected !== sessionId) throw new Error('账号或对话已经切换。')
       await agent.send(content, attachments, interrupt, {

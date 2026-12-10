@@ -99,7 +99,7 @@ async function listen(t, server) {
   return `http://127.0.0.1:${server.address().port}`
 }
 
-async function fixture(t, handle, selectContext, version = 2) {
+async function fixture(t, handle, selectContext, version = 2, warmSize = 0) {
   const dir = await mkdtemp(join(tmpdir(), `physicsos-pi-v${version}-test-`))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const tokenFile = join(dir, 'pi_token')
@@ -124,11 +124,11 @@ async function fixture(t, handle, selectContext, version = 2) {
       res.destroy()
     }
   }))
-  const origin = await listen(t, await createPiServer({ tokenFile, callbackUrl, selectContext }))
+  const origin = await listen(t, await createPiServer({ tokenFile, callbackUrl, selectContext, warmSize }))
   const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }
   const v4 = version === 4
   const body = overrides => ({
-    runTicket: ticket, deadlineAt: new Date(Date.now() + 4000).toISOString(),
+    runTicket: ticket, deadlineAt: new Date(Date.now() + 25000).toISOString(),
     prompt: v4 ? 'physicsos-teaching-v4' : 'A private current user prompt.',
     problemRef: null, model: { id: 'fixture:model', contextWindow: 8192, maxOutputTokens: 512 },
     manifest: v4 ? teachingManifest : manifest, tools: v4 ? teachingTools : definitions,
@@ -367,13 +367,13 @@ test('neither model nor tool callbacks follow redirects to a different origin', 
   assert.deepEqual(f.calls, [f.modelCall(1), f.modelCall(1), f.toolCall(first)])
 })
 
-test('a deadline cancels an active tool and prevents any later callback', { timeout: 5000 }, async t => {
+test('a deadline cancels an active tool and prevents any later callback', { timeout: 25000 }, async t => {
   const closed = Promise.withResolvers()
   const f = await fixture(t, (call, res) => {
     if (call.path.endsWith(modelPath(1))) writeModel(res, offer(first, second))
     else res.once('close', closed.resolve)
   })
-  const deadlineAt = new Date(Date.now() + 500).toISOString()
+  const deadlineAt = new Date(Date.now() + 15000).toISOString()
   await assertStream(await f.send({ input: f.body({ deadlineAt }) }), modelProgress, toolProgress, errorFrame('RUN_DEADLINE_EXCEEDED'))
   await closed.promise
   assert.deepEqual(f.calls, [f.modelCall(1), f.toolCall(first)])
@@ -473,6 +473,26 @@ test('v4 validates every argument and tool in a batch before executing any call'
     await assertStream(await f.send({ input: f.body({ tools }) }), modelProgress, errorFrame('PI_TOOL_CALL_REJECTED'))
   }
   assert.deepEqual(f.calls, cases.map(() => f.modelCall(1, modelBody(teachingContext))))
+})
+
+test('warm Pi CLI runs keep concurrent public search tool grants separate', { timeout: 45000 }, async t => {
+  const denied = 'no_search_grant'
+  const f = await fixture(t, (call, res) => {
+    if (call.path.endsWith(modelPath(1))) writeModel(res, offer(publicSearch))
+    else if (call.path.endsWith(modelPath(2))) writeModel(res, message())
+    else writeTool(res, { result: 'authorized public reference' })
+  }, undefined, 4, 2)
+  const [good, blocked] = await Promise.all([
+    f.send({ input: f.body({ tools: [newTools[0]] }) }),
+    f.send({ path: turnPath(denied, 4), input: f.body({ tools: [] }) }),
+  ])
+  await Promise.all([
+    assertStream(good, modelProgress, toolProgress, modelProgress, draft()),
+    assertStream(blocked, modelProgress, errorFrame('PI_TOOL_CALL_REJECTED')),
+  ])
+  assert.deepEqual(f.calls.filter(call => call.path.includes(`/${denied}/`)).map(call => call.path),
+    [`/internal/agent/v4/runs/${denied}/${modelPath(1)}`])
+  assert.deepEqual(f.calls.filter(call => call.path.includes('/tools/')), [f.toolCall(publicSearch)])
 })
 
 test('v4 reports revoked context without relaying arbitrary internal messages', async t => {

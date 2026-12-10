@@ -27,6 +27,8 @@ V2_TOOL_CALLS = 4
 V2_HISTORY_ITEMS = 33
 V4_CONTEXT_ITEMS = 48
 PI_TEACHING_POLICY = "pi_teaching_policy"
+EXAM_SOURCE_PIN = "exam_source_pin"
+EXAM_ORIGINAL_TOOL = "show_approved_original"
 PI_DIALOGUE_TEXT_ONLY = "pi_dialogue_text_only"
 V2_TEXT_BUDGET = 8_192
 CHECKING_STAGE = "solving"
@@ -84,7 +86,8 @@ class TeachingRound(DialogueRound):
 
 class TeachingToolRequest(StrictModel):
     name: Literal[
-        "knowledge_retrieve", "physics_list_experiments", "research_search_public", "physics_verify_problem", "viz_submit"
+        "knowledge_retrieve", "physics_list_experiments", "research_search_public", "physics_verify_problem",
+        "viz_submit", "show_approved_original",
     ]
     arguments: dict[str, Any]
 
@@ -97,6 +100,7 @@ class TeachingPolicy(StrictModel):
     public_search: bool
     physics: bool
     work: bool
+    exam_original: bool = False
 
 
 def is_public_search_run(graph: str, state: Mapping[str, Any]) -> bool:
@@ -104,7 +108,15 @@ def is_public_search_run(graph: str, state: Mapping[str, Any]) -> bool:
     return (
         graph == PI_GRAPH_V4 and isinstance(policy, dict)
         and policy.get("publicSearch") is True
+        and policy.get("examOriginal") is not True
         and all(policy.get(key) is False for key in ("lookup", "physics", "work"))
+    )
+
+
+def is_narrow_tool_run(graph: str, state: Mapping[str, Any]) -> bool:
+    policy = state.get(PI_TEACHING_POLICY)
+    return is_public_search_run(graph, state) or (
+        graph == PI_GRAPH_V4 and isinstance(policy, dict) and policy.get("examOriginal") is True
     )
 
 

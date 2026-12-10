@@ -44,11 +44,15 @@ async def _chat(
     handler: Callable[[httpx.Request], httpx.Response],
     *,
     model_by_route: dict[str, str] | None = None,
+    context_windows: dict[str, int] | None = None,
+    pi_public_search: bool = False,
 ) -> AsyncIterator[tuple[FastAPI, httpx.AsyncClient, AgentWorker | None, str]]:
     secret = "synthetic-reconciliation-fixture"
     settings = Settings(
         environment="test",
         in_process_chat_streaming=hot,
+        pi_tutor_enabled=pi_public_search,
+        pi_tutor_public_search_enabled=pi_public_search,
         pi_collision_enabled=False,
         pi_dialogue_enabled=False,
         pi_author_enabled=False,
@@ -73,6 +77,7 @@ async def _chat(
                         base_url=f"https://{route}.invalid/v1",
                         priority=priority,
                         models_json=[name],
+                        context_windows_json=context_windows or {},
                         model_profiles_json={name: profile} if profile else {},
                     ),
                     ModelPoolKey(
@@ -241,8 +246,103 @@ async def test_truncated_legacy_reply_is_never_committed_as_an_answer(db: Databa
     assert status == "failed" and events[-1]["data"]["code"] == "MODEL_LENGTH"
     assert preview not in str(events)
     assert not any(item["eventType"] == "assistant.message" for item in events)
-    assert calls == len(receipts) == 1
-    assert receipts[0]["status"] == "failed" and receipts[0]["errorCode"] == "MODEL_LENGTH"
+    assert calls == len(receipts) == 2
+    assert all(item["status"] == "failed" and item["errorCode"] == "MODEL_LENGTH" for item in receipts)
+
+
+@pytest.mark.parametrize("hot", [True, False], ids=["in-process", "worker"])
+async def test_legacy_length_recovers_on_same_model(db: Database, tmp_path: Path, hot: bool) -> None:
+    sent = []
+    preview = "incomplete provider draft"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.host, json.loads(request.content)))
+        return _reply(preview, finish_reason="length") if len(sent) == 1 else _reply()
+
+    async with _chat(db, tmp_path, hot, {"primary": {}, "backup": {}}, handler) as (_, api, worker, sid):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "recover-length", reasoningEffort="low")
+    assert status == "completed" and events[-1]["data"]["content"] == REPLY
+    assert preview not in str(events) and preview not in str(sent)
+    assert [host for host, _ in sent] == ["primary.invalid", "primary.invalid"]
+    first, recovery = [body for _, body in sent]
+    assert first["model"] == recovery["model"] == MODEL
+    assert first.get("reasoning_effort") == recovery.get("reasoning_effort")
+    assert 4096 == first["max_completion_tokens"] < recovery["max_completion_tokens"] <= 16384
+    assert [(item["status"], item["errorCode"]) for item in receipts] == [("failed", "MODEL_LENGTH"), ("succeeded", None)]
+
+
+async def test_legacy_length_recovery_clamps_to_model_context_window(db: Database, tmp_path: Path) -> None:
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return _reply("partial", finish_reason="length") if len(sent) == 1 else _reply()
+
+    async with _chat(db, tmp_path, True, {"primary": {}}, handler, context_windows={MODEL: 12_000}) as (
+        _, api, worker, sid,
+    ):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "recover-clamped")
+    assert status == "completed" and events[-1]["data"]["content"] == REPLY
+    assert len(sent) == 2
+    assert sent[0]["max_completion_tokens"] == 4096
+    assert 4096 < sent[1]["max_completion_tokens"] <= 6000
+    assert [(item["status"], item["errorCode"]) for item in receipts] == [("failed", "MODEL_LENGTH"), ("succeeded", None)]
+
+
+async def test_legacy_length_recovery_skips_when_context_window_has_no_headroom(
+    db: Database, tmp_path: Path,
+) -> None:
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return _reply("partial", finish_reason="length")
+
+    async with _chat(db, tmp_path, True, {"primary": {}}, handler, context_windows={MODEL: 8_192}) as (
+        _, api, worker, sid,
+    ):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "recover-no-headroom")
+    assert status == "failed" and events[-1]["data"]["code"] == "MODEL_LENGTH"
+    assert len(sent) == 1
+    assert [(item["status"], item["errorCode"]) for item in receipts] == [("failed", "MODEL_LENGTH")]
+
+
+async def test_generic_physics_discovery_in_workspace_session_falls_back_instead_of_422(
+    db: Database, tmp_path: Path,
+) -> None:
+    from physicsos_api.db.models import AgentSession
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return _reply()
+
+    async with _chat(db, tmp_path, True, {"primary": {"supports_tools": True}}, handler, pi_public_search=True) as (
+        _, api, worker, sid,
+    ):
+        async with db.sessions.begin() as session:
+            row = await session.get(AgentSession, sid)
+            assert row is not None
+            row.workspace_id = "workspace-bound"
+        _, status, events, _ = await _turn(
+            db, api, worker, sid, "generic-in-workspace", content="搜索一道物理大题", searchEnabled=True,
+        )
+    assert status == "completed" and events[-1]["data"]["content"] == REPLY
+
+
+async def test_stream_with_terminal_usage_frame_without_finish_reason_succeeds(
+    db: Database, tmp_path: Path,
+) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        body = (
+            chunk([{"index": 0, "delta": {"role": "assistant", "content": REPLY}, "finish_reason": None}])
+            + chunk([], usage={"prompt_tokens": 12, "completion_tokens": 6, "total_tokens": 18})
+            + b"data: [DONE]\n\n"
+        )
+        return httpx.Response(200, headers={"Content-Type": "text/event-stream"}, content=body)
+
+    async with _chat(db, tmp_path, True, {"primary": {}}, handler) as (_, api, worker, sid):
+        _, status, events, receipts = await _turn(db, api, worker, sid, "usage-only-finish")
+    assert status == "completed" and events[-1]["data"]["content"] == REPLY
+    assert [(item["status"], item["errorCode"]) for item in receipts] == [("succeeded", None)]
 
 
 async def test_explicit_search_without_consent_is_not_dispatched(db: Database, tmp_path: Path) -> None:

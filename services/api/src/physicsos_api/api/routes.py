@@ -16,6 +16,14 @@ from physicsos_api.agent.pi_contract import CHECKING_STAGE, CHECKING_TEXT
 from physicsos_api.agent.turn_router import TeachingFeatures
 from physicsos_api.api.deps import get_db_session, require_cookie_writer
 from physicsos_api.conversations.attachments import AttachmentError, store_attachment_bytes
+from physicsos_api.conversations.exam_references import (
+    ORIGINAL_CARD,
+    ORIGINAL_EVENT,
+    ORIGINAL_RESULT,
+    ORIGINAL_STEP,
+    exam_sources,
+    stored_original_kind,
+)
 from physicsos_api.conversations.problem_routes import problem_http_error
 from physicsos_api.conversations.problems import (
     ProblemAccessDenied,
@@ -26,11 +34,13 @@ from physicsos_api.conversations.problems import (
 )
 from physicsos_api.conversations.pubsub import DeltaFrame
 from physicsos_api.conversations.repository import ConversationExtrasRepository
+from physicsos_api.core.config import Settings
 from physicsos_api.core.errors import ApiError
 from physicsos_api.db.models import AgentRun, AgentSession
 from physicsos_api.db.repository import RunConflict, RunRepository, SessionNotFound
 from physicsos_api.identity.provider import current_actor
 from physicsos_api.knowledge.retrieval import KnowledgeRetriever
+from physicsos_api.papers.originals import OriginalView, file_spec, read_original_asset, resolve_original
 from physicsos_api.schemas import (
     Actor,
     AgentRequest,
@@ -233,14 +243,14 @@ async def enqueue_run(
         )
     repo = RunRepository(session)
 
-    def validate_admission(owned_session: AgentSession, public_search: bool) -> str | None:
+    def validate_admission(owned_session: AgentSession, public_search: bool, exam: bool) -> str | None:
         requested_window = body.context_window_tokens
-        if not public_search and requested_window is None and body.model_id is None:
+        if not (public_search or exam) and requested_window is None and body.model_id is None:
             return None
 
         gateway = request.app.state.model_gateway
-        if public_search:
-            if not request.app.state.search_client.enabled:
+        if public_search or exam:
+            if public_search and not exam and not request.app.state.search_client.enabled:
                 raise ApiError("PUBLIC_SEARCH_UNAVAILABLE", 409, "公网搜索服务暂不可用，本轮未发起搜索。")
             model_id = gateway.resolve_model_id(body.model_id or owned_session.model_id)
             window = gateway.public_search_context_window
@@ -577,9 +587,28 @@ async def delete_message_feedback(
 
 
 async def _public_event(
-    session: AsyncSession, actor: Actor, event: SessionEvent, retriever: KnowledgeRetriever
+    session: AsyncSession, actor: Actor, event: SessionEvent, retriever: KnowledgeRetriever,
+    *, settings: Settings | None = None,
 ) -> SessionEvent:
     data = dict(event.data)
+    kind = stored_original_kind(data.pop(ORIGINAL_CARD, None))
+    for key in (ORIGINAL_EVENT, ORIGINAL_RESULT, ORIGINAL_STEP):
+        data.pop(key, None)
+    data.pop("examFollowupAvailable", None)
+    if event.event_type == "assistant.message" and isinstance(session, AsyncSession):
+        if kind is not None or (settings and settings.pi_tutor_originals_enabled and data.get("webCitations")):
+            source = await exam_sources(session, actor, event.session_id, event_id=event.event_id)
+            available = source is not None
+            if kind is not None:
+                ref = source.original if source else None
+                available = ref is not None and await resolve_original(
+                    session, actor, ref, settings=settings, verify_assets=False,
+                ) is not None
+                data[ORIGINAL_CARD] = {
+                    "version": 1, "kind": kind, "status": "available" if available else "unavailable",
+                }
+            if available and settings and settings.pi_tutor_originals_enabled:
+                data["examFollowupAvailable"] = True
     if event.event_type == "visualization.job" and isinstance(session, AsyncSession):
         from physicsos_api.generation.visual_jobs import visual_job_on_timeline
 
@@ -616,6 +645,50 @@ async def _public_event(
     return event.model_copy(update={"data": data})
 
 
+async def _event_original(
+    session: AsyncSession, actor: Actor, session_id: str, event_id: str, settings: Settings,
+    *, verify_assets: bool = True,
+) -> OriginalView:
+    source = await exam_sources(session, actor, session_id, event_id=event_id)
+    if source is None or source.original is None:
+        raise ApiError("EXAM_SOURCE_NOT_FOUND", 404, "该消息没有可展示的原件。")
+    view = await resolve_original(
+        session, actor, source.original, settings=settings, verify_assets=verify_assets,
+    )
+    if view is None:
+        raise ApiError("EXAM_SOURCE_UNAVAILABLE", 410, "原件已撤回、过期或文件不可用。")
+    return view
+
+
+@router.get("/sessions/{session_id}/originals/{event_id}")
+async def session_original(
+    session_id: OpaqueId, event_id: OpaqueId, request: Request, actor: ReadActor, session: DbSession,
+) -> dict[str, Any]:
+    view = await _event_original(session, actor, session_id, event_id, request.app.state.settings)
+    return view.public_dict()
+
+
+@router.get("/sessions/{session_id}/originals/{event_id}/files/{asset}", response_class=Response)
+async def session_original_file(
+    session_id: OpaqueId, event_id: OpaqueId, asset: OpaqueId, request: Request,
+    actor: ReadActor, session: DbSession,
+) -> Response:
+    settings = request.app.state.settings
+    view = await _event_original(session, actor, session_id, event_id, settings, verify_assets=False)
+    spec = file_spec(view, asset)
+    if spec is None:
+        raise ApiError("EXAM_SOURCE_NOT_FOUND", 404, "该原件不包含此展示文件。")
+    data = await read_original_asset(settings, spec)
+    if data is None or await resolve_original(
+        session, actor, view.ref, settings=settings, verify_assets=False,
+    ) is None:
+        raise ApiError("EXAM_SOURCE_UNAVAILABLE", 410, "原件文件已不可用。")
+    return Response(data, media_type=spec.media_type, headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
+        "Content-Disposition": "attachment" if spec.media_type == "application/pdf" else "inline",
+    })
+
+
 @router.get("/sessions/{session_id}/history", response_model=list[SessionEvent])
 async def session_history(
     session_id: OpaqueId,
@@ -638,7 +711,8 @@ async def session_history(
             raise HTTPException(status_code=404, detail="session not found")
         events = found
     retriever = request.app.state.knowledge_retriever
-    return [await _public_event(session, actor, event, retriever) for event in events]
+    settings = request.app.state.settings
+    return [await _public_event(session, actor, event, retriever, settings=settings) for event in events]
 
 
 @router.get("/sessions/{session_id}/events", response_class=StreamingResponse)
@@ -683,7 +757,7 @@ async def session_events(
                         return
                 if events:
                     for event in events:
-                        if event.run_id or "problemRef" in event.data or "sourceRefs" in event.data:
+                        if event.run_id or "problemRef" in event.data or "sourceRefs" in event.data or "examOriginal" in event.data:
                             try:
                                 current = await current_actor(request)
                             except HTTPException:
@@ -692,7 +766,8 @@ async def session_events(
                                 return
                             async with database.sessions() as session:
                                 event = await _public_event(
-                                    session, actor, event, request.app.state.knowledge_retriever
+                                    session, actor, event, request.app.state.knowledge_retriever,
+                                    settings=request.app.state.settings,
                                 )
                         cursor = event.seq
                         data = event.model_dump_json(by_alias=True)

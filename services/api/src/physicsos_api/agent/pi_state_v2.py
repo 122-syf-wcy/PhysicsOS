@@ -236,6 +236,8 @@ class PiStateV2(PiState):
         after_tool_call_ids: list[str],
         manifest_id: str,
         context_ids: list[str],
+        *,
+        resolve_locally: Callable[[AsyncSession, _Trace], Awaitable[dict[str, Any] | None]] | None = None,
     ) -> tuple[PiAction, _Trace]:
         if type(round_number) is not int or not 1 <= round_number <= V2_MODEL_ROUNDS:
             raise PiFault("PI_ROUND_INVALID", 422)
@@ -294,6 +296,13 @@ class PiStateV2(PiState):
                 ) == _intent(action, run.lease_epoch):
                     raise PiFault("PI_ROUND_IN_PROGRESS")
                 raise PiFault("MODEL_OUTCOME_UNKNOWN")
+            if resolve_locally is not None and (result := await resolve_locally(db, trace)) is not None:
+                # A local frame has no external outcome to reconcile. Store it under the same lease lock.
+                _checked_calls(result, round_number, ledger.calls.keys(), teaching=self.default_graph == PI_GRAPH_V4)
+                _complete(db, run, action, result)
+                if self.default_graph == PI_GRAPH_V4:
+                    run.state_json = self._remember_context(run.state_json, context_ids)
+                return replace(action, cached=result), trace
             run.state_json = {
                 **run.state_json,
                 _MODEL_PENDING: action.operation_id,
@@ -301,9 +310,14 @@ class PiStateV2(PiState):
             }
             return replace(action, lease_epoch=run.lease_epoch), trace
 
+    @staticmethod
+    def _remember_context(state: dict[str, Any], ids: Collection[str]) -> dict[str, Any]:
+        return {**state, _USED_CONTEXT: list(dict.fromkeys([*state.get(_USED_CONTEXT, []), *ids]))}
+
     async def finish_dialogue(
         self, action: PiAction, result: dict[str, Any], *, context_ids: Collection[str] = (),
         validate: Callable[[AsyncSession], Awaitable[None]] | None = None,
+        reply_failed: bool = False,
     ) -> None:
         async with self._locked(graph_name=self.default_graph) as (db, run, _):
             ledger = await _ledger(db, run)
@@ -325,7 +339,9 @@ class PiStateV2(PiState):
                 k: v for k, v in run.state_json.items() if k not in (_MODEL_PENDING, _DIALOGUE_PENDING)
             }
             if self.default_graph == PI_GRAPH_V4:
-                cleaned[_USED_CONTEXT] = list(dict.fromkeys([*cleaned.get(_USED_CONTEXT, []), *context_ids]))
+                cleaned = self._remember_context(cleaned, context_ids)
+                if reply_failed and (plan := cleaned.get(_PUBLIC_PLAN)):
+                    cleaned[_PUBLIC_PLAN] = {**plan, "reply": "failed"}
             run.state_json = cleaned
 
     async def reserve_tool(self, tool_call_id: str, name: str, arguments: dict[str, Any]) -> PiAction:
@@ -391,7 +407,10 @@ class PiStateV2(PiState):
             refs = result.get("sourceRefs")
             allowed = {"result", "sourceRefs", "name", "toolCallId", "usage"}
             if self.default_graph == PI_GRAPH_V4:
-                allowed |= {"proof", "webCitations", "proposal"}
+                allowed |= {
+                    "proof", "webCitations", "proposal", "examOriginalRef", "examOutcome",
+                    "searchOutcome", "sourcePage",
+                }
             if (
                 not isinstance(result.get("result"), str)
                 or not isinstance(refs, list)
@@ -483,8 +502,25 @@ class PiStateV4(PiStateV2):
             if not steps:
                 return []
             settled = {key: "pending" if status == "in_progress" else status for key, status in steps.items()}
-            return self._plan_rows({**settled, "request": "done", "reply": "done"})
+            reply = "failed" if settled.get("reply") == "failed" else "done"
+            return self._plan_rows({**settled, "request": "done", "reply": reply})
+
+    async def fail_reply(self) -> None:
+        """Settle the reply step as failed without emitting a second progress event."""
+        async with self._locked_run() as locked:
+            plan = locked.run.state_json.get(_PUBLIC_PLAN)
+            if plan and plan.get("reply") != "failed":
+                locked.run.state_json = {**locked.run.state_json, _PUBLIC_PLAN: {**plan, "reply": "failed"}}
 
     async def used_context(self) -> list[str]:
         async with self._locked() as (_, run, _):
             return list(run.state_json.get(_USED_CONTEXT, ()))
+
+    async def completed_tool(self, name: str) -> dict[str, Any] | None:
+        async with self._locked() as (db, run, _):
+            ledger = await _ledger(db, run)
+            for call in ledger.calls.values():
+                receipt = ledger.receipts.get(_tool_key(call.id))
+                if call.name == name and receipt is not None:
+                    return dict(receipt.result)
+            return None

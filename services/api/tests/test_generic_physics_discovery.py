@@ -1,0 +1,124 @@
+from types import SimpleNamespace
+
+import pytest
+
+from physicsos_api.agent import pi_teaching, pi_tutor
+from physicsos_api.agent.pi_contract import PI_GRAPH_V4, PI_TEACHING_POLICY
+from physicsos_api.agent.search import public_query, requests_exam_lookup
+from physicsos_api.agent.turn_router import (
+    TeachingFeatures,
+    original_intent,
+    public_search_intent,
+    select_public_search,
+)
+from physicsos_api.core.errors import ApiError
+from physicsos_api.schemas import AgentRequest, WebCitation
+
+QUESTION = "搜索一道物理大题"
+FEATURES = TeachingFeatures(enabled=True, public_search=True, exam_originals=True)
+PUBLIC = {"search_enabled": True}
+URL = "https://example.org/physics"
+TITLE = "高中物理计算题练习"
+STEM = "第 15 题：质量为 2 kg 的物块从光滑斜面由静止下滑，斜面距地面高 2 m。求离开斜面时的速度。"
+
+
+def _request(question: str, **overrides: object) -> AgentRequest:
+    return AgentRequest.model_validate({
+        "sessionId": "fixture-session", "requestId": "fixture-request",
+        "content": question, "searchEnabled": True, **overrides,
+    })
+
+
+@pytest.mark.parametrize(("question", "query"), [
+    (QUESTION, "物理大题"),
+    ("请帮我搜一下 １ 道物理大题！", "物理大题"),
+    ("查找一道物理计算题", "物理计算题"),
+])
+def test_generic_lookup_is_public_search_only(question: str, query: str) -> None:
+    request = _request(question)
+    assert public_search_intent(request, FEATURES)
+    assert not public_search_intent(request, TeachingFeatures(enabled=True))
+    assert original_intent(request, FEATURES) is None
+    assert not requests_exam_lookup(question, None)
+    route = select_public_search(request, workspace=None, bound=False)
+    assert route.graph == PI_GRAPH_V4 and route.snapshot
+    assert route.teaching == {
+        "version": 1, "projectId": None, "memory": False, "lookup": False,
+        "publicSearch": True, "physics": False, "work": False,
+    }
+    assert public_query(question, PUBLIC, protected=False, generic=True) == query
+    assert public_query(question, PUBLIC, protected=False) == ""
+
+
+@pytest.mark.parametrize("question", [
+    "物理大题一般考什么？", "帮我出一道物理大题", "搜索一道物理大题并解答",
+    "搜索一道物理大题，只用本地题库。", "搜索一道物理大题。带上我的笔记",
+])
+def test_generic_lookup_does_not_extend_to_appended_or_other_intents(question: str) -> None:
+    assert not public_search_intent(_request(question), FEATURES)
+    assert public_query(question, PUBLIC, protected=False, generic=True) == ""
+
+
+@pytest.mark.parametrize(("overrides", "workspace", "bound", "code"), [
+    ({"searchEnabled": False}, None, False, "PUBLIC_SEARCH_DISABLED"),
+    ({"contextScope": "full"}, None, False, "PUBLIC_SEARCH_NOT_ALLOWED"),
+    ({"attachments": ["private-attachment"]}, None, False, "PUBLIC_SEARCH_NOT_ALLOWED"),
+    ({}, "workspace-1", False, "PUBLIC_SEARCH_NOT_ALLOWED"),
+    ({}, None, True, "PUBLIC_SEARCH_NOT_ALLOWED"),
+    ({"projectId": "project-1"}, None, False, "PUBLIC_SEARCH_NOT_ALLOWED"),
+])
+def test_generic_lookup_falls_back_when_protected_or_search_disabled(
+    overrides: dict, workspace: str | None, bound: bool, code: str,
+) -> None:
+    request = _request(QUESTION, **overrides)
+    assert not public_search_intent(request, FEATURES, workspace=workspace, bound=bound)
+    with pytest.raises(ApiError) as error:
+        select_public_search(request, workspace=workspace, bound=bound)
+    assert error.value.code == code
+
+
+@pytest.mark.parametrize(("body", "expected"), [
+    (None, pi_tutor._PUBLIC_SEARCH_NO_RESULTS),
+    ("", pi_tutor._PUBLIC_SEARCH_GENERIC_SOURCES),
+    (STEM.replace("质量", "如图，质量", 1), pi_tutor._PUBLIC_SEARCH_GENERIC_SOURCES),
+    (STEM, f"下方第 1 条网页的题面摘录（可能不完整）：\n\n> {STEM}\n\n完整题面请以来源网页为准。"),
+])
+async def test_generic_discovery_uses_single_search_and_page_evidence(body, expected, monkeypatch) -> None:
+    async def no_recheck(_tutor):
+        pass
+
+    monkeypatch.setattr(pi_teaching, "_reauthorize", no_recheck)
+    route = select_public_search(_request(QUESTION), workspace=None, bound=False)
+    tutor = SimpleNamespace(
+        question=QUESTION, protected=False, ids=[],
+        claim=SimpleNamespace(graph_name=route.graph, state={**PUBLIC, PI_TEACHING_POLICY: route.teaching}),
+    )
+    queries, reads = [], []
+
+    class Search:
+        enabled = True
+
+        async def search(self, query, *, limit, allow_fallback):
+            assert not allow_fallback
+            queries.append(query)
+            return [] if body is None else [WebCitation(url=URL, title=TITLE, snippet=STEM)]
+
+        async def fetch_public_page(self, url, *, max_chars, follow_redirects):
+            reads.append(url)
+            assert not follow_redirects
+            return {"url": url, "title": TITLE, "content": body}
+
+    search = Search()
+    hits = await pi_teaching.search_public(tutor, search)
+    pages = await pi_teaching.read_exam_pages(tutor, search, hits)
+    read_url = next(iter(pages), None)
+    sources = [{"url": hit.url, "snippet": pages.get(hit.url, hit.snippet)} for hit in hits]
+    assert pi_tutor._generic_discovery_reply(sources, read_url) == expected
+    assert queries == ["物理大题"]
+    assert reads == ([] if body is None else [URL])
+
+
+def test_generic_page_excerpt_rejects_secondary_or_recollection_pages() -> None:
+    assert pi_teaching._generic_page_excerpt("2025物理试题点评", STEM) == ""
+    assert pi_teaching._generic_page_excerpt(TITLE, f"考生回忆版：{STEM}") == ""
+    assert pi_teaching._generic_page_excerpt(TITLE, STEM) == STEM

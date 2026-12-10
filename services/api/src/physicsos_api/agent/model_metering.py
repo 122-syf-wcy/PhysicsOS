@@ -143,14 +143,18 @@ class _Observation:
         self.stream_seen |= stream
         self.piece_seen |= stream
         self.model = _identifier(payload.get("model")) or self.model
+        usage = _map(payload.get("usage"))
+        # OpenAI-compatible usage frames are cumulative snapshots, not additive deltas.
+        parsed_usage = _usage(usage)
+        self.usage.update({k: v for k, v in parsed_usage.items() if v is not None})
+        self.cost = _cost(payload, usage) or self.cost
         if stream:
             self.finish_seen |= any(
                 _map(c).get("finish_reason") is not None for c in payload.get("choices") or []
+            ) or (
+                not payload.get("choices")
+                and any(v is not None for v in parsed_usage.values())
             )
-        usage = _map(payload.get("usage"))
-        # OpenAI-compatible usage frames are cumulative snapshots, not additive deltas.
-        self.usage.update({k: v for k, v in _usage(usage).items() if v is not None})
-        self.cost = _cost(payload, usage) or self.cost
 
     def message(self, response: Any) -> None:
         if isinstance(response, Mapping):
@@ -459,6 +463,7 @@ async def invoke_candidates(
     prepare: Prepare,
     recheck: Callable[[], Awaitable[None]] | None = None,
     on_fallback: Callable[[], None] | None = None,
+    allow_redial: bool = True,
 ) -> tuple[AIMessage, dict[str, Any]]:
     from physicsos_api.agent.models import ModelGateway, candidate_metadata
 
@@ -507,11 +512,15 @@ async def invoke_candidates(
             status, code, retry = _failure(exc, observation.piece_seen)
             if attempt:
                 await attempt.finish(status=status, error_code=code)
-            if route and callable(mark := getattr(models, "mark_route_failed", None)):
+            if (
+                route
+                and not isinstance(exc, ModelCallError)
+                and callable(mark := getattr(models, "mark_route_failed", None))
+            ):
                 mark(route)
             # A single binding can redial once only if the transport never sent the POST.
             if (
-                status == "not_sent" and role == "main" and index == 0 and len(attempts) == 1
+                allow_redial and status == "not_sent" and role == "main" and index == 0 and len(attempts) == 1
                 and isinstance(models, ModelGateway) and models.retry_count > 0
             ):
                 attempts.append(attempts[0])

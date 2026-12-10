@@ -9,7 +9,7 @@ import re
 import socket
 import time
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from threading import BoundedSemaphore
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -59,6 +59,54 @@ _PAGE_BYTES = 260_000
 _TAVILY_SEARCH_URL = "https://api.tavily.com/search"
 _TAVILY_RESPONSE_BYTES = 128 * 1024
 _IPV6_UNICAST = ipaddress.ip_network("2000::/3")
+_EXAM_REGION = (
+    r"(?:北京|天津|上海|重庆|河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|"
+    r"河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|内蒙古|广西|西藏|宁夏|新疆)"
+    r"(?:省|市|自治区)?\s*(?:的\s*)?"
+)
+_EXAM_YEAR = r"\d{4}\s*年\s*(?:的\s*)?"
+_EXAM_LOOKUP = re.compile(
+    r"^(?:请\s*)?(?:帮我\s*)?(?:搜索|搜一下|搜|检索|查找|找)\s*(?:[一两三1-3]\s*道\s*)?"
+    rf"(?:{_EXAM_YEAR}(?:{_EXAM_REGION})?|{_EXAM_REGION}(?:{_EXAM_YEAR})?)?"
+    r"(?:物理\s*高考\s*(?:计算大题|计算题|真题|试题|题目|大题|题)|高考\s*"
+    r"(?:物理\s*(?:计算大题|计算题|真题|试题|题目|大题|题|(?=[。！!？?]?\s*$))|(?:计算)?大题))"
+)
+_EXAM_TOPIC = re.compile(
+    rf"(?:{_EXAM_YEAR}(?:{_EXAM_REGION})?|{_EXAM_REGION}(?:{_EXAM_YEAR})?)?"
+    r"(?:物理\s*高考|高考\s*物理)\s*(?:计算大题|计算题|真题|试题|题目|大题|题)[\s。.!！?？]*"
+)
+_EXAM_LOOKUP_LEGACY = re.compile(
+    r"^(?:请\s*)?(?:帮我\s*)?(?:搜索|搜一下|检索|查找)\s*(?:[一两三1-3]\s*道\s*)?"
+    rf"(?:{_EXAM_YEAR})?高考\s*物理(?:\s*(?:真题|试题|题目|题)|\s*[。！!？?]?\s*$)"
+)
+# A generic physics request is only the bare, tightly anchored discovery phrase. It is
+# deliberately not an exam lookup: no year, region, or gaokao label is inferred from it.
+_GENERIC_LOOKUP = re.compile(
+    r"^(?:请\s*)?(?:帮我\s*)?(?:搜索|搜一下|搜|检索|查找|找)\s*(?:[一1]\s*道\s*)?"
+    r"物理\s*(计算大题|计算题|大题|题目|题)[\s。.!！?？]*\Z"
+)
+_EXAM_END = re.compile(r"[\s。.!！?？]*\Z")
+_EXAM_REGION_RE = re.compile(_EXAM_REGION)
+# Subject evidence for exam pages; generic "高考" is deliberately absent so unrelated subjects drop out.
+_EXAM_PHYSICS = re.compile(
+    r"物理|力学|热学|光学|电磁|电学|牛顿|动量|能量|速度|加速度|电场|磁场|电路|"
+    r"机械波|原子|斜面|小球|物块|小车|弹簧|浮力|压强|功率|做功|受力|重力|"
+    r"摩擦力|匀变速|自由落体"
+)
+# Text that reads like problem material rather than a title or an index of papers.
+_EXAM_PROBLEM = re.compile(
+    r"如图|已知|求|质量|速度|加速度|时间|高度|距离|长度|电荷|电阻|电压|"
+    r"电流|小球|物块|小车|弹簧|不计|忽略|光滑|摩擦|取\s*g|多少|大小|方向"
+)
+# A page that actually carries a paper, as opposed to commentary or a directory of papers.
+_EXAM_PAPER_TITLE = re.compile(r"真题|试题|试卷|原卷|题目|大题|计算题")
+# Commentary, recollections and drill material are not the original paper.
+_EXAM_COMMENTARY = re.compile(
+    r"考生回忆|回忆版|回忆稿|点评|评析|试题分析|试卷分析|命题分析|知识覆盖面|注重考查|备考|复习|攻略|知识点|"
+    r"讲义|课件|模拟|押题|预测|冲刺|仿真|适应性演练|解题技巧|名师"
+)
+# Collections, indexes and previews list papers but do not carry a readable paper body.
+_EXAM_COLLECTION = re.compile(r"汇编|合集|汇总|大全|目录|索引|持续更新|考后更新|收集中|参考版|专题|题库")
 _PUBLIC_SEARCH = re.compile(
     r"^(?:请\s*)?(?:帮我\s*)?(?:不要\s*|先别\s*|别\s*)?(?:"
     r"(?:联网|上网|网上|网络|互联网|网页)\s*(?:帮我\s*)?(?:搜索|搜|检索|查)|"
@@ -73,6 +121,8 @@ _PUBLIC_SEARCH = re.compile(
 _SEARCH_COMMAND = re.compile(r"^/search(?:\s+|$)", re.I)
 _PRIVATE_SEARCH = re.compile(
     r"不要|不用|无需|不必|禁止|先别|别(?:再|去|用|联网|上网|搜|查)|不(?:联网|上网|搜索|检索)|"
+    r"(?:只|仅)(?:能\s*)?\s*(?:限制在|限于|限|从|在|用|使用|查找|查|搜索|检索)\s*"
+    r"(?:本地|站内)\s*(?:的\s*)?(?:题库|资料|知识库)|"
     r"隐私|保密|私密|私有|校内|内部|附件|笔记|记忆|聊天记录|历史对话|学生姓名|学号|成绩单|"
     r"身份证|手机号|密码|密钥|令牌|[^\s@]+@[^\s@]+|(?<!\d)\d{7,}(?!\d)|\btvly-[a-z0-9_-]+|"
     r"\b(?:(?:no|not|never|without|don['’]?t)\s+(?:doing a )?(?:search|browse|look up|web search)|"
@@ -130,7 +180,7 @@ def _page_address(host: str, port: int) -> str:
         _DNS_SLOTS.release()
 
 
-async def _page_bytes(client: httpx.AsyncClient, url: str) -> tuple[str, bytes]:
+async def _page_bytes(client: httpx.AsyncClient, url: str, *, follow_redirects: bool = True) -> tuple[str, bytes]:
     for _ in range(4):
         if not _is_safe_public_url(url) or _is_low_yield_url(url):
             raise OSError("public page unavailable")
@@ -146,6 +196,8 @@ async def _page_bytes(client: httpx.AsyncClient, url: str) -> tuple[str, bytes]:
             extensions={"sni_hostname": host},
         ) as response:
             if response.is_redirect and (location := response.headers.get("location")):
+                if not follow_redirects:
+                    raise OSError("public page redirect is not allowed")
                 url = urljoin(url, location)
                 continue
             response.raise_for_status()
@@ -189,10 +241,139 @@ def requests_public_search(question: str, slash_command: str | None) -> bool:
     text = unicodedata.normalize("NFKC", " ".join(question.split()))
     if text.startswith("/"):
         return bool(_SEARCH_COMMAND.match(text))
-    return bool(_PUBLIC_SEARCH.search(text))
+    return bool(_PUBLIC_SEARCH.search(text) or _EXAM_LOOKUP.match(text))
 
 
-def public_query(question: str, state: Mapping[str, Any], *, protected: bool) -> str:
+def requests_exam_lookup(question: str, slash_command: str | None) -> bool:
+    text = unicodedata.normalize("NFKC", " ".join(question.split()))
+    return not (slash_command or "").strip() and bool(_EXAM_LOOKUP.match(text) or _EXAM_TOPIC.fullmatch(text))
+
+
+def requests_generic_lookup(question: str, slash_command: str | None) -> bool:
+    """A bare generic physics-question discovery, not an exam-scoped lookup."""
+    if (slash_command or "").strip():
+        return False
+    text = unicodedata.normalize("NFKC", " ".join(question.split()))
+    return bool(_GENERIC_LOOKUP.fullmatch(text))
+
+
+def _exam_kind(phrase: str) -> str:
+    if re.search(r"选择", phrase):
+        return "选择题"
+    if re.search(r"计算", phrase):
+        return "计算题"
+    if re.search(r"真题|原卷|试卷", phrase):
+        return "真题"
+    if re.search(r"试题", phrase):
+        return "试题"
+    return "计算题"
+
+
+def exam_public_query(text: str) -> str:
+    """Deterministically reduce a bare exam request to bounded public search terms.
+
+    Only the exam scope (year, region) and a fixed physics qualifier leave the server;
+    the conversational wrapper and any other request text never become part of the query.
+    """
+    match = _EXAM_LOOKUP.match(text) or _EXAM_TOPIC.fullmatch(text)
+    if match is None:
+        return ""
+    phrase = text[match.start():match.end()]
+    year = re.search(r"\d{4}", phrase)
+    region = _EXAM_REGION_RE.search(phrase)
+    area = region.group(0).strip().removesuffix("的").strip() if region else ""
+    return sanitize_public_query(f"{year.group(0) + '年' if year else ''}{area}高考物理{_exam_kind(phrase)}")
+
+
+def generic_public_query(text: str) -> str:
+    """Reduce a bare generic discovery request to a bounded physics-only query."""
+    match = _GENERIC_LOOKUP.fullmatch(text)
+    if match is None:
+        return ""
+    kind = match[1]
+    return "物理" + {"计算大题": "计算题", "题目": "题"}.get(kind, kind)
+
+
+def exam_substantive(text: str, *, minimum: int = 16) -> bool:
+    """Whether a snippet (or quoted excerpt) carries corroborable physics problem material."""
+    normalized = " ".join(text.split())
+    return (
+        len(normalized) >= minimum
+        and _EXAM_PHYSICS.search(normalized) is not None
+        and _EXAM_PROBLEM.search(normalized) is not None
+    )
+
+
+def _exam_source_rank(hit: WebCitation) -> int:
+    """Rank paper candidates ahead of collections and commentary; this is not provenance."""
+    title = unicodedata.normalize("NFKC", hit.title)
+    if _EXAM_COMMENTARY.search(title):
+        return 2
+    if _is_doc_preview_url(hit.url) or hit.url.lower().startswith(("https://www.scribd.com/", "https://scribd.com/")) or _EXAM_COLLECTION.search(title):
+        return 1
+    if _EXAM_PAPER_TITLE.search(title) and _EXAM_PHYSICS.search(title) and not _EXAM_COMMENTARY.search(hit.snippet[:160]):
+        return 0
+    return 2
+
+
+def _exam_url_key(url: str) -> str:
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return url.strip().lower()
+    key = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{parsed.path.rstrip('/')}"
+    return f"{key}?{parsed.query}" if parsed.query else key
+
+
+def exam_candidates(hits: Sequence[WebCitation]) -> list[WebCitation]:
+    """Drop pages without physics evidence, dedupe, and rank papers above commentary.
+
+    Title-only pages stay in the list so sourcing remains honest, but they rank below
+    an actual paper page and above commentary.
+    """
+    seen: set[str] = set()
+    kept: list[WebCitation] = []
+    for hit in sorted(hits, key=_exam_source_rank):
+        if _EXAM_PHYSICS.search(unicodedata.normalize("NFKC", f"{hit.title} {hit.snippet}")) is None:
+            continue
+        key = _exam_url_key(hit.url)
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(hit)
+    return kept
+
+
+def exam_needs_paper_query(hits: Sequence[WebCitation]) -> bool:
+    """Whether a successful first result set has no actual paper page to read.
+
+    An empty first call is deliberately not retried: an outage and a genuinely empty
+    result are indistinguishable, and a second paid call must not be risked.
+    """
+    return bool(hits) and not any(_exam_source_rank(hit) == 0 for hit in hits)
+
+
+def exam_original_query(text: str) -> str:
+    """Bounded original-paper query from the same recognized scope.
+
+    Only an explicit year/region already present in the request is reused; no new
+    metadata is invented and no request text beyond the scope leaves the server.
+    """
+    match = _EXAM_LOOKUP.match(text) or _EXAM_TOPIC.fullmatch(text)
+    if match is None:
+        return ""
+    phrase = text[match.start():match.end()]
+    year = re.search(r"\d{4}", phrase)
+    region = _EXAM_REGION_RE.search(phrase)
+    area = region.group(0).strip().removesuffix("的").strip() if region else ""
+    scope = f"{year.group(0)}年" if year else ""
+    scope += area
+    if not scope:
+        return ""
+    return sanitize_public_query(f"{scope}高考物理真题试卷")
+
+
+def public_query(question: str, state: Mapping[str, Any], *, protected: bool, generic: bool = False) -> str:
     """Authorize only the current human question for outbound search."""
     policy = state.get(PI_TEACHING_POLICY)
     if (
@@ -210,9 +391,22 @@ def public_query(question: str, state: Mapping[str, Any], *, protected: bool) ->
     check = unicodedata.normalize("NFKC", text)
     if _PRIVATE_SEARCH.search(check) or any(not ch.isprintable() for ch in check):
         return ""
-    if not requests_public_search(check, state.get("slash_command")):
+    command = (state.get("slash_command") or "").strip()
+    if generic and not command and (query := generic_public_query(check)):
+        return query
+    if not (requests_public_search(check, command) or requests_exam_lookup(check, command)):
         return ""
     marker = _SEARCH_COMMAND.match(check)
+    if not (marker or command):
+        if (exam := _EXAM_LOOKUP.match(check)) is not None:
+            if not _EXAM_END.fullmatch(check[exam.end():]):
+                # The shorthand authorizes only the exam lookup, not arbitrary appended text.
+                if not _EXAM_LOOKUP_LEGACY.match(check):
+                    return ""
+                return sanitize_public_query(text)
+            return exam_public_query(check)
+        if _EXAM_TOPIC.fullmatch(check):
+            return exam_public_query(check)
     return sanitize_public_query(check[marker.end():] if marker else text)
 
 
@@ -387,7 +581,7 @@ class SearxngSearchClient:
                 break
         return tuple(citations)
 
-    async def search(self, query: str, *, limit: int = 6) -> tuple[WebCitation, ...]:
+    async def search(self, query: str, *, limit: int = 6, allow_fallback: bool = True) -> tuple[WebCitation, ...]:
         if self._provider == "tavily" and (
             not self._tavily_key
             or self._tavily_key in query
@@ -404,7 +598,7 @@ class SearxngSearchClient:
             return ()
 
         # Skip probing SearXNG during cooldown when its upstream engines recently returned empty/timed out.
-        if self._client is None and time.monotonic() < self._searxng_empty_until:
+        if allow_fallback and self._client is None and time.monotonic() < self._searxng_empty_until:
             return await self._search_so360(clean_query, bounded)
 
         # Normalize base_url so both http://searxng:8080 and http://searxng:8080/search hit /search cleanly.
@@ -458,12 +652,14 @@ class SearxngSearchClient:
         if citations:
             return tuple(citations)
         # Only use live 360 Search fallback when no injected test client was passed.
-        if self._client is None:
+        if allow_fallback and self._client is None:
             self._searxng_empty_until = time.monotonic() + 300.0
             return await self._search_so360(clean_query, bounded)
         return ()
 
-    async def fetch_public_page(self, url: str, *, max_chars: int = 4_000) -> dict[str, str]:
+    async def fetch_public_page(
+        self, url: str, *, max_chars: int = 4_000, follow_redirects: bool = True,
+    ) -> dict[str, str]:
         """Fetch and extract bounded plain text from a verified public HTTP(S) page."""
         clean_url = url.strip()
         if not _is_safe_public_url(clean_url):
@@ -490,7 +686,7 @@ class SearxngSearchClient:
                     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.5",
                 },
             ) as client:
-                final_url, buf = await _page_bytes(client, clean_url)
+                final_url, buf = await _page_bytes(client, clean_url, follow_redirects=follow_redirects)
         except (httpx.HTTPError, OSError, ValueError) as error:
             return {
                 "url": clean_url,

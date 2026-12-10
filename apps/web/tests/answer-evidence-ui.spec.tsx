@@ -117,6 +117,19 @@ describe('P0 evidence as rendered to the reader', () => {
     expect(document.querySelector('[data-verification-status="verified"]')).toBeNull()
   })
 
+  it('groups anonymous missing evidence without hiding a named gap', async () => {
+    await mount([{ content: "未取得独立物理回执", verification: {
+      status: 'unverified', passed: false, warnings: [], claims: [
+        ...Array.from({ length: 62 }, () => ({ status: 'unverified' })),
+        { status: 'unverified', label: '末速度' },
+      ],
+    } }])
+    const evidence = verdict(row(1))
+    expect(evidence.textContent).toContain('另有 62 项数值缺少逐项证据')
+    expect(evidence.textContent).toContain('末速度 · 缺少逐项证据')
+    expect(evidence.querySelectorAll('li')).toHaveLength(2)
+  })
+
   it('scopes positive telemetry to the matching run and downgrades legacy, absent and contradictory trace data', async () => {
     await mount([{ content: '数值一', verification: verified }, { content: '数值二', verification: verified },
       { content: '没有逐项回执', verification: { passed: true } }, { content: '没有追踪记录', verification: verified },

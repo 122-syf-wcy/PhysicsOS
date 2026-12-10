@@ -23,10 +23,12 @@ from physicsos_api.papers.models import (
     PaperJob,
     PaperSource,
 )
+from physicsos_api.papers.originals import router as originals_router
 from physicsos_api.schemas import Actor
 from physicsos_api.teaching.common import canonical_sha256, db_from, iso_utc
 
 router = APIRouter(prefix="/physicsos/paper", tags=["papers"])
+router.include_router(originals_router)
 
 _SAFE_FILE_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _MIME_BY_EXT = {

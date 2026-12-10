@@ -16,9 +16,9 @@ import { IconPhysicsLab } from '@product/icons/physics-icons.tsx'
 import { markdownLabels } from '@product/markdown-labels.ts'
 import { throwIfAborted } from '@product/utils/abort-signal.ts'
 import type { ProductAttachment } from '@physicsos/product-contracts'
-import { sessionHasPendingWork, sessionRewindBlocked, UnconfirmedSend, type ChatMessage } from '../agent/python-model.ts'
+import { canContinueExamFrom, sessionHasPendingWork, sessionRewindBlocked, UnconfirmedSend, type ChatMessage } from '../agent/python-model.ts'
 import { ProductHttpError } from '../api/http.ts'
-import { memoryContextError, problemError, sessionTimelineChanged, type AutonomyMode, type ContextItemInput, type ContextScope, type DeltaArtifactEvent, type DeltaPlanStep, type DeltaSubagentEvent, type MemoryMode, type ProblemRef, type ReasoningEffort, type SessionRewindInput, type VisualizationJob } from '../api/python-learning.ts'
+import { memoryContextError, problemError, sessionTimelineChanged, type AutonomyMode, type ContextItemInput, type ContextScope, type DeltaArtifactEvent, type DeltaPlanStep, type DeltaSubagentEvent, type MemoryMode, type ProblemRef, type PythonLearningApi, type ReasoningEffort, type SessionRewindInput, type VisualizationJob } from '../api/python-learning.ts'
 import { useSource } from '../kernel/observable.ts'
 import { normalizePhoto } from '../kernel/photo.ts'
 import { routeOf } from '../navigation.ts'
@@ -28,6 +28,7 @@ import { AgentSplitPane, VisualizationSplitPane, type SplitPaneTab } from './Age
 import { VisualizationJobCard } from './VisualizationJobCard.tsx'
 import { ChatAgentStatus, executionLabel } from './ChatAgentStatus.tsx'
 import { PhysicsVerification } from './AnswerVerification.tsx'
+import { ExamFollowupButton, ExamOriginalCard } from './ExamOriginalCard.tsx'
 import { ProblemPicker, ProblemDialog, problemTitle } from './SessionProblems.tsx'
 import { SessionRenameDialog } from './SessionRenameDialog.tsx'
 import { SessionRewindDialog } from './SessionRewindDialog.tsx'
@@ -223,6 +224,9 @@ function Message({
   user,
   onRegenerate,
   onOpenTrace,
+  originalApi,
+  onExamFollowup,
+  examFollowupDisabled,
   problemLabel,
   onOpenProblem,
   onRecalculate,
@@ -238,6 +242,9 @@ function Message({
   user: UserIdentity
   onRegenerate?: () => void
   onOpenTrace?: () => void
+  originalApi?: PythonLearningApi
+  onExamFollowup?: () => void
+  examFollowupDisabled: boolean
   problemLabel?: string
   onOpenProblem?: () => void
   onRecalculate?: () => void
@@ -305,6 +312,8 @@ function Message({
           ))}
         </div>
       )}
+      {originalApi && message.examOriginal && <ExamOriginalCard api={originalApi} original={message.examOriginal}
+        onFollowup={onExamFollowup} followupDisabled={examFollowupDisabled} />}
       <MarkdownText text={message.content} labels={labels} />
       {message.artifacts && (
         <AgentArtifactsBlock artifacts={message.artifacts} onLaunchLab={onLaunchLab} onInspectLab={onInspectLab} />
@@ -339,6 +348,9 @@ function Message({
             ))}
           </ul>
         </details>
+      )}
+      {!message.examOriginal && onExamFollowup && (
+        <ExamFollowupButton onClick={onExamFollowup} disabled={examFollowupDisabled} />
       )}
       {message.attachments?.map(attachment => (
         <a key={attachment.id} href={attachmentUrl(attachment)} target="_blank" rel="noopener noreferrer" className={css.fileLink}>
@@ -712,7 +724,7 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
     }
   }
 
-  const submit = async (override?: { content?: string; cmd?: string | null }): Promise<void> => {
+  const submit = async (override?: { content?: string; cmd?: string | null; examSourceEventId?: string }): Promise<void> => {
     if (sendingRef.current || uploadAbort.current || hasUnconfirmed || !canWriteNow()) return
     const raw = (override?.content ?? draft).trim()
     const typedCommand = /^\/(visualize-code|visualize)(?=\s|$)/.exec(raw)?.[1]
@@ -755,7 +767,11 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
       if (!mounted.current || !sameAccount() || runtime.agent.getSnapshot().selected !== sessionId) throw new Error('账号或会话已经切换。')
       const attachmentPrompt = cmd === 'visualize-code' ? '请根据附件生成 Three.js 作品。'
         : cmd === 'visualize' ? '请根据附件生成物理演示。' : '请分析我上传的附件内容。'
-      const admitted = runtime.sendMessage(text || attachmentPrompt, files, false, {
+      const admitted = runtime.sendMessage(text || attachmentPrompt, files, false, override?.examSourceEventId ? {
+        examSourceEventId: override.examSourceEventId,
+        reasoningEffort,
+        ...contextWindowOverride,
+      } : {
         contextScope,
         ...(memoryMode === 'off' ? { memoryMode } : {}),
         ...contextWindowOverride,
@@ -770,7 +786,7 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
         try { sessionStorage.removeItem(storageKey()) } catch { /* Storage unavailable. */ }
       }
       await admitted
-      if (!fromComposer && mounted.current && sameAccount() && runtime.agent.getSnapshot().selected === sessionId) setMemoryMode(undefined)
+      if (!fromComposer && !override?.examSourceEventId && mounted.current && sameAccount() && runtime.agent.getSnapshot().selected === sessionId) setMemoryMode(undefined)
     } catch (reason) {
       if (!(reason instanceof UnconfirmedSend) && sameAccount()) {
         const stateNow = runtime.agent.getSnapshot()
@@ -1012,6 +1028,10 @@ function AccountChat({ runtime }: { runtime: ProductRuntime }) {
                   message={message}
                   labels={labels}
                   user={currentUser}
+                  originalApi={owner && !unresolved && !timelineBusy && message.examOriginal?.sessionId === selected ? runtime.agent.api : undefined}
+                  onExamFollowup={canWrite && !view.session.workspaceId && canContinueExamFrom(message)
+                    ? () => { void submit({ content: '找其中一道题我看看', cmd: null, examSourceEventId: message.id }) } : undefined}
+                  examFollowupDisabled={sending || uploading || hasUnconfirmed || showActiveStatus}
                   problemLabel={openProblem ? problemTitle(view.problems, ref.problemId) : undefined}
                   onOpenProblem={openProblem ? () => setProblem({ sid: view.session.id, ref }) : undefined}
                   onRecalculate={message.role === 'assistant' && message.problemStatus === 'stale' && message.problemRef && canWrite

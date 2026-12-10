@@ -11,6 +11,7 @@ import {
   memoryContextError,
   readCitationEvidence,
   problemError,
+  readExamOriginal,
   readPlan,
   readProblemRef,
   readRecalledMemories,
@@ -32,6 +33,8 @@ import {
   type DeltaSubagentEvent,
   type DeltaToolEvent,
   type DeltaTraceSpanEvent,
+  type ExamOriginalDescriptor,
+  type ExamOriginalRef,
   type LearningMode,
   type MemoryMode,
   type ProductModel,
@@ -84,6 +87,8 @@ export interface ChatMessage {
   readonly citations?: readonly KnowledgeCitation[]
   readonly citationEvidence?: CitationEvidence
   readonly webCitations?: readonly WebCitation[]
+  readonly examOriginal?: ExamOriginalDescriptor & ExamOriginalRef
+  readonly examFollowupAvailable?: boolean
   readonly toolTrace?: readonly LiveToolStep[]
   readonly plan?: readonly DeltaPlanStep[]
   readonly subagents?: readonly DeltaSubagentEvent[]
@@ -100,6 +105,11 @@ export interface ChatMessage {
   readonly dispatchedJobId?: string
   readonly problemRef?: ProblemRef
   readonly problemStatus?: 'stale' | 'checking' | 'pending'
+}
+
+export function canContinueExamFrom(message: ChatMessage): boolean {
+  return message.role === 'assistant' && message.examOriginal?.status !== 'unavailable'
+    && (message.examFollowupAvailable === true || message.examOriginal?.kind === 'paper')
 }
 
 export interface LiveStageStep {
@@ -346,8 +356,17 @@ function mergeEvent(map: Map<number, SessionEvent>, event: SessionEvent, replace
   const data = replace ? event.data : old.data
   const superseded = old.data.superseded === true || event.data.superseded === true
   const ref = data.problemRef === undefined ? readProblemRef((replace ? old : event).data.problemRef) : undefined
-  if (!replace && !ref && (!superseded || data.superseded === true)) return false
-  map.set(event.seq, { ...(replace ? event : old), data: { ...data, ...(superseded ? { superseded: true } : {}), ...(ref ? { problemRef: ref } : {}) } })
+  const previous = readExamOriginal(old), next = readExamOriginal(event)
+  const original = previous?.status === 'unavailable' ? previous
+    : next?.status === 'unavailable' ? next
+      : previous && (!next || next.kind !== previous.kind) ? { ...previous, status: 'unavailable' as const }
+        : next
+  const originalChanged = original?.status !== previous?.status || original?.kind !== previous?.kind
+  if (!replace && !ref && !originalChanged && (!superseded || data.superseded === true)) return false
+  map.set(event.seq, { ...(replace ? event : old), data: {
+    ...data, ...(superseded ? { superseded: true } : {}), ...(ref ? { problemRef: ref } : {}),
+    ...(original ? { examOriginal: original } : {}),
+  } })
   return true
 }
 
@@ -488,6 +507,7 @@ function foldEvents(
         const citationEvidence = readCitationEvidence(data.citationEvidence, available?.map(c => c.chunkId) ?? [], finalKind)
         const citations = available?.filter(c => citationEvidence.claimedChunkIds.includes(c.chunkId))
         const webCitations = readWebCitations(data.webCitations)
+        const examOriginal = readExamOriginal(event)
         const toolTrace = readSteps(data.toolTrace, deltaToolEvent)
         const plan = readPlan(data.plan)
         const subagents = readSteps(data.subagents, deltaSubagentEvent)
@@ -512,6 +532,8 @@ function foldEvents(
           ...(citations?.length ? { citations } : {}),
           ...(data.citationEvidence || available?.length ? { citationEvidence } : {}),
           ...(webCitations ? { webCitations } : {}),
+          ...(examOriginal ? { examOriginal: { ...examOriginal, sessionId: event.sessionId, eventId: event.eventId } } : {}),
+          ...(data.examFollowupAvailable === true && examOriginal?.status !== 'unavailable' ? { examFollowupAvailable: true } : {}),
           ...(toolTrace ? { toolTrace } : {}),
           ...(plan?.length ? { plan } : {}),
           ...(subagents ? { subagents } : {}),
@@ -1468,16 +1490,31 @@ export class PythonSessionModel implements Observable<AgentState> {
       readonly activeSkillIds?: readonly string[]
       readonly projectId?: string
       readonly problemRef?: ProblemChoice
+      readonly examSourceEventId?: string
     },
   ): Promise<void> {
-    if (!content.trim() && attachments.length === 0) throw new Error('请输入问题或添加附件。')
+    const examSourceEventId = contextOptions?.examSourceEventId
+    const files = examSourceEventId ? [] : attachments
+    if (!content.trim() && files.length === 0) throw new Error('请输入问题或添加附件。')
     const generation = this.generation
+    if (examSourceEventId && !this.state.selected) throw new Error('题源已不在当前对话中。')
     const sessionId = this.state.selected ?? (await this.create()).id
     if (!this.current(generation)) throw new Error('账号已经切换。')
     if (this.state.selected !== sessionId) throw new Error('对话已经切换。')
     const view = this.requireWritableSession(sessionId)
     if (this.admissions.has(sessionId)) throw new Error('请先确认上一条消息是否送达。')
-    const choice = contextOptions?.problemRef ?? view.problemChoice
+    if (examSourceEventId) {
+      if (!view.session.messages.some(message => message.id === examSourceEventId && canContinueExamFrom(message))) {
+        throw new Error('题源已不在当前对话中。')
+      }
+      // Source-bound turns inherit model settings, never the composer's private context.
+      contextOptions = {
+        reasoningEffort: contextOptions?.reasoningEffort,
+        contextWindowTokens: contextOptions?.contextWindowTokens,
+        contextModelId: contextOptions?.contextModelId,
+      }
+    }
+    const choice = examSourceEventId ? undefined : contextOptions?.problemRef ?? view.problemChoice
     const problemRef = choice && ('new' in choice ? { new: true } as const : { problemId: choice.problemId, revision: choice.revision })
     const window = contextOptions?.contextWindowTokens
     const modelId = view.session.model ?? this.state.defaultModel
@@ -1497,10 +1534,11 @@ export class PythonSessionModel implements Observable<AgentState> {
       content: content.trim() || '请分析我上传的附件内容。',
       mode: toMode(view.session.mode),
       ...(problemRef ? { problemRef } : {}),
-      ...(attachments.length ? { attachments: attachments.map(a => a.id) } : {}),
+      ...(examSourceEventId ? { examSourceEventId } : {}),
+      ...(files.length ? { attachments: files.map(a => a.id) } : {}),
       ...(interrupt ? { interrupt: true } : {}),
       ...(window === undefined ? (view.session.model ? { modelId: view.session.model } : {}) : { modelId, contextWindowTokens: window }),
-      ...(this.searchEnabled ? { searchEnabled: true } : {}),
+      ...(this.searchEnabled && !examSourceEventId ? { searchEnabled: true } : {}),
       ...(contextOptions?.contextScope ? { contextScope: contextOptions.contextScope } : {}),
       ...(contextOptions?.memoryMode ? { memoryMode: contextOptions.memoryMode } : {}),
       ...(contextOptions?.contextItems?.length ? { contextItems: contextOptions.contextItems.map(item => ({ ...item })) } : {}),
@@ -1512,7 +1550,7 @@ export class PythonSessionModel implements Observable<AgentState> {
     }
     const entry: SendAdmission = {
       input, generation, timelineRevision: view.session.timelineRevision, after: view.session.seq,
-      choice: contextOptions?.problemRef ? undefined : view.problemChoice,
+      choice: contextOptions?.problemRef ? undefined : choice,
     }
     this.admissions.set(sessionId, entry)
     try { sessionStorage.setItem(this.admissionKey(sessionId), JSON.stringify({ after: entry.after, input })) }
