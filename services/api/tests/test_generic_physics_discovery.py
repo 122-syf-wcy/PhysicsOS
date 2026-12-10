@@ -76,6 +76,13 @@ def test_natural_web_search_routes_to_pi_v4_when_search_enabled(question: str) -
     assert route.graph == PI_GRAPH_V4 and route.teaching["publicSearch"] is True
 
 
+def test_exam_lookup_with_inline_figure_modifier_is_allowed() -> None:
+    request = _request("搜索一道物理高考大题带题图的")
+    assert public_search_intent(request, FEATURES)
+    route = select_public_search(request, workspace=None, bound=False)
+    assert route.graph == PI_GRAPH_V4 and route.teaching["publicSearch"] is True
+
+
 @pytest.mark.parametrize(("overrides", "workspace", "bound", "code"), [
     ({"searchEnabled": False}, None, False, "PUBLIC_SEARCH_DISABLED"),
     ({"contextScope": "full"}, None, False, "PUBLIC_SEARCH_NOT_ALLOWED"),

@@ -433,8 +433,18 @@ def public_query(question: str, state: Mapping[str, Any], *, protected: bool, ge
     marker = _SEARCH_COMMAND.match(check)
     if not (marker or command):
         if (exam := _EXAM_LOOKUP.match(check)) is not None:
-            if not _EXAM_END.fullmatch(check[exam.end():]):
-                # The shorthand authorizes only the exam lookup, not arbitrary appended text.
+            tail = check[exam.end():]
+            if not _EXAM_END.fullmatch(tail):
+                # Allow short inline modifiers (e.g. 带题图的 / 带解析) without punctuation/clauses;
+                # reject appended clauses like "，带上未授权的备注。"
+                clean_tail = tail.strip(" 。.!！?？")
+                if (
+                    clean_tail
+                    and len(clean_tail) <= 16
+                    and not re.search(r"[\s，。；,;：:]", clean_tail)
+                    and re.search(r"图|解析|解答|答案|讲解|步骤", clean_tail)
+                ):
+                    return sanitize_public_query(text)
                 if not _EXAM_LOOKUP_LEGACY.match(check):
                     return ""
                 return sanitize_public_query(text)
