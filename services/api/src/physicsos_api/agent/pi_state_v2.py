@@ -18,6 +18,8 @@ from physicsos_api.agent.pi_contract import (
     V2_MODEL_ROUNDS,
     V2_TOOL_CALLS,
     V4_CONTEXT_ITEMS,
+    V4_MODEL_ROUNDS,
+    V4_TOOL_CALLS,
     DialogueRound,
     DialogueToolRequest,
     PiFault,
@@ -117,7 +119,9 @@ def _checked_calls(
     calls = terminal.tool_calls
     if (terminal.stop_reason == "tool_use") != bool(calls):
         raise PiFault("PI_MODEL_TERMINAL_INVALID", 502)
-    if (calls and number == V2_MODEL_ROUNDS) or len(previous_ids) + len(calls) > V2_TOOL_CALLS:
+    max_rounds = V4_MODEL_ROUNDS if teaching else V2_MODEL_ROUNDS
+    max_tools = V4_TOOL_CALLS if teaching else V2_TOOL_CALLS
+    if (calls and number == max_rounds) or len(previous_ids) + len(calls) > max_tools:
         raise PiFault("PI_TOOL_BUDGET_EXCEEDED", 422)
     ids = {call.id for call in calls}
     if len(ids) != len(calls) or ids.intersection(previous_ids):
@@ -158,7 +162,8 @@ async def _ledger(db: AsyncSession, run: AgentRun) -> _Ledger:
     rounds: list[tuple[AgentStepReceipt, list[_ProviderCall | _TeachingCall]]] = []
     calls: dict[str, _ProviderCall | _TeachingCall] = {}
     model_keys = set()
-    for number in range(1, V2_MODEL_ROUNDS + 1):
+    max_rounds = V4_MODEL_ROUNDS if run.graph_name == PI_GRAPH_V4 else V2_MODEL_ROUNDS
+    for number in range(1, max_rounds + 1):
         key = model_step_key(number)
         receipt = receipts.get(key)
         if receipt is None:
@@ -239,7 +244,8 @@ class PiStateV2(PiState):
         *,
         resolve_locally: Callable[[AsyncSession, _Trace], Awaitable[dict[str, Any] | None]] | None = None,
     ) -> tuple[PiAction, _Trace]:
-        if type(round_number) is not int or not 1 <= round_number <= V2_MODEL_ROUNDS:
+        max_rounds = V4_MODEL_ROUNDS if self.default_graph == PI_GRAPH_V4 else V2_MODEL_ROUNDS
+        if type(round_number) is not int or not 1 <= round_number <= max_rounds:
             raise PiFault("PI_ROUND_INVALID", 422)
         try:
             request = self.round_type.model_validate(
@@ -322,10 +328,11 @@ class PiStateV2(PiState):
         async with self._locked(graph_name=self.default_graph) as (db, run, _):
             ledger = await _ledger(db, run)
             number = len(ledger.rounds) + 1
+            max_rounds = V4_MODEL_ROUNDS if self.default_graph == PI_GRAPH_V4 else V2_MODEL_ROUNDS
             if (
                 action.cached is not None
                 or action.lease_epoch != run.lease_epoch
-                or number > V2_MODEL_ROUNDS
+                or number > max_rounds
                 or action.step_key != model_step_key(number)
                 or run.state_json.get(_MODEL_PENDING) != action.operation_id
                 or run.state_json.get(_DIALOGUE_PENDING) != _intent(action, run.lease_epoch)
@@ -524,3 +531,13 @@ class PiStateV4(PiStateV2):
                 if call.name == name and receipt is not None:
                     return dict(receipt.result)
             return None
+
+    async def completed_tools(self, name: str) -> list[dict[str, Any]]:
+        async with self._locked() as (db, run, _):
+            ledger = await _ledger(db, run)
+            results: list[dict[str, Any]] = []
+            for call in ledger.calls.values():
+                receipt = ledger.receipts.get(_tool_key(call.id))
+                if call.name == name and receipt is not None:
+                    results.append(dict(receipt.result))
+            return results

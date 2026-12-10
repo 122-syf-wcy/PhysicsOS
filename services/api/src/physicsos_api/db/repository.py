@@ -248,6 +248,25 @@ class RunRepository:
                 if (request.timeline_revision or 0) != session.timeline_revision:
                     raise ApiError("SESSION_TIMELINE_CHANGED", 409, "会话已回溯，请刷新后重试。")
                 exam = None if scheduled_study else original_intent(request, teaching_features)
+                if (
+                    exam is not None
+                    and not exam.followup
+                    and request.search_enabled
+                    and teaching_features.public_search
+                ):
+                    from physicsos_api.papers.models import OriginalStatus, PaperOriginalRevision
+
+                    has_approved = await self.session.scalar(
+                        select(PaperOriginalRevision.source_id)
+                        .where(
+                            PaperOriginalRevision.school_id == actor.school_id,
+                            PaperOriginalRevision.status == OriginalStatus.APPROVED,
+                        )
+                        .limit(1)
+                    )
+                    if has_approved is None:
+                        # Fall back to Pi-driven public search + page reading when no approved originals exist.
+                        exam = None
                 search_only = not scheduled_study and exam is None and public_search_intent(
                     request, teaching_features, workspace=session.workspace_id,
                 )

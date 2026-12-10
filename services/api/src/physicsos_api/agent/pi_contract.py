@@ -24,6 +24,8 @@ PI_GRAPHS = (PI_GRAPH, PI_GRAPH_V2, PI_GRAPH_AUTHOR, PI_GRAPH_V4, PI_GRAPH_V5)
 TOOL_NAME = "physics_verify_collision"
 V2_MODEL_ROUNDS = 3
 V2_TOOL_CALLS = 4
+V4_MODEL_ROUNDS = 5
+V4_TOOL_CALLS = 6
 V2_HISTORY_ITEMS = 33
 V4_CONTEXT_ITEMS = 48
 PI_TEACHING_POLICY = "pi_teaching_policy"
@@ -81,12 +83,14 @@ class DialogueToolRequest(StrictModel):
 
 
 class TeachingRound(DialogueRound):
+    after_tool_call_ids: Annotated[list[OpaqueId], Field(max_length=V4_TOOL_CALLS)]
     context_ids: Annotated[list[OpaqueId], Field(max_length=V4_CONTEXT_ITEMS)]
 
 
 class TeachingToolRequest(StrictModel):
     name: Literal[
-        "knowledge_retrieve", "physics_list_experiments", "research_search_public", "physics_verify_problem",
+        "knowledge_retrieve", "physics_list_experiments", "research_search_public",
+        "research_read_public_page", "physics_verify_problem",
         "viz_submit", "show_approved_original",
     ]
     arguments: dict[str, Any]

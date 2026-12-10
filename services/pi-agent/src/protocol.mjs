@@ -8,6 +8,8 @@ export const MAX_MODEL_ROUNDS = 2
 export const MAX_TOOL_CALLS = 1
 export const V2_MAX_MODEL_ROUNDS = 3
 export const V2_MAX_TOOL_CALLS = 4
+export const V4_MAX_MODEL_ROUNDS = 5
+export const V4_MAX_TOOL_CALLS = 6
 export const V3_MAX_MODEL_ROUNDS = 1
 export const V3_MAX_TOOL_CALLS = 1
 export const MAX_TURN_BYTES = 256 * 1024
@@ -144,7 +146,9 @@ export function validateTurn(input) {
 
 const V2_TOOLS = new Set(['physics_list_experiments', 'knowledge_retrieve'])
 const V4_NO_ARG_TOOLS = new Set(['physics_verify_problem', 'viz_submit'])
-const V4_TOOLS = new Set([...V2_TOOLS, ...V4_NO_ARG_TOOLS, 'research_search_public', 'show_approved_original'])
+const V4_TOOLS = new Set([
+  ...V2_TOOLS, ...V4_NO_ARG_TOOLS, 'research_search_public', 'research_read_public_page', 'show_approved_original',
+])
 const V2_CONTEXT_KINDS = new Set(['turn', 'summary'])
 const V4_CONTEXT_KINDS = new Set([...V2_CONTEXT_KINDS, 'memory', 'material'])
 const V2_MAX_CONTEXT_ITEMS = 256
@@ -225,7 +229,9 @@ export function matchesToolArguments(args, schema) {
 
 function validateDialogueTurn(input, invalid, version) {
   const v4 = version === 4
-  const base = validateTurnEnvelope(input, V2_MAX_MODEL_ROUNDS, V2_MAX_TOOL_CALLS, invalid)
+  const base = validateTurnEnvelope(
+    input, v4 ? V4_MAX_MODEL_ROUNDS : V2_MAX_MODEL_ROUNDS, v4 ? V4_MAX_TOOL_CALLS : V2_MAX_TOOL_CALLS, invalid,
+  )
   const { manifest, tools } = input
   const maxItems = v4 ? V4_MAX_CONTEXT_ITEMS : V2_MAX_CONTEXT_ITEMS
   const kinds = v4 ? V4_CONTEXT_KINDS : V2_CONTEXT_KINDS

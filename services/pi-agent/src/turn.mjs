@@ -5,6 +5,7 @@ import { pythonCallbacks, pythonCallbacksV2, pythonModelRoundV3 } from './callba
 import {
   Fault, hasFields, isBoundedText, isDecimal, isId, matchesToolArguments, MAX_MODEL_ROUNDS, MAX_TOOL_CALLS, TOOL_NAME,
   V2_MAX_MODEL_ROUNDS, V2_MAX_TOOL_CALLS, V3_MAX_MODEL_ROUNDS, V3_MAX_TOOL_CALLS,
+  V4_MAX_MODEL_ROUNDS, V4_MAX_TOOL_CALLS,
 } from './protocol.mjs'
 
 const MODEL_TRANSPORT = 'physicsos-python'
@@ -221,8 +222,10 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
   const select = selectContext === undefined ? offered => selectRecentContext(offered, version) : selectContext
   const callbacks = pythonCallbacksV2(origin, runId, input.runTicket, version)
   const model = callbackModel(input.model)
+  const maxModelRounds = version === 4 ? V4_MAX_MODEL_ROUNDS : V2_MAX_MODEL_ROUNDS
+  const maxToolCalls = version === 4 ? V4_MAX_TOOL_CALLS : V2_MAX_TOOL_CALLS
   const actions = createActionRuntime({
-    signal, progress, limits: { model: V2_MAX_MODEL_ROUNDS, tool: V2_MAX_TOOL_CALLS },
+    signal, progress, limits: { model: maxModelRounds, tool: maxToolCalls },
     capabilities: {
       model: new Map([['dialogue', {
         validate: ({ arguments: args }) => hasFields(args, 'round', 'contextIds', 'afterToolCallIds'),
@@ -287,7 +290,7 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
       try {
         actionSignal.throwIfAborted()
         if (failure) throw failure
-        if (rounds >= V2_MAX_MODEL_ROUNDS) throw new Fault('MODEL_LIMIT_EXCEEDED')
+        if (rounds >= maxModelRounds) throw new Fault('MODEL_LIMIT_EXCEEDED')
         const round = rounds + 1
         let ids
         try {
@@ -324,7 +327,7 @@ export async function runTurnV2({ origin, runId, input, signal, progress, select
           let stopReason = 'stop'
           if (result.stopReason === 'tool_use') {
             if (version === 4 && tools.length === 0) throw new Fault('PI_TOOL_CALL_REJECTED')
-            if (rounds >= V2_MAX_MODEL_ROUNDS) throw new Fault('MODEL_LIMIT_EXCEEDED')
+            if (rounds >= maxModelRounds) throw new Fault('MODEL_LIMIT_EXCEEDED')
             // Pi Core may coerce tool inputs; offer the untouched batch for validation.
             actions.offer('tool', result.toolCalls, [call.id])
             content.push(...result.toolCalls.map(tool => ({ type: 'toolCall', ...tool })))
