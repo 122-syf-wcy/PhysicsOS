@@ -75,6 +75,13 @@ export interface WebCitation {
 
 export type LiveToolStep = DeltaToolEvent
 
+export interface WebFigure {
+  readonly id: string
+  readonly url: string
+  readonly alt: string
+  readonly sourceUrl?: string
+}
+
 export interface ChatMessage {
   readonly id: string
   readonly rewindSeq?: number
@@ -87,6 +94,7 @@ export interface ChatMessage {
   readonly citations?: readonly KnowledgeCitation[]
   readonly citationEvidence?: CitationEvidence
   readonly webCitations?: readonly WebCitation[]
+  readonly webFigures?: readonly WebFigure[]
   readonly examOriginal?: ExamOriginalDescriptor & ExamOriginalRef
   readonly examFollowupAvailable?: boolean
   readonly toolTrace?: readonly LiveToolStep[]
@@ -325,6 +333,22 @@ function readWebCitations(raw: unknown): readonly WebCitation[] | undefined {
   return out.length ? out : undefined
 }
 
+function readWebFigures(raw: unknown): readonly WebFigure[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined
+  const out: WebFigure[] = []
+  for (const item of raw) {
+    if (!isRecord(item) || typeof item.id !== 'string' || typeof item.url !== 'string') continue
+    if (!/^\/physicsos\/v1\/web-figures\/[0-9a-f]{64}$/.test(item.url)) continue
+    out.push({
+      id: item.id,
+      url: item.url,
+      alt: typeof item.alt === 'string' && item.alt.trim() ? item.alt : '题目配图',
+      ...(typeof item.sourceUrl === 'string' ? { sourceUrl: item.sourceUrl } : {}),
+    })
+  }
+  return out.length ? out : undefined
+}
+
 function mergeJobs(current: readonly VisualizationJob[], incoming: readonly VisualizationJob[]): readonly VisualizationJob[] {
   if (!incoming.length) return current
   const jobs = new Map(current.map(job => [job.id, job]))
@@ -507,6 +531,7 @@ function foldEvents(
         const citationEvidence = readCitationEvidence(data.citationEvidence, available?.map(c => c.chunkId) ?? [], finalKind)
         const citations = available?.filter(c => citationEvidence.claimedChunkIds.includes(c.chunkId))
         const webCitations = readWebCitations(data.webCitations)
+        const webFigures = readWebFigures(data.webFigures)
         const examOriginal = readExamOriginal(event)
         const toolTrace = readSteps(data.toolTrace, deltaToolEvent)
         const plan = readPlan(data.plan)
@@ -532,6 +557,7 @@ function foldEvents(
           ...(citations?.length ? { citations } : {}),
           ...(data.citationEvidence || available?.length ? { citationEvidence } : {}),
           ...(webCitations ? { webCitations } : {}),
+          ...(webFigures ? { webFigures } : {}),
           ...(examOriginal ? { examOriginal: { ...examOriginal, sessionId: event.sessionId, eventId: event.eventId } } : {}),
           ...(data.examFollowupAvailable === true && examOriginal?.status !== 'unavailable' ? { examFollowupAvailable: true } : {}),
           ...(toolTrace ? { toolTrace } : {}),

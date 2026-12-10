@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -536,6 +537,31 @@ async def upload_attachment(
         extracted_text=stored.extracted_text,
         session_id=session_id,
     )
+
+
+@router.get("/web-figures/{digest}")
+async def download_web_figure(digest: str, actor: ReadActor, request: Request) -> Response:
+    _ = actor
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise HTTPException(status_code=404, detail="figure not found")
+    base = request.app.state.settings.blob_storage_dir / "web-figures"
+    for ext, mime in (
+        ("png", "image/png"),
+        ("jpg", "image/jpeg"),
+        ("webp", "image/webp"),
+        ("gif", "image/gif"),
+    ):
+        path = base / f"{digest}.{ext}"
+        if path.is_file():
+            return Response(
+                path.read_bytes(),
+                media_type=mime,
+                headers={
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "private, max-age=3600",
+                },
+            )
+    raise HTTPException(status_code=404, detail="figure not found")
 
 
 @router.get("/attachments/{attachment_id}")

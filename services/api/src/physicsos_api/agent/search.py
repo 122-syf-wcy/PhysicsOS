@@ -669,8 +669,8 @@ class SearxngSearchClient:
         return ()
 
     async def fetch_public_page(
-        self, url: str, *, max_chars: int = 4_000, follow_redirects: bool = True,
-    ) -> dict[str, str]:
+        self, url: str, *, max_chars: int = 4_000, follow_redirects: bool = True, include_images: bool = False,
+    ) -> dict[str, Any]:
         """Fetch and extract bounded plain text from a verified public HTTP(S) page."""
         clean_url = url.strip()
         if not _is_safe_public_url(clean_url):
@@ -717,9 +717,121 @@ class SearxngSearchClient:
         title = _clean_html_text(m_title.group(1))[:300] if m_title else final_url
         stripped = _SCRIPT_STYLE_RE.sub(" ", raw_text)
         m_main = re.search(r"<(?:article|main)\b[^>]*>(.*?)</(?:article|main)>", stripped, re.I | re.S)
-        candidate_body = _clean_html_text(m_main.group(1)) if m_main else ""
-        body = (candidate_body if len(candidate_body) >= 220 else _clean_html_text(stripped))[:bounded_chars]
-        result: dict[str, str] = {"url": final_url, "title": title, "content": body}
+        main_html = m_main.group(1) if m_main else ""
+        candidate_body = _clean_html_text(main_html) if main_html else ""
+        chosen_html = main_html if len(candidate_body) >= 220 else stripped
+        images: list[dict[str, str]] = []
+        if include_images:
+            marked_html, images = _extract_page_images(chosen_html, final_url)
+            body = _clean_html_text(marked_html)[:bounded_chars]
+        else:
+            body = (candidate_body if len(candidate_body) >= 220 else _clean_html_text(stripped))[:bounded_chars]
+        result: dict[str, Any] = {"url": final_url, "title": title, "content": body}
+        if include_images:
+            result["images"] = images
         if len(body) < 180:
             result["note"] = "该网页正文信息极少（可能为登录墙、付费下载或脚本动态渲染页），请勿继续连续打开同类下载页，直接结合已获取的搜索摘要与专业知识给出完整回答。"
         return result
+
+    async def fetch_public_image(
+        self, image_url: str, *, referer: str | None = None, max_bytes: int = 2_000_000,
+    ) -> tuple[bytes, str] | None:
+        """Fetch a validated public raster image (PNG/JPEG/WEBP/GIF) without redirects."""
+        clean_url = image_url.strip()
+        if not _is_safe_public_url(clean_url):
+            return None
+        headers = {
+            "User-Agent": _SEARCH_USER_AGENT,
+            "Accept": "image/png,image/jpeg,image/webp,image/gif,*/*;q=0.5",
+        }
+        if referer and _is_safe_public_url(referer):
+            headers["Referer"] = referer
+        try:
+            async with asyncio.timeout(6), httpx.AsyncClient(
+                timeout=httpx.Timeout(connect=3.0, read=5.0, write=4.0, pool=4.0),
+                follow_redirects=False,
+                trust_env=False,
+                limits=httpx.Limits(max_keepalive_connections=0),
+                headers=headers,
+            ) as client, client.stream("GET", clean_url) as response:
+                if response.status_code != 200:
+                    return None
+                buf = bytearray()
+                async for piece in response.aiter_bytes():
+                    buf.extend(piece)
+                    if len(buf) > max_bytes:
+                        return None
+        except (TimeoutError, httpx.HTTPError, OSError, ValueError):
+            return None
+        data = bytes(buf)
+        mime = _sniff_image_mime(data)
+        if mime is None or len(data) < 64:
+            return None
+        return data, mime
+
+
+_IMG_TAG_RE = re.compile(r"<img\b([^>]*)/?>", re.I | re.S)
+_IMG_ATTR_RE = re.compile(r"([a-zA-Z0-9_-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))")
+_IMG_NOISE_RE = re.compile(
+    r"logo|avatar|icon|favicon|qrcode|erweima|weixin|wechat|banner|advert|emoji|"
+    r"loading|placeholder|spacer|1x1|pixel|badge|button|arrow|close|search",
+    re.I,
+)
+
+
+def _sniff_image_mime(data: bytes) -> str | None:
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    return None
+
+
+def _extract_page_images(
+    html_fragment: str, base_url: str, *, limit: int = 8,
+) -> tuple[str, list[dict[str, str]]]:
+    images: list[dict[str, str]] = []
+    seen: dict[str, str] = {}
+
+    def _replace(match: re.Match[str]) -> str:
+        attrs = {
+            m.group(1).lower(): html.unescape(m.group(2) or m.group(3) or m.group(4) or "").strip()
+            for m in _IMG_ATTR_RE.finditer(match.group(1))
+        }
+        raw_src = (
+            attrs.get("data-original")
+            or attrs.get("data-src")
+            or attrs.get("data-actualsrc")
+            or attrs.get("src")
+            or ""
+        )
+        if not raw_src or raw_src.startswith("data:"):
+            return " "
+        for dim_key in ("width", "height"):
+            dim_val = re.sub(r"[^0-9]", "", attrs.get(dim_key, ""))
+            if dim_val.isdigit() and 0 < int(dim_val) < 40:
+                return " "
+        resolved = urljoin(base_url, raw_src)
+        lowered = resolved.lower()
+        alt = attrs.get("alt", "")[:80]
+        if (
+            not _is_safe_public_url(resolved)
+            or lowered.split("?", 1)[0].endswith(".svg")
+            or _IMG_NOISE_RE.search(f"{lowered} {alt}")
+        ):
+            return " "
+        if resolved in seen:
+            return f" [题图 {seen[resolved]}] "
+        if len(images) >= limit:
+            return " "
+        img_id = f"img-{len(images) + 1}"
+        seen[resolved] = img_id
+        images.append({"id": img_id, "url": resolved, "alt": alt})
+        return f" [题图 {img_id}] "
+
+    marked = _IMG_TAG_RE.sub(_replace, html_fragment)
+    return marked, images

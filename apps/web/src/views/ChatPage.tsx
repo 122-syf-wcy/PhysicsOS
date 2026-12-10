@@ -314,6 +314,49 @@ function Message({
       )}
       {originalApi && message.examOriginal && <ExamOriginalCard api={originalApi} original={message.examOriginal}
         onFollowup={onExamFollowup} followupDisabled={examFollowupDisabled} />}
+      {message.webFigures && message.webFigures.length > 0 && (
+        <div
+          data-web-figures
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px',
+            margin: '8px 0 12px',
+          }}
+        >
+          {message.webFigures.map((fig, idx) => (
+            <figure
+              key={fig.id}
+              style={{
+                margin: 0,
+                padding: '8px',
+                borderRadius: '10px',
+                border: '1px solid var(--border, rgba(0,0,0,0.1))',
+                background: '#fff',
+                maxWidth: '100%',
+              }}
+            >
+              <a href={fig.url} target="_blank" rel="noopener noreferrer" style={{ display: 'block' }}>
+                <img
+                  src={fig.url}
+                  alt={fig.alt}
+                  loading="lazy"
+                  style={{
+                    display: 'block',
+                    maxWidth: 'min(100%, 420px)',
+                    maxHeight: '300px',
+                    objectFit: 'contain',
+                    borderRadius: '6px',
+                  }}
+                />
+              </a>
+              <figcaption style={{ fontSize: '12px', color: '#555', marginTop: '4px', textAlign: 'center' }}>
+                题图 {idx + 1}{fig.alt && fig.alt !== '题目配图' ? ` · ${fig.alt}` : ''}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
       <MarkdownText text={message.content} labels={labels} />
       {message.artifacts && (
         <AgentArtifactsBlock artifacts={message.artifacts} onLaunchLab={onLaunchLab} onInspectLab={onInspectLab} />

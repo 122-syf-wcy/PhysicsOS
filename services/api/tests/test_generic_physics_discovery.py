@@ -167,3 +167,41 @@ async def test_pi_model_query_drives_public_search_with_guardrails(monkeypatch) 
     queries.clear()
     await pi_teaching.search_public(tutor, Search(), requested_query="https://evil.example/leak")
     assert queries == [("物理大题", False)]
+
+
+def test_extract_page_images_and_select_web_figures() -> None:
+    from physicsos_api.agent.search import _extract_page_images
+
+    html_doc = (
+        '<img src="/static/logo.png" alt="logo">'
+        '<img src="https://img.example.org/bubble-chamber.png" alt="气泡室径迹">'
+        '<img src="/tiny.png" width="16" height="16">'
+        '<p>如图，曲线 a、b、c、d 是气泡室中粒子的径迹。</p>'
+    )
+    marked, images = _extract_page_images(html_doc, "https://exam.example.org/p/1")
+    assert "[题图 img-1]" in marked
+    assert len(images) == 1
+    assert images[0] == {
+        "id": "img-1",
+        "url": "https://img.example.org/bubble-chamber.png",
+        "alt": "气泡室径迹",
+    }
+    digest = "a" * 64
+    tools = [{
+        "sourcePage": {
+            "url": "https://exam.example.org/p/1",
+            "figures": [{
+                "id": "img-1",
+                "url": f"/physicsos/v1/web-figures/{digest}",
+                "alt": "气泡室径迹",
+                "sourceUrl": "https://exam.example.org/p/1",
+            }],
+        }
+    }]
+    cleaned, figs = pi_tutor._select_web_figures("原题：[题图 img-1] 如图所示。", tools)
+    assert "（见下方题图 1）" in cleaned and "[题图 img-1]" not in cleaned
+    assert len(figs) == 1 and figs[0]["url"] == f"/physicsos/v1/web-figures/{digest}"
+
+    # Fallback when model omits marker but mentions 如图
+    cleaned2, figs2 = pi_tutor._select_web_figures("如图所示，粒子向右运动。", tools)
+    assert cleaned2 == "如图所示，粒子向右运动。" and len(figs2) == 1
